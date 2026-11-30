@@ -241,7 +241,7 @@ function CartDrawer() {
             <div className="flex justify-between text-sm text-green mb-2"><span>Ahorro aplicado (30%)</span><strong>-{formatCOP(discountSavings)}</strong></div>
             <div className="flex justify-between text-base mb-1"><span>Total de productos</span><strong>{formatCOP(subtotal)}</strong></div>
             <p className="text-xs font-semibold text-slate-dark mb-1">IVA (19%) incluido</p>
-            <p className="text-sm text-muted mb-3">Envío estándar incluido. En el checkout puedes elegir envío prioritario por $10.000.</p>
+            <p className="text-sm text-muted mb-3">El envío se calcula según destino, peso y dimensiones antes de pagar.</p>
             <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-green text-white flex items-center justify-center text-base font-bold text-center px-4">
               Continuar mi pedido

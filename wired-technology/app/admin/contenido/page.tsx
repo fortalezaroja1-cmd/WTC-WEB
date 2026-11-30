@@ -7,8 +7,6 @@ const FIELDS = [
   { key: "tagline", label: "Lema / subtítulo" },
   { key: "whatsapp", label: "WhatsApp (con código de país, ej: 573001234567)" },
   { key: "city", label: "Ciudad" },
-  { key: "shippingCost", label: "Costo de envío ($)" },
-  { key: "freeShipFrom", label: "Envío gratis desde ($)" },
 ];
 
 export default function ContenidoAdmin() {
