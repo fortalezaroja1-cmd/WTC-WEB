@@ -18,3 +18,4 @@
 - 2026-11-23: Se retiró del hero la afirmación general de distribución de marcas para evitar promesas no respaldadas.
 - 2026-11-23: El CTA principal ahora indica que abre productos y precios, ocupa todo el ancho en móvil y mantiene el filtro de la campaña al entrar al catálogo.
 - 2026-11-30: Se rediseñaron todas las tarjetas de producto con foto protagonista, oferta y ahorro visibles, precio compacto, inventario real y calificación general de tienda basada en ocho opiniones autorizadas. No se atribuyen estrellas o ventas inventadas a productos individuales.
+- 2026-11-30: Se rediseñó la ficha individual con galería grande y miniaturas, oferta y ahorro reales, variantes, cantidad, doble acción de pedido, información de envío/pago y opiniones verificadas de la tienda. Se evitó copiar contadores, ventas, envío gratis o escasez sin respaldo.
