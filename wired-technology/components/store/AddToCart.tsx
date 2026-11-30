@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Plus, Minus, ArrowRight } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ArrowRight, BadgeCheck, CreditCard, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
@@ -68,68 +68,81 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   };
 
   return (
-    <div>
-      <div className="mb-1.5 rounded-2xl border border-copper/20 bg-[#FBF3EC] p-4">
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted line-through decoration-alert/70">Antes {formatCOP(offer.original)}</span>
-          <span className="rounded-full bg-alert px-2.5 py-1 text-xs font-bold text-white">-{offer.discountPercent}%</span>
-        </div>
-        <div className="flex items-baseline gap-2.5">
-          <span className="font-display text-3xl font-bold text-copper">{formatCOP(offer.current)}</span>
-          <span className="text-sm text-muted">/ {productUnit}</span>
-        </div>
-        <p className="mt-1 text-xs font-semibold text-slate-dark">IVA incluido</p>
-        <p className="mt-1 text-sm font-bold text-green">Te ahorras {formatCOP(offer.savings)}</p>
+    <div className="overflow-hidden rounded-2xl border-2 border-[#FF6A00] bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-3 bg-[#FF6A00] px-4 py-2.5 text-white">
+        <span className="text-xs font-black uppercase italic tracking-wide">Oferta web</span>
+        <span className="text-xs font-bold">-{offer.discountPercent}% · IVA incluido</span>
       </div>
 
-      <div className="mb-5">
-        {curStock <= 0 ? (
-          <span className="text-sm font-semibold bg-red-50 text-alert px-2.5 py-1 rounded-full">Agotado</span>
-        ) : curStock <= 5 ? (
-          <span className="text-sm font-semibold bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">Últimas {curStock} unidades</span>
-        ) : (
-          <span className="text-sm font-semibold bg-green-50 text-green px-2.5 py-1 rounded-full">Disponible</span>
-        )}
-      </div>
-
-      {hasVariants && (
-        <div className="mb-5">
-          <label className="text-sm font-semibold text-slate-dark block mb-2">Selecciona variante</label>
-          <div className="flex flex-wrap gap-2">
-            {variants.map((v) => (
-              <button key={v.id} onClick={() => { setSelId(v.id); setQty(1); }} disabled={v.stock <= 0}
-                className={`px-4 min-h-12 py-2 rounded-lg border text-sm font-semibold transition-colors ${
-                  selId === v.id ? "border-copper bg-[#FBF3EC]" : v.stock <= 0 ? "border-hair bg-paper text-muted cursor-not-allowed" : "border-hair hover:border-copper"
-                }`}>
-                <div>{v.name}</div>
-                <div className="font-mono text-[10px] font-normal mt-0.5">{v.stock <= 0 ? "agotado" : formatCOP(getPublicPrice(v.price))}</div>
-              </button>
-            ))}
+      <div className="p-4 sm:p-5">
+        <div className="mb-4 border-b border-hair pb-4">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
+            <span className="rounded-sm border border-[#FF6A00] px-2 py-0.5 text-[11px] font-bold uppercase text-[#F05A00]">Ahorras {formatCOP(offer.savings)}</span>
           </div>
+          <div className="flex flex-wrap items-end gap-x-2.5 gap-y-1">
+            <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#F05A00] sm:text-[40px]">{formatCOP(offer.current)}</span>
+            <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
+          </div>
+          <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
         </div>
-      )}
 
-      <div className="flex gap-3 items-center mb-4">
-        <div className="flex items-center border border-hair rounded-lg">
-          <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Quitar una unidad" className="h-12 w-12 flex items-center justify-center"><Minus size={18} /></button>
-          <span className="font-mono min-w-[45px] text-center text-lg font-semibold">{qty}</span>
-          <button onClick={() => setQty((q) => Math.min(curStock || 1, q + 1))} aria-label="Agregar una unidad" className="h-12 w-12 flex items-center justify-center"><Plus size={18} /></button>
+        <div className="mb-5">
+          {curStock <= 0 ? (
+            <span className="inline-flex rounded-sm bg-red-50 px-2.5 py-1 text-sm font-bold uppercase text-alert">Agotado</span>
+          ) : curStock <= 10 ? (
+            <span className="inline-flex rounded-sm bg-orange-50 px-2.5 py-1 text-sm font-bold uppercase text-[#F05A00]">Solo hay {curStock} disponibles</span>
+          ) : (
+            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible</span>
+          )}
         </div>
-        <button onClick={handleAdd} disabled={curStock <= 0}
-          className={`flex-1 min-h-14 px-3 flex items-center justify-center gap-2 rounded-xl font-semibold text-base transition-colors ${
-            curStock <= 0 ? "bg-paper text-muted cursor-not-allowed" : "bg-copper text-white hover:bg-copper-bright"
-          }`}>
-          <ShoppingCart size={17} /> {curStock <= 0 ? "Agotado" : "Agregar al carrito"}
+
+        {hasVariants && (
+          <div className="mb-5">
+            <label className="mb-2 block text-sm font-bold text-slate-dark">Elige la presentación</label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {variants.map((v) => (
+                <button key={v.id} onClick={() => { setSelId(v.id); setQty(1); }} disabled={v.stock <= 0}
+                  className={`min-h-16 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                    selId === v.id ? "border-2 border-[#FF6A00] bg-orange-50" : v.stock <= 0 ? "cursor-not-allowed border-hair bg-paper text-muted" : "border-hair hover:border-copper"
+                  }`}>
+                  <div>{v.name}</div>
+                  <div className="mt-1 font-mono text-[10px] font-normal">{v.stock <= 0 ? "Agotado" : formatCOP(getPublicPrice(v.price))}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <label className="mb-2 block text-sm font-bold text-slate-dark">Cantidad</label>
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex items-center rounded-lg border border-hair bg-white">
+            <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Quitar una unidad" className="flex h-12 w-11 items-center justify-center"><Minus size={18} /></button>
+            <span className="min-w-[42px] text-center font-mono text-lg font-semibold">{qty}</span>
+            <button onClick={() => setQty((q) => Math.min(curStock || 1, q + 1))} aria-label="Agregar una unidad" className="flex h-12 w-11 items-center justify-center"><Plus size={18} /></button>
+          </div>
+          <button onClick={handleAdd} disabled={curStock <= 0}
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors ${
+              curStock <= 0 ? "cursor-not-allowed bg-paper text-muted" : "border-2 border-ink bg-white text-ink hover:border-copper hover:text-copper"
+            }`}>
+            <ShoppingCart size={17} /> {curStock <= 0 ? "Agotado" : "Agregar al pedido"}
+          </button>
+        </div>
+
+        <button type="button" onClick={startOrder} disabled={curStock <= 0}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:opacity-40">
+          Comprar este producto <ArrowRight size={19} aria-hidden="true" />
         </button>
-      </div>
+        <p className="mt-3 text-center text-xs leading-relaxed text-muted">
+          Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago.
+        </p>
 
-      <button type="button" onClick={startOrder} disabled={curStock <= 0}
-        className="w-full min-h-14 flex items-center justify-center gap-2 bg-green text-white rounded-xl font-bold text-base disabled:opacity-40">
-        Comprar este producto <ArrowRight size={19} aria-hidden="true" />
-      </button>
-      <p className="mt-3 text-sm text-muted text-center leading-relaxed">
-        No tienes que pagar todavía. Primero revisas tu pedido y después lo envías por WhatsApp para confirmar disponibilidad y entrega.
-      </p>
+        <div className="mt-4 grid gap-2 border-t border-hair pt-4 text-sm">
+          <div className="flex items-center gap-2"><Truck size={17} className="shrink-0 text-green" /><span>Envío cotizado según tu ciudad</span></div>
+          <div className="flex items-center gap-2"><CreditCard size={17} className="shrink-0 text-green" /><span>Pago por PSE o transferencia bancaria</span></div>
+          <div className="flex items-center gap-2"><BadgeCheck size={17} className="shrink-0 text-green" /><span>Referencia e inventario confirmados antes del pago</span></div>
+        </div>
+      </div>
     </div>
   );
 }
