@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import { isInventoryTracked } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -51,6 +52,7 @@ function enrich(order: any) {
 
 function getAvailability(order: any) {
   return order.items.map((it: any) => {
+    const inventoryTracked = isInventoryTracked(it.sku);
     const available = it.variantId
       ? it.variant?.stock
       : it.productId
@@ -61,8 +63,9 @@ function getAvailability(order: any) {
       name: it.name,
       sku: it.sku,
       requested: it.qty,
-      available,
-      ok: available !== null && available >= it.qty,
+      available: inventoryTracked ? available : null,
+      inventoryTracked,
+      ok: !inventoryTracked || (available !== null && available >= it.qty),
     };
   });
 }
@@ -206,6 +209,7 @@ export async function PUT(req: NextRequest) {
 
         if (!meta.inventoryApplied) {
           for (const it of current.items) {
+            if (!isInventoryTracked(it.sku)) continue;
             if (it.variantId) {
               await tx.variant.update({
                 where: { id: it.variantId },
@@ -360,6 +364,7 @@ export async function PUT(req: NextRequest) {
     if (shipStatus === "CANCELLED" && meta.inventoryApplied) {
       const cancelled = await prisma.$transaction(async (tx) => {
         for (const it of current.items) {
+          if (!isInventoryTracked(it.sku)) continue;
           if (it.variantId) {
             await tx.variant.update({
               where: { id: it.variantId },

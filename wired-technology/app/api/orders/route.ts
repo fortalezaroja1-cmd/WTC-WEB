@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
-import { getPublicPrice, IVA_RATE } from "@/lib/utils";
+import { getPublicPrice, isInventoryTracked, IVA_RATE } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -120,13 +120,16 @@ export async function POST(req: NextRequest) {
       if (variantId && !variant) throw new Error("INVALID_VARIANT");
       if (!variantId && product.variants.length) throw new Error("VARIANT_REQUIRED");
       const stock = variant ? variant.stock : product.stock;
-      if (stock < qty) throw new Error("INSUFFICIENT_STOCK");
+      const sku = variant?.sku || product.sku;
+      const inventoryTracked = isInventoryTracked(sku);
+      if (inventoryTracked && stock < qty) throw new Error("INSUFFICIENT_STOCK");
       const netPrice = Number(variant ? variant.price : product.price);
       if (!Number.isFinite(netPrice) || netPrice <= 0) throw new Error("INVALID_PRICE");
       const price = getPublicPrice(netPrice);
       return {
         name: variant ? `${product.name} · ${variant.name}` : product.name,
-        sku: variant?.sku || product.sku,
+        sku,
+        inventoryTracked,
         qty,
         price,
         total: price * qty,
@@ -135,6 +138,7 @@ export async function POST(req: NextRequest) {
       };
     });
     const subtotal = validatedItems.reduce((sum, item) => sum + item.total, 0);
+    const stockValidated = validatedItems.every(item => item.inventoryTracked);
 
     const pickup = fulfillment === "PICKUP";
     // La entrega a domicilio solo se cobra después de cotizarla con destino,
@@ -161,7 +165,7 @@ export async function POST(req: NextRequest) {
           subtotal: Number(duplicate?.subtotal || subtotal),
           shipping: Number(duplicate?.shipping || 0),
           total: Number(duplicate?.total || subtotal),
-          paymentReady: duplicateShippingQuoted,
+          paymentReady: duplicateShippingQuoted && stockValidated,
         });
       }
     }
@@ -221,7 +225,7 @@ export async function POST(req: NextRequest) {
         assignedSellerId: null,
         assignedSellerName: null,
         internalNote: "",
-        stockValidated: true,
+        stockValidated,
         inventoryApplied: false,
         shippingQuoted,
         fulfillment,
@@ -288,7 +292,7 @@ export async function POST(req: NextRequest) {
       orderNumber: result.number,
       orderId: result.id,
       shippingQuoted,
-      paymentReady: shippingQuoted,
+      paymentReady: shippingQuoted && stockValidated,
       subtotal,
       shipping,
       total,

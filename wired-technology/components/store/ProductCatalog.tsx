@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Download, LoaderCircle, Package, Plus, Search, SlidersHorizontal, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { useCart } from "@/components/store/CartProvider";
 import { trackMetaEvent } from "@/lib/meta-events";
 import { StoreRating } from "@/components/store/StoreRating";
@@ -106,7 +106,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
   }, [products, query, activeCategory]);
 
   const quickAdd = (product: CatalogProduct) => {
-    if (product.totalStock <= 0 || product.hasVariants) return;
+    if ((isInventoryTracked(product.sku) && product.totalStock <= 0) || product.hasVariants) return;
     addItem({
       productId: product.id,
       variantId: null,
@@ -269,6 +269,8 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
             {filteredProducts.map((product) => {
               const offer = getDiscountPricing(product.price);
               const showOffer = hasMarketplaceOffer(product.sku);
+              const inventoryTracked = isInventoryTracked(product.sku);
+              const canOrder = !inventoryTracked || product.totalStock > 0;
               const lowStock = product.totalStock > 0 && product.totalStock <= 10;
               return (
               <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-xl border border-hair bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
@@ -299,14 +301,14 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                   {showOffer && <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>}
 
                   <div className="mt-3 border-t border-hair pt-3">
-                    <div className={`text-[11px] font-bold uppercase tracking-wide ${product.totalStock <= 0 ? "text-alert" : lowStock ? "text-[#F05A00]" : "text-green"}`}>
-                      {product.totalStock <= 0 ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
+                    <div className={`text-[11px] font-bold uppercase tracking-wide ${canOrder ? (lowStock ? "text-[#F05A00]" : "text-green") : "text-alert"}`}>
+                      {!inventoryTracked ? "Disponible bajo confirmación" : !canOrder ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
                     </div>
                     <div className="mt-2"><StoreRating compact /></div>
                   </div>
 
                   <div className="mt-auto pt-4">
-                  {product.totalStock <= 0 ? (
+                  {!canOrder ? (
                     <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-hair text-sm font-bold">Ver detalles</Link>
                   ) : product.hasVariants ? (
                     <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white transition-colors hover:bg-copper">

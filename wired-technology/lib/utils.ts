@@ -36,6 +36,13 @@ export function hasMarketplaceOffer(sku: string | null | undefined) {
   return !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
 }
 
+// Estas referencias se comercializan bajo confirmación del equipo porque el
+// proveedor no entregó cantidades exactas. Se mantienen fuera del inventario
+// automático para no publicar existencias ficticias ni llevar el stock a negativo.
+export function isInventoryTracked(sku: string | null | undefined) {
+  return !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
+}
+
 export function generateOrderNumber(): string {
   const num = Math.floor(1000 + Math.random() * 9000);
   return `WT-${num}`;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Eye, Package, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing, hasMarketplaceOffer } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { StoreRating } from "@/components/store/StoreRating";
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 export function ProductCard({ slug, name, sku, brand, image, price, hasVariants, unit, totalStock }: Props) {
   const offer = getDiscountPricing(price);
   const showOffer = hasMarketplaceOffer(sku);
+  const inventoryTracked = isInventoryTracked(sku);
   const lowStock = totalStock > 0 && totalStock <= 10;
 
   return (
@@ -63,7 +64,9 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
         {showOffer && <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>}
 
         <div className="mt-3 border-t border-hair pt-3">
-          {totalStock <= 0 ? (
+          {!inventoryTracked ? (
+            <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponible bajo confirmación</div>
+          ) : totalStock <= 0 ? (
             <div className="text-[11px] font-bold uppercase tracking-wide text-alert">Agotado</div>
           ) : lowStock ? (
             <div className="text-[11px] font-bold uppercase tracking-wide text-[#F05A00]">Solo hay {totalStock} disponibles</div>

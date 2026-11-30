@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Package, Plus, Search } from "lucide-react";
 import type { CartItem, CartRecommendation } from "@/components/store/CartProvider";
-import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 type ProductVariant = CartRecommendation["variants"][number];
@@ -26,7 +26,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
   const matches = useMemo(() => {
     const words = normalize(search).split(/\s+/).filter(Boolean);
     return recommendations
-      .filter(product => product.stock > 0 && product.price > 0)
+      .filter(product => (!isInventoryTracked(product.sku) || product.stock > 0) && product.price > 0)
       .filter(product => {
         if (!words.length) return true;
         const haystack = normalize([
@@ -42,12 +42,12 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
   const add = (product: CartRecommendation, variant: ProductVariant | null) => {
     if (product.hasVariants && !variant) return;
     const stock = variant?.stock ?? product.stock;
+    const sku = variant?.sku ?? product.sku;
     const inCart = items
       .filter(item => item.productId === product.id && item.variantId === (variant?.id ?? null))
       .reduce((total, item) => total + item.qty, 0);
-    if (inCart >= stock) return;
+    if (isInventoryTracked(sku) && inCart >= stock) return;
     const name = product.name + (variant ? ` · ${variant.name}` : "");
-    const sku = variant?.sku ?? product.sku;
     const price = variant?.price ?? product.price;
     addItem({
       productId: product.id,
@@ -91,16 +91,18 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
       <div className="mt-2 max-h-[360px] space-y-2 overflow-y-auto">
         {matches.map(product => {
           const variant = product.hasVariants
-            ? product.variants.find(option => option.id === selectedVariants[product.id] && option.stock > 0)
-              ?? product.variants.find(option => option.stock > 0)
+            ? product.variants.find(option => option.id === selectedVariants[product.id] && (!isInventoryTracked(option.sku) || option.stock > 0))
+              ?? product.variants.find(option => !isInventoryTracked(option.sku) || option.stock > 0)
               ?? null
             : null;
           const unitPrice = variant?.price ?? product.price;
           const offer = getDiscountPricing(unitPrice);
+          const showOffer = hasMarketplaceOffer(variant?.sku ?? product.sku);
           const inCart = items
             .filter(item => item.productId === product.id && item.variantId === (variant?.id ?? null))
             .reduce((total, item) => total + item.qty, 0);
-          const outOfCapacity = (product.hasVariants && !variant) || inCart >= (variant?.stock ?? product.stock);
+          const selectedSku = variant?.sku ?? product.sku;
+          const outOfCapacity = (product.hasVariants && !variant) || (isInventoryTracked(selectedSku) && inCart >= (variant?.stock ?? product.stock));
           return (
             <article key={product.id} className="flex items-start gap-2 rounded-xl border border-hair bg-white p-2.5">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-paper">
@@ -118,12 +120,12 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
                     aria-label={`Elegir presentación de ${product.name}`}
                     className="mt-2 min-h-11 w-full max-w-full rounded-lg border border-copper bg-white px-2 text-sm text-ink"
                   >
-                    {product.variants.filter(option => option.stock > 0).map(option => (
+                    {product.variants.filter(option => !isInventoryTracked(option.sku) || option.stock > 0).map(option => (
                       <option key={option.id} value={option.id}>{option.name} · {formatCOP(getPublicPrice(option.price))}</option>
                     ))}
                   </select>
                 )}
-                <p className="mt-1 text-xs text-muted"><span className="line-through">{formatCOP(offer.original)}</span> · <span className="font-bold text-green">-30%</span></p>
+                {showOffer && <p className="mt-1 text-xs text-muted"><span className="line-through">{formatCOP(offer.original)}</span> · <span className="font-bold text-green">-30%</span></p>}
                 <p className="text-sm font-bold text-copper">{formatCOP(offer.current)} <span className="text-[10px] font-semibold text-slate-dark">IVA incluido</span></p>
                 <Link href={`/productos/${product.slug}`} onClick={onNavigate} className="mt-1 inline-flex min-h-8 items-center text-xs font-semibold text-copper underline">
                   Ver ficha del producto
