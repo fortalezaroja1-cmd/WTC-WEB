@@ -14,30 +14,15 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
   const active = images[activeIndex];
 
   return (
-    <div>
-      <div className="relative w-full aspect-square max-h-[610px] rounded-2xl border border-hair bg-white overflow-hidden flex items-center justify-center">
-        {active ? (
-          <Image
-            src={active.url}
-            alt={active.alt || productName}
-            fill
-            priority
-            className="object-contain"
-            sizes="(max-width:768px) 100vw, 50vw"
-          />
-        ) : (
-          <Package size={150} strokeWidth={0.8} className="text-copper/70" />
-        )}
-      </div>
-
+    <div className="grid gap-3 md:grid-cols-[76px_minmax(0,1fr)] md:gap-4">
       {images.length > 1 && (
-        <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 mt-3">
+        <div className="order-2 flex gap-2 overflow-x-auto pb-1 md:order-1 md:max-h-[610px] md:flex-col md:overflow-y-auto md:pr-1">
           {images.map((image, index) => (
             <button
               type="button"
               key={`${image.url}-${index}`}
               onClick={() => setActiveIndex(index)}
-              className={`relative aspect-square rounded-lg overflow-hidden bg-white border transition-all ${
+              className={`relative aspect-square w-[68px] shrink-0 overflow-hidden rounded-lg border bg-white transition-all md:w-full ${
                 index === activeIndex ? "border-copper ring-2 ring-copper/20" : "border-hair hover:border-copper/60"
               }`}
               aria-label={`Ver imagen ${index + 1} de ${productName}`}
@@ -46,13 +31,34 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
                 src={image.url}
                 alt={image.alt || `${productName} ${index + 1}`}
                 fill
-                className="object-contain"
-                sizes="100px"
+                className="object-contain p-1"
+                sizes="76px"
               />
             </button>
           ))}
         </div>
       )}
+
+      <div className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-h-[610px] w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
+        {active ? (
+          <Image
+            src={active.url}
+            alt={active.alt || productName}
+            fill
+            priority
+            className="object-contain p-2 sm:p-4"
+            sizes="(max-width:768px) 100vw, 50vw"
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-3 text-copper/70">
+            <Package size={150} strokeWidth={0.8} />
+            <span className="font-mono text-xs font-semibold uppercase tracking-wide">Imagen en preparación</span>
+          </div>
+        )}
+        <span className="absolute bottom-3 left-3 rounded-full border border-hair bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-dark shadow-sm">
+          Imagen de la referencia
+        </span>
+      </div>
     </div>
   );
 }
