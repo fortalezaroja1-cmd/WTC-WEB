@@ -172,9 +172,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <div className="mt-7 grid max-w-[520px] grid-cols-2 justify-items-center gap-3 sm:grid-cols-4 sm:gap-4" aria-label="Cómo compramos en Wired">
               {[
                 { icon: RefreshCcw, label: "Pedido", detail: "a tu medida" },
-                { icon: Truck, label: "Envío", detail: "cotizado" },
+                { icon: Truck, label: "Envío", detail: "incluido" },
                 { icon: BadgeCheck, label: "Referencia", detail: "verificada" },
-                { icon: CreditCard, label: "7 formas", detail: "para pagar" },
+                { icon: CreditCard, label: "2 formas", detail: "para pagar" },
               ].map(({ icon: Icon, label, detail }) => <div key={label} className="flex aspect-square w-full max-w-[112px] flex-col items-center justify-center rounded-full border-[3px] border-double border-slate-dark/80 bg-white text-center text-ink shadow-sm">
                 <span className="text-[11px] font-bold uppercase tracking-[.08em]">{label}</span>
                 <Icon size={25} strokeWidth={1.4} className="my-1 text-copper sm:h-8 sm:w-8" aria-hidden="true" />
@@ -261,7 +261,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           {[
             { number: "01", title: "Encuentra", text: "Busca por producto, calibre, marca o referencia." },
             { number: "02", title: "Arma el pedido", text: "Compara precios y agrega las cantidades necesarias." },
-            { number: "03", title: "Confirma y paga", text: "Validamos inventario y envío; después puedes pagar el valor final con iion pay." },
+            { number: "03", title: "Confirma y paga", text: "El envío estándar está incluido. Si lo necesitas, elige prioridad por $10.000 y paga el total con iion pay." },
           ].map((step) => (
             <div key={step.number} className="flex gap-4 py-6 sm:px-6 first:pl-0 last:pr-0">
               <span className="font-mono text-sm font-bold text-copper">{step.number}</span>

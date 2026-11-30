@@ -98,7 +98,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             <a href={quoteUrl} target="_blank" rel="noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-green bg-white px-4 text-sm font-bold text-green hover:bg-green-50"><MessageCircle size={18} /> Cotizar cantidad o compra por volumen</a>
 
             <div className="mt-5 grid gap-3 rounded-2xl border border-hair bg-white p-4 text-sm shadow-sm">
-              <div className="flex items-start gap-3"><Truck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Entrega confirmada antes del pago</p><p className="mt-0.5 text-xs text-muted">Cotizamos el envío según la ciudad y el pedido.</p></div></div>
+              <div className="flex items-start gap-3"><Truck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Envío estándar incluido</p><p className="mt-0.5 text-xs text-muted">Si lo necesitas con prioridad, puedes elegir envío prioritario por $10.000 adicionales.</p></div></div>
               <div className="flex items-start gap-3"><CreditCard size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Pago seguro</p><p className="mt-0.5 text-xs text-muted">PSE o transferencia bancaria mediante la pasarela habilitada.</p></div></div>
               <div className="flex items-start gap-3"><ShieldCheck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Pedido revisado</p><p className="mt-0.5 text-xs text-muted">Verificamos referencia, cantidades e inventario antes de cobrar.</p></div></div>
             </div>

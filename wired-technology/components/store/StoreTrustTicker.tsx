@@ -14,7 +14,7 @@ export function StoreTrustTicker() {
           </div>
         </div>
         <Link href="/productos" className="flex items-center justify-between gap-4 px-4 py-2.5 text-xs font-semibold text-green hover:bg-green-50 sm:text-sm">
-          <span>Confirma el valor final, el inventario y el envío antes de pagar.</span>
+          <span>Envío estándar incluido · Prioridad disponible por $10.000.</span>
           <span className="inline-flex shrink-0 items-center gap-1">Ver productos <ChevronRight size={16} /></span>
         </Link>
       </div>

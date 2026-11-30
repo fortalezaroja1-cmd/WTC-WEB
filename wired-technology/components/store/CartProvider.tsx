@@ -241,12 +241,12 @@ function CartDrawer() {
             <div className="flex justify-between text-sm text-green mb-2"><span>Ahorro aplicado (30%)</span><strong>-{formatCOP(discountSavings)}</strong></div>
             <div className="flex justify-between text-base mb-1"><span>Total de productos</span><strong>{formatCOP(subtotal)}</strong></div>
             <p className="text-xs font-semibold text-slate-dark mb-1">IVA (19%) incluido</p>
-            <p className="text-sm text-muted mb-3">El costo de envío se confirma por WhatsApp.</p>
+            <p className="text-sm text-muted mb-3">Envío estándar incluido. En el checkout puedes elegir envío prioritario por $10.000.</p>
             <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-green text-white flex items-center justify-center text-base font-bold text-center px-4">
               Continuar mi pedido
             </Link>
-            <p className="text-xs text-muted text-center mt-2">En el siguiente paso revisas tus datos y envías el pedido a WhatsApp.</p>
+            <p className="text-xs text-muted text-center mt-2">En el siguiente paso confirmas tus datos, el tipo de envío y el pago.</p>
           </>}
           <button type="button" className="w-full min-h-12 mt-2 rounded-lg border border-hair font-semibold" onClick={() => setOpen(false)}>Seguir comprando</button>
         </footer>

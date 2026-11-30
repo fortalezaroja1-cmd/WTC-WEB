@@ -7,7 +7,7 @@
 - El código no debe limitar `allowedMethods`; la pasarela decide qué medios mostrar según la cuenta.
 - Nunca exponer claves de Iion en cliente, código o repositorio.
 - El precio, inventario y total se validan en el servidor antes de crear la orden.
-- El envío debe formar parte del total antes de cobrar. Si no hay tarifa definida, se registra el pedido y se espera cotización.
+- El envío estándar está incluido en los pedidos del catálogo. El cliente puede elegir envío prioritario por un recargo fijo de $10.000, que debe formar parte del total antes de cobrar.
 - El checkout es móvil primero, usa una sola acción principal y conserva WhatsApp únicamente como ayuda.
 - No usar testimonios, escasez, descuentos o condiciones que no estén respaldados por datos reales.
 
@@ -23,3 +23,4 @@
 - 2026-11-30: La portada incorporó una franja verde de confianza y bloques compactos de ofertas destacadas y últimas unidades. La urgencia se basa exclusivamente en inventario real; no se usan contadores ni liquidaciones inventadas.
 - 2026-11-30: Se verificó en la vista previa que la franja de confianza, las ofertas compactas, los precios, las estrellas y el inventario limitado cargan correctamente en la portada.
 - 2026-11-30: Se corrigió el reintento de pagos iion pay: cada creación usa una clave de idempotencia estable por intento, restablece el pedido a pendiente, incluye una URL HTTPS de retorno y descarta resultados locales rechazados o reembolsados antes de reutilizarlos. La tienda muestra únicamente PSE y transferencia bancaria, que son los medios habilitados actualmente.
+- 2026-11-30: El checkout incluye el envío estándar sin costo adicional y ofrece un botón de envío prioritario por $10.000. El recargo se valida en el servidor, se suma al total antes de pagar y marca el pedido con prioridad logística.

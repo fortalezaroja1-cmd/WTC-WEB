@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   AlertCircle, ArrowLeft, CheckCircle2, CreditCard, Loader2,
   LockKeyhole, MessageCircle, Minus, PackageCheck, Plus,
-  ShoppingCart, Store, Trash2, Truck,
+  ShoppingCart, Store, Trash2, Truck, Zap,
 } from "lucide-react";
 import { useCart } from "@/components/store/CartProvider";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
@@ -18,6 +18,7 @@ const INPUT = "min-h-12 w-full rounded-xl border border-hair bg-white px-3 py-2.
 type FormState = {
   name: string; phone: string; email: string; city: string; barrio: string;
   address: string; reference: string; notes: string; fulfillment: "DELIVERY" | "PICKUP";
+  priorityShipping: boolean;
   needsInvoice: boolean; invoiceName: string; invoiceDocument: string; invoiceEmail: string;
 };
 type ResultState = {
@@ -27,7 +28,7 @@ type ResultState = {
 };
 const EMPTY_FORM: FormState = {
   name: "", phone: "", email: "", city: "", barrio: "", address: "",
-  reference: "", notes: "", fulfillment: "DELIVERY", needsInvoice: false,
+  reference: "", notes: "", fulfillment: "DELIVERY", priorityShipping: false, needsInvoice: false,
   invoiceName: "", invoiceDocument: "", invoiceEmail: "",
 };
 
@@ -45,6 +46,8 @@ export default function CheckoutPage() {
   const originalTotal = items.reduce((sum, item) => sum + getDiscountPricing(item.price).original * item.qty, 0);
   const savings = Math.max(0, originalTotal - subtotal);
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
+  const estimatedShipping = form.fulfillment === "DELIVERY" && form.priorityShipping ? 10_000 : 0;
+  const estimatedTotal = subtotal + estimatedShipping;
 
   useEffect(() => {
     let active = true;
@@ -173,9 +176,15 @@ export default function CheckoutPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section className="rounded-2xl border border-hair bg-card p-4 shadow-sm sm:p-6">
           <div className="grid grid-cols-2 gap-3">
-            <Choice active={form.fulfillment === "DELIVERY"} onClick={() => update("fulfillment", "DELIVERY")} icon={<Truck size={22} />} title="Envío a domicilio" note="Con tarifa de envío" />
-            <Choice active={form.fulfillment === "PICKUP"} onClick={() => update("fulfillment", "PICKUP")} icon={<Store size={22} />} title="Recoger en tienda" note="Sin costo de envío" />
+            <Choice active={form.fulfillment === "DELIVERY"} onClick={() => update("fulfillment", "DELIVERY")} icon={<Truck size={22} />} title="Envío a domicilio" note="Envío estándar incluido" />
+            <Choice active={form.fulfillment === "PICKUP"} onClick={() => { update("fulfillment", "PICKUP"); update("priorityShipping", false); }} icon={<Store size={22} />} title="Recoger en tienda" note="Sin costo de envío" />
           </div>
+          {form.fulfillment === "DELIVERY" && <button type="button" aria-pressed={form.priorityShipping} onClick={() => update("priorityShipping", !form.priorityShipping)}
+            className={`mt-4 flex min-h-20 w-full items-center gap-3 rounded-xl border-2 p-3 text-left transition ${form.priorityShipping ? "border-copper bg-orange-50" : "border-hair bg-white"}`}>
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${form.priorityShipping ? "bg-copper text-white" : "bg-paper text-copper"}`}><Zap size={22} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><strong className="block text-base text-graphite">Envío prioritario</strong><span className="mt-0.5 block text-sm leading-relaxed text-muted">Preparamos tu pedido con prioridad para despacharlo lo antes posible.</span></span>
+            <strong className="shrink-0 text-base text-copper">+{formatCOP(10_000)}</strong>
+          </button>}
           <h2 className="mt-7 font-display text-xl font-bold text-graphite">Datos para la compra</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Nombre completo *"><input autoComplete="name" className={INPUT} value={form.name} onChange={event => update("name", event.target.value)} /></Field>
@@ -236,12 +245,13 @@ export default function CheckoutPage() {
             <div className="flex justify-between pt-2 text-base"><span>Productos</span><strong>{formatCOP(subtotal)}</strong></div>
             <div className="flex justify-between text-xs font-semibold text-slate-dark"><span>IVA (19%)</span><span>Incluido</span></div>
           </div>
-          <div className="flex justify-between border-b border-hair py-4 text-sm"><span>Envío</span><strong className="text-copper">{form.fulfillment === "PICKUP" ? "$ 0" : "Se calcula al confirmar"}</strong></div>
+          <div className="flex justify-between py-4 text-sm"><span>Envío</span><strong className="text-copper">{form.fulfillment === "PICKUP" ? "$ 0" : form.priorityShipping ? `${formatCOP(10_000)} · prioritario` : "Incluido"}</strong></div>
+          <div className="flex justify-between border-t border-hair pt-4 text-lg"><span>Total a pagar</span><strong>{formatCOP(estimatedTotal)}</strong></div>
           <button type="button" onClick={submit} disabled={busy || !items.length} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-5 font-bold text-white shadow-md transition hover:bg-copper-bright disabled:opacity-60">
             {busy ? <><Loader2 className="animate-spin" size={19} /> Preparando pago…</> : <><CreditCard size={19} /> Elegir medio y pagar</>}
           </button>
           <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-xs leading-relaxed text-muted"><LockKeyhole size={14} className="mt-0.5 shrink-0" /> El valor mínimo del cobro es $5.000. Al continuar podrás escoger cómo pagar.</p>
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">El pedido se confirma cuando Iion notifica el pago aprobado. Si falta definir el envío, primero te mostraremos el pedido registrado.</p>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">El pedido se confirma cuando iion pay notifica el pago aprobado. El envío estándar ya está incluido; el prioritario suma $10.000.</p>
         </aside>
       </div>
     </main>
@@ -255,12 +265,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="block text-sm font-bold text-slate-dark">{label}<span className="mt-1.5 block">{children}</span></label>;
 }
 function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { result: ResultState; whatsapp: string; onPay: () => void; busy: boolean; error: string; onNewOrder: () => void }) {
-  const message = [`Hola Wired Technology, registré el pedido ${result.orderNumber}.`, `Cliente: ${result.customer.name}`, `Productos: ${result.orderedItems.map(item => `${item.qty}x ${item.name}`).join(", ")}.`, result.paymentReady ? `Total: ${formatCOP(result.total)}.` : `Productos: ${formatCOP(result.subtotal)}. Falta confirmar el envío.`].join("\n");
+  const message = [`Hola Wired Technology, registré el pedido ${result.orderNumber}.`, `Cliente: ${result.customer.name}`, `Productos: ${result.orderedItems.map(item => `${item.qty}x ${item.name}`).join(", ")}.`, result.customer.priorityShipping ? "Envío: prioritario." : result.customer.fulfillment === "DELIVERY" ? "Envío: estándar incluido." : "Entrega: recoger en tienda.", `Total: ${formatCOP(result.total)}.`].join("\n");
   return <main className="mx-auto max-w-[680px] px-4 py-10 sm:py-16"><section className="rounded-3xl border border-hair bg-white p-5 text-center shadow-lg sm:p-9">
     {result.paymentReady ? <CheckCircle2 className="mx-auto text-green" size={54} /> : <PackageCheck className="mx-auto text-copper" size={54} />}
     <h1 className="mt-4 font-display text-3xl font-bold">{result.paymentReady ? "Tu pago está listo" : "Pedido registrado"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
     <p className="mt-3 text-sm text-muted">{result.paymentReady ? "Continúa a Iion Pay para completar la compra." : "Debemos confirmar el valor del envío antes de cobrarte. Te enviaremos el enlace de Iion Pay por WhatsApp con el total completo."}</p>
-    <div className="mt-6 rounded-xl bg-paper p-4 text-left text-sm"><div className="flex justify-between"><span>Productos</span><strong>{formatCOP(result.subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Envío</span><strong>{result.paymentReady ? formatCOP(result.shipping) : "Por confirmar"}</strong></div>{result.paymentReady && <div className="mt-3 flex justify-between border-t border-hair pt-3 text-base"><span>Total</span><strong>{formatCOP(result.total)}</strong></div>}</div>
+    <div className="mt-6 rounded-xl bg-paper p-4 text-left text-sm"><div className="flex justify-between"><span>Productos</span><strong>{formatCOP(result.subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Envío</span><strong>{result.customer.fulfillment === "PICKUP" ? "$ 0" : result.customer.priorityShipping ? `${formatCOP(result.shipping)} · prioritario` : "Incluido"}</strong></div>{result.paymentReady && <div className="mt-3 flex justify-between border-t border-hair pt-3 text-base"><span>Total</span><strong>{formatCOP(result.total)}</strong></div>}</div>
     {result.paymentReady && <button type="button" onClick={onPay} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-4 font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="animate-spin" size={19} /> : <CreditCard size={19} />} Ir a Iion Pay</button>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-alert">{error}</p>}
     <a href={waLink(whatsapp, message)} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-green px-4 font-bold text-green"><MessageCircle size={18} /> Hablar con un asesor</a>

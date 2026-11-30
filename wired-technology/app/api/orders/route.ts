@@ -13,6 +13,7 @@ type OrderMeta = {
   inventoryApplied: boolean;
   shippingQuoted: boolean;
   fulfillment: "DELIVERY" | "PICKUP";
+  priorityShipping: boolean;
   paymentChoice: "IION" | "WHATSAPP" | "PAY_LATER";
   invoiceRequested: boolean;
   invoiceName: string | null;
@@ -20,6 +21,8 @@ type OrderMeta = {
   invoiceEmail: string | null;
   vatRate: number;
 };
+
+const PRIORITY_SHIPPING_FEE = 10_000;
 
 function buildNotes(meta: OrderMeta, visibleNotes: string) {
   return `[WT_META]${JSON.stringify(meta)}[/WT_META]${visibleNotes ? `\n${visibleNotes}` : ""}`;
@@ -53,6 +56,7 @@ export async function POST(req: NextRequest) {
     const requestId = String(body.requestId || "").trim().slice(0, 100);
     const origin = cleanOrigin(body.origin);
     const fulfillment = body.fulfillment === "PICKUP" ? "PICKUP" : "DELIVERY";
+    const priorityShipping = fulfillment === "DELIVERY" && customer?.priorityShipping === true;
     const invoiceRequested = customer?.needsInvoice === true;
     const invoiceName = String(customer?.invoiceName || "").trim().slice(0, 180);
     const invoiceDocument = String(customer?.invoiceDocument || "").trim().slice(0, 50);
@@ -120,17 +124,9 @@ export async function POST(req: NextRequest) {
     });
     const subtotal = validatedItems.reduce((sum, item) => sum + item.total, 0);
 
-    const settings = await prisma.siteSetting.findMany({
-      where: { key: { in: ["shippingCost", "freeShipFrom"] } },
-    });
-    const setting = new Map(settings.map(row => [row.key, Number(row.value)]));
-    const configuredShipping = setting.get("shippingCost") || 0;
-    const freeShipFrom = setting.get("freeShipFrom") || 0;
     const pickup = fulfillment === "PICKUP";
-    const hasDeliveryRate = Number.isFinite(configuredShipping) && configuredShipping > 0;
-    const freeDelivery = !pickup && freeShipFrom > 0 && subtotal >= freeShipFrom;
-    const shippingQuoted = pickup || freeDelivery || hasDeliveryRate;
-    const shipping = pickup || freeDelivery ? 0 : hasDeliveryRate ? configuredShipping : 0;
+    const shippingQuoted = true;
+    const shipping = pickup ? 0 : priorityShipping ? PRIORITY_SHIPPING_FEE : 0;
     const total = subtotal + shipping;
 
     // Idempotencia: si el navegador reintenta exactamente la misma solicitud, devolvemos la orden ya creada.
@@ -160,6 +156,8 @@ export async function POST(req: NextRequest) {
       let dbCustomer = await tx.customer.findFirst({ where: { phone: customer.phone } });
       const customerNotes = [
         fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
+        fulfillment === "DELIVERY" ? (priorityShipping ? "Envío: Prioritario (+$10.000)" : "Envío: Estándar incluido") : null,
+        priorityShipping ? "Prioridad logística: Alta" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia: ${customer.reference}` : null,
       ].filter(Boolean).join("\n");
@@ -191,6 +189,8 @@ export async function POST(req: NextRequest) {
       const orderNumber = await nextOrderNumber(tx);
       const visibleNotes = [
         fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
+        fulfillment === "DELIVERY" ? (priorityShipping ? "Envío: Prioritario (+$10.000)" : "Envío: Estándar incluido") : null,
+        priorityShipping ? "Prioridad logística: Alta" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia de entrega: ${customer.reference}` : null,
         customer.notes ? `Observaciones del cliente: ${customer.notes}` : null,
@@ -211,6 +211,7 @@ export async function POST(req: NextRequest) {
         inventoryApplied: false,
         shippingQuoted,
         fulfillment,
+        priorityShipping,
         paymentChoice,
         invoiceRequested,
         invoiceName: invoiceRequested ? invoiceName : null,
@@ -246,7 +247,7 @@ export async function POST(req: NextRequest) {
             })),
           },
           history: { create: {
-            action: `Solicitud web · Origen: ${origin} · IVA incluido · ${invoiceRequested ? "Factura solicitada" : "Sin factura solicitada"} · ${shippingQuoted ? `Envío definido $${Math.round(shipping).toLocaleString("es-CO")}` : "Envío por cotizar"} · Pago ${paymentMethod}`,
+            action: `Solicitud web · Origen: ${origin} · IVA incluido · ${invoiceRequested ? "Factura solicitada" : "Sin factura solicitada"} · ${pickup ? "Recoge en tienda" : priorityShipping ? "Envío prioritario +$10.000" : "Envío estándar incluido"} · Pago ${paymentMethod}`,
             actor: "cliente",
           } },
         },
@@ -255,7 +256,7 @@ export async function POST(req: NextRequest) {
       await tx.notification.create({
         data: {
           type: "order",
-          message: `Nuevo pedido ${orderNumber} · Total ${shippingQuoted ? `$${Math.round(total).toLocaleString("es-CO")}` : `$${Math.round(subtotal).toLocaleString("es-CO")} + envío por cotizar`}`,
+          message: `Nuevo pedido ${orderNumber}${priorityShipping ? " · PRIORIDAD DE ENVÍO" : ""} · Total $${Math.round(total).toLocaleString("es-CO")}`,
         },
       });
 
@@ -263,7 +264,7 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      await syncLeadStageByPhone(customer.phone, "SCHEDULED", `Pedido ${result.number} creado · envío pendiente de cotización`);
+      await syncLeadStageByPhone(customer.phone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : priorityShipping ? "envío prioritario" : "envío estándar incluido"}`);
     } catch (syncError) {
       console.error("[CRM_STAGE_SYNC] No se pudo sincronizar pedido nuevo", syncError);
     }

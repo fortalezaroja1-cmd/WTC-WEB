@@ -138,7 +138,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
         </p>
 
         <div className="mt-4 grid gap-2 border-t border-hair pt-4 text-sm">
-          <div className="flex items-center gap-2"><Truck size={17} className="shrink-0 text-green" /><span>Envío cotizado según tu ciudad</span></div>
+          <div className="flex items-center gap-2"><Truck size={17} className="shrink-0 text-green" /><span>Envío estándar incluido · Prioritario +$10.000</span></div>
           <div className="flex items-center gap-2"><CreditCard size={17} className="shrink-0 text-green" /><span>Pago por PSE o transferencia bancaria</span></div>
           <div className="flex items-center gap-2"><BadgeCheck size={17} className="shrink-0 text-green" /><span>Referencia e inventario confirmados antes del pago</span></div>
         </div>
