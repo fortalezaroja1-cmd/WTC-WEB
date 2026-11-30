@@ -1,0 +1,43 @@
+{
+  "fecha": "2026-11-30",
+  "motivo": "Alta de cable duplex de aleacion solicitado por el usuario",
+  "productos_duplex_existentes": [
+    {
+      "id": "p-dup2x10",
+      "nombre": "Cable Duplex 2x10",
+      "sku": "WT-DUP-2X10",
+      "slug": "cable-duplex-2x10",
+      "marca": "Centelsa",
+      "precio_neto": 280000,
+      "stock": 25
+    },
+    {
+      "id": "p-dup2x12",
+      "nombre": "Cable Duplex 2x12",
+      "sku": "WT-DUP-2X12",
+      "slug": "cable-duplex-2x12",
+      "marca": "Centelsa",
+      "precio_neto": 188000,
+      "stock": 30
+    },
+    {
+      "id": "p-dup2x14",
+      "nombre": "Cable Duplex 2x14",
+      "sku": "WT-DUP-2X14",
+      "slug": "cable-duplex-2x14",
+      "marca": "Centelsa",
+      "precio_neto": 140000,
+      "stock": 30
+    },
+    {
+      "id": "p-ext-dup",
+      "nombre": "Extension duplex",
+      "sku": "WT-EXT-DUP",
+      "slug": "extension-duplex",
+      "marca": "Trefielec Centel",
+      "precio_neto": 5000,
+      "stock": 0
+    }
+  ],
+  "nota": "No se modifica ninguno de estos registros. El nuevo producto usa SKU WT-DUP-AL y queda separado de los duplex Centelsa."
+}
