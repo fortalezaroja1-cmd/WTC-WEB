@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, BadgeCheck, CreditCard, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
-import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 interface Variant {
@@ -33,6 +33,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const sel = hasVariants ? variants.find((v) => v.id === selId) : null;
   const curPrice = sel ? sel.price : (price || 0);
   const offer = getDiscountPricing(curPrice);
+  const showOffer = hasMarketplaceOffer(productSku);
   const curStock = sel ? sel.stock : (stock || 0);
   const curSku = sel ? sel.sku : productSku;
   const curImage = sel?.image || productImage;
@@ -69,17 +70,17 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
   return (
     <div className="overflow-hidden rounded-2xl border-2 border-[#FF6A00] bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-3 bg-[#FF6A00] px-4 py-2.5 text-white">
+      {showOffer && <div className="flex items-center justify-between gap-3 bg-[#FF6A00] px-4 py-2.5 text-white">
         <span className="text-xs font-black uppercase italic tracking-wide">Oferta web</span>
         <span className="text-xs font-bold">-{offer.discountPercent}% · IVA incluido</span>
-      </div>
+      </div>}
 
       <div className="p-4 sm:p-5">
         <div className="mb-4 border-b border-hair pb-4">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
+          {showOffer && <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
             <span className="rounded-sm border border-[#FF6A00] px-2 py-0.5 text-[11px] font-bold uppercase text-[#F05A00]">Ahorras {formatCOP(offer.savings)}</span>
-          </div>
+          </div>}
           <div className="flex flex-wrap items-end gap-x-2.5 gap-y-1">
             <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#F05A00] sm:text-[40px]">{formatCOP(offer.current)}</span>
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>

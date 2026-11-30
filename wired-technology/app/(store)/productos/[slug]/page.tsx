@@ -8,6 +8,7 @@ import { ProductGallery } from "@/components/store/ProductGallery";
 import { ProductViewTracker } from "@/components/store/ProductViewTracker";
 import { StoreRating } from "@/components/store/StoreRating";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
+import { hasMarketplaceOffer } from "@/lib/utils";
 
 export default async function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -41,6 +42,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   const mainImage = product.images[0]?.url || null;
   const viewPrice = product.variants.length > 0 ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
   const quoteUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero cotizar por volumen: ${product.name} (${product.sku}).`)}`;
+  const showOffer = hasMarketplaceOffer(product.sku);
 
   return (
     <>
@@ -76,10 +78,10 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
           </div>
 
           <div className="lg:sticky lg:top-24">
-            <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#FF6A00] px-4 py-2.5 text-white shadow-sm">
+            {showOffer ? <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#FF6A00] px-4 py-2.5 text-white shadow-sm">
               <span className="text-xs font-black uppercase italic tracking-wide">Oferta -30%</span>
               <span className="text-xs font-bold">Compra asistida · IVA incluido</span>
-            </div>
+            </div> : <div className="mb-4 rounded-md border border-hair bg-white px-4 py-2.5 text-xs font-bold text-slate-dark shadow-sm">Precio final · IVA incluido</div>}
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-sm bg-[#EEF2F7] px-2 py-1 font-mono text-[10px] font-semibold uppercase text-slate-dark">Marca: {product.brand.name}</span>

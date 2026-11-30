@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Eye, Package, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, hasMarketplaceOffer } from "@/lib/utils";
 import { StoreRating } from "@/components/store/StoreRating";
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
 
 export function ProductCard({ slug, name, sku, brand, image, price, hasVariants, unit, totalStock }: Props) {
   const offer = getDiscountPricing(price);
+  const showOffer = hasMarketplaceOffer(sku);
   const lowStock = totalStock > 0 && totalStock <= 10;
 
   return (
@@ -39,9 +40,9 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
             <Package size={88} strokeWidth={0.8} className="text-copper/60" />
           </div>
         )}
-        <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">
+        {showOffer && <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">
           Oferta -{offer.discountPercent}%
-        </span>
+        </span>}
         <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm border border-hair bg-white/95 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-slate-dark shadow-sm">
           {brand}
         </span>
@@ -55,11 +56,11 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
         <h2 className="line-clamp-2 min-h-[42px] font-display text-[15px] font-semibold leading-snug text-ink sm:text-base">{name}</h2>
 
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
+          {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
           <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>
         </div>
         <div className="mt-0.5 text-[11px] font-medium text-muted">{hasVariants ? "Precio desde" : `Por ${unit}`} · IVA incluido</div>
-        <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>
+        {showOffer && <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>}
 
         <div className="mt-3 border-t border-hair pt-3">
           {totalStock <= 0 ? (

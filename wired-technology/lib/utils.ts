@@ -29,6 +29,13 @@ export function getDiscountPricing(currentPrice: number | string | null | undefi
   };
 }
 
+// Los dúplex de aleación usan un precio final calculado desde la lista mayorista
+// y no tienen una promoción adicional. Evita mostrarles el descuento visual
+// general del catálogo como si fuera una rebaja real.
+export function hasMarketplaceOffer(sku: string | null | undefined) {
+  return !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
+}
+
 export function generateOrderNumber(): string {
   const num = Math.floor(1000 + Math.random() * 9000);
   return `WT-${num}`;

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Download, LoaderCircle, Package, Plus, Search, SlidersHorizontal, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer } from "@/lib/utils";
 import { useCart } from "@/components/store/CartProvider";
 import { trackMetaEvent } from "@/lib/meta-events";
 import { StoreRating } from "@/components/store/StoreRating";
@@ -268,6 +268,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map((product) => {
               const offer = getDiscountPricing(product.price);
+              const showOffer = hasMarketplaceOffer(product.sku);
               const lowStock = product.totalStock > 0 && product.totalStock <= 10;
               return (
               <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-xl border border-hair bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
@@ -278,7 +279,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
                     )}
-                    <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">Oferta -{offer.discountPercent}%</span>
+                    {showOffer && <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">Oferta -{offer.discountPercent}%</span>}
                     <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
                     <span className="absolute bottom-2 left-2 rounded-full border border-hair bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm">Vista del producto</span>
                   </div>
@@ -291,11 +292,11 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
 
                 <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
+                    {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`} · IVA incluido</div>
-                  <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>
+                  {showOffer && <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>}
 
                   <div className="mt-3 border-t border-hair pt-3">
                     <div className={`text-[11px] font-bold uppercase tracking-wide ${product.totalStock <= 0 ? "text-alert" : lowStock ? "text-[#F05A00]" : "text-green"}`}>
