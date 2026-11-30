@@ -7,6 +7,7 @@ import { Download, LoaderCircle, Package, Plus, Search, SlidersHorizontal, Shopp
 import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
 import { useCart } from "@/components/store/CartProvider";
 import { trackMetaEvent } from "@/lib/meta-events";
+import { StoreRating } from "@/components/store/StoreRating";
 
 export interface CatalogProduct {
   id: string;
@@ -264,54 +265,58 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
         {filteredProducts.length === 0 ? (
           <div className="rounded-xl border border-hair bg-card py-16 px-4 text-center text-base text-muted">No encontramos productos con esa búsqueda. Intenta escribir un nombre más corto o una referencia.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.map((product) => {
               const offer = getDiscountPricing(product.price);
+              const lowStock = product.totalStock > 0 && product.totalStock <= 10;
               return (
-              <article key={product.id} className="group overflow-hidden rounded-2xl border border-hair bg-card shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all">
+              <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-xl border border-hair bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
                 <Link href={`/productos/${product.slug}`} className="block">
-                  <div className="relative h-[220px] sm:h-[280px] lg:h-[330px] bg-white border-b border-hair overflow-hidden">
+                  <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
                     {product.image ? (
-                      <Image src={product.image} alt={product.name} fill className="object-contain group-hover:scale-[1.02] transition-transform duration-300" sizes="(max-width:640px) 100vw, (max-width:1280px) 50vw, 33vw" />
+                      <Image src={product.image} alt={product.name} fill className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]" sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
                     )}
-                    <span className="absolute left-4 top-4 rounded-md bg-graphite/90 px-2.5 py-1 font-mono text-[10px] text-white shadow-sm">{product.category}</span>
-                    <span className="absolute right-4 top-4 rounded-md border border-hair bg-white/95 px-2.5 py-1 font-mono text-[10px] text-slate-dark shadow-sm">{product.brand}</span>
-                    <span className="absolute left-4 bottom-4 rounded-full bg-alert px-3 py-1 text-xs font-bold text-white shadow-sm">-{offer.discountPercent}%</span>
+                    <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">Oferta -{offer.discountPercent}%</span>
+                    <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
+                    <span className="absolute bottom-2 left-2 rounded-full border border-hair bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm">Vista del producto</span>
                   </div>
 
-                  <div className="px-5 pt-5">
-                    <div className="text-xs text-muted mb-2">Referencia: {product.sku}</div>
-                    <h2 className="font-display text-lg font-semibold leading-snug text-ink">{product.name}</h2>
-                    <p className="mt-2 text-sm leading-relaxed text-muted line-clamp-2">{product.description || `${product.brand} · ${product.unit}`}</p>
+                  <div className="px-3.5 pt-3.5 sm:px-4 sm:pt-4">
+                    <div className="mb-1.5 truncate font-mono text-[10px] uppercase tracking-wide text-muted">Ref. {product.sku}</div>
+                    <h2 className="line-clamp-2 min-h-[42px] font-display text-[15px] font-semibold leading-snug text-ink sm:text-base">{product.name}</h2>
                   </div>
                 </Link>
 
-                <div className="px-5 pb-5 pt-4">
-                  <div className="flex items-center justify-between gap-3 mb-3">
-                    <div>
-                      <div className="text-xs text-muted mb-1">{product.hasVariants ? "Precio desde" : `Precio por ${product.unit}`}</div>
-                      <div className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</div>
-                      <div className="font-display text-2xl font-bold text-copper">{formatCOP(offer.current)}</div>
-                      <div className="mt-1 text-[11px] font-semibold text-slate-dark">IVA incluido</div>
-                      <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>
-                    </div>
-                    <span className={`text-sm font-semibold ${product.totalStock <= 0 ? "text-alert" : "text-green"}`}>
-                      {product.totalStock <= 0 ? "Agotado" : "Disponible"}
-                    </span>
+                <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
+                    <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>
                   </div>
+                  <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`} · IVA incluido</div>
+                  <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>
+
+                  <div className="mt-3 border-t border-hair pt-3">
+                    <div className={`text-[11px] font-bold uppercase tracking-wide ${product.totalStock <= 0 ? "text-alert" : lowStock ? "text-[#F05A00]" : "text-green"}`}>
+                      {product.totalStock <= 0 ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
+                    </div>
+                    <div className="mt-2"><StoreRating compact /></div>
+                  </div>
+
+                  <div className="mt-auto pt-4">
                   {product.totalStock <= 0 ? (
-                    <Link href={`/productos/${product.slug}`} className="w-full min-h-12 rounded-xl border border-hair font-semibold text-sm flex items-center justify-center">Ver detalles</Link>
+                    <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-hair text-sm font-bold">Ver detalles</Link>
                   ) : product.hasVariants ? (
-                    <Link href={`/productos/${product.slug}`} className="w-full min-h-14 rounded-xl bg-copper text-white font-bold text-base flex items-center justify-center gap-2">
+                    <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white transition-colors hover:bg-copper">
                       <SlidersHorizontal size={19} aria-hidden="true" /> Elegir opción
                     </Link>
                   ) : (
-                    <button type="button" onClick={() => quickAdd(product)} className="w-full min-h-14 rounded-xl bg-copper text-white font-bold text-base flex items-center justify-center gap-2 active:scale-[0.98] transition-transform">
-                      <ShoppingCart size={20} aria-hidden="true" /> Agregar al carrito
+                    <button type="button" onClick={() => quickAdd(product)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white transition-colors hover:bg-copper active:scale-[0.98]">
+                      <ShoppingCart size={18} aria-hidden="true" /> Agregar al pedido
                     </button>
                   )}
+                  </div>
                 </div>
               </article>
               );

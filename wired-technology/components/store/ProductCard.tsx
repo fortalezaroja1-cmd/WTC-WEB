@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Package } from "lucide-react";
+import { Eye, Package, ShoppingCart } from "lucide-react";
 import { formatCOP, getDiscountPricing } from "@/lib/utils";
+import { StoreRating } from "@/components/store/StoreRating";
 
 interface Props {
   slug: string;
@@ -17,56 +18,65 @@ interface Props {
 
 export function ProductCard({ slug, name, sku, brand, image, price, hasVariants, unit, totalStock }: Props) {
   const offer = getDiscountPricing(price);
+  const lowStock = totalStock > 0 && totalStock <= 10;
 
   return (
     <Link
       href={`/productos/${slug}`}
-      className="group overflow-hidden rounded-2xl border border-hair bg-card shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all"
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-hair bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
     >
-      <div className="relative h-[205px] sm:h-[260px] lg:h-[310px] bg-white border-b border-hair overflow-hidden">
+      <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
         {image ? (
           <Image
             src={image}
             alt={name}
             fill
-            className="object-contain group-hover:scale-[1.02] transition-transform duration-300"
-            sizes="(max-width:640px) 100vw, (max-width:1280px) 50vw, 33vw"
+            className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"
+            sizes="(max-width:640px) 100vw, (max-width:1280px) 50vw, 25vw"
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]">
             <Package size={88} strokeWidth={0.8} className="text-copper/60" />
           </div>
         )}
-        <span className="absolute right-4 top-4 rounded-md border border-hair bg-white/95 px-2.5 py-1 font-mono text-[10px] text-slate-dark shadow-sm">
+        <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">
+          Oferta -{offer.discountPercent}%
+        </span>
+        <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm border border-hair bg-white/95 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-slate-dark shadow-sm">
           {brand}
         </span>
-        <span className="absolute left-4 bottom-4 rounded-full bg-alert px-3 py-1 text-xs font-bold text-white shadow-sm">
-          -{offer.discountPercent}%
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-hair bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm">
+          <Eye size={13} /> Ver producto
         </span>
       </div>
 
-      <div className="p-4 sm:p-5 flex flex-col min-h-[200px]">
-        <div className="text-xs text-muted mb-2">Referencia: {sku}</div>
-        <h2 className="font-display text-lg sm:text-xl font-semibold leading-snug text-ink">{name}</h2>
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <div className="mb-1.5 truncate font-mono text-[10px] uppercase tracking-wide text-muted">Ref. {sku}</div>
+        <h2 className="line-clamp-2 min-h-[42px] font-display text-[15px] font-semibold leading-snug text-ink sm:text-base">{name}</h2>
 
-        <div className="mt-auto pt-4 flex items-end justify-between gap-2 flex-wrap">
-          <div>
-            <div className="text-xs text-muted mb-1">{hasVariants ? "desde" : `por ${unit}`}</div>
-            <div className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</div>
-            <div className="font-display text-xl sm:text-2xl font-bold text-copper">{formatCOP(offer.current)}</div>
-            <div className="mt-1 text-[11px] font-semibold text-slate-dark">IVA incluido</div>
-            <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>
-          </div>
-          {totalStock <= 0 ? (
-            <span className="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-alert">Agotado</span>
-          ) : totalStock <= 5 ? (
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">Últimas {totalStock}</span>
-          ) : (
-            <span className="rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-semibold text-green">Disponible</span>
-          )}
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
+          <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>
         </div>
-        <div className="mt-4 min-h-12 w-full rounded-xl flex items-center justify-center font-bold text-base bg-copper text-white group-hover:bg-copper-bright transition-colors">
-          {totalStock <= 0 ? "Ver detalles" : "Ver producto y comprar"} <span aria-hidden="true" className="ml-2">→</span>
+        <div className="mt-0.5 text-[11px] font-medium text-muted">{hasVariants ? "Precio desde" : `Por ${unit}`} · IVA incluido</div>
+        <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>
+
+        <div className="mt-3 border-t border-hair pt-3">
+          {totalStock <= 0 ? (
+            <div className="text-[11px] font-bold uppercase tracking-wide text-alert">Agotado</div>
+          ) : lowStock ? (
+            <div className="text-[11px] font-bold uppercase tracking-wide text-[#F05A00]">Solo hay {totalStock} disponibles</div>
+          ) : (
+            <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponible</div>
+          )}
+          <div className="mt-2"><StoreRating compact /></div>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+          <span className="max-w-[68%] truncate rounded-sm bg-[#EEF2F7] px-2 py-1 font-mono text-[9px] font-semibold uppercase text-slate-dark">Marca: {brand}</span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-ink transition-colors group-hover:border-copper group-hover:bg-copper group-hover:text-white">
+            <ShoppingCart size={18} aria-hidden="true" />
+          </span>
         </div>
       </div>
     </Link>

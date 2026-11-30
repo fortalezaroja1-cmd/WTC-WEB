@@ -17,3 +17,4 @@
 - 2026-11-23: La portada adapta el primer pantallazo para campañas de cables, iluminación o accesorios mediante `categoria`, `producto`, `utm_campaign` o `utm_content`.
 - 2026-11-23: Se retiró del hero la afirmación general de distribución de marcas para evitar promesas no respaldadas.
 - 2026-11-23: El CTA principal ahora indica que abre productos y precios, ocupa todo el ancho en móvil y mantiene el filtro de la campaña al entrar al catálogo.
+- 2026-11-30: Se rediseñaron todas las tarjetas de producto con foto protagonista, oferta y ahorro visibles, precio compacto, inventario real y calificación general de tienda basada en ocho opiniones autorizadas. No se atribuyen estrellas o ventas inventadas a productos individuales.

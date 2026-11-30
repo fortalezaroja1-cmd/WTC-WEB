@@ -25,3 +25,9 @@ export const customerReviews: CustomerReview[] = [
   { id: "carolina", displayName: "Carolina G.", rating: 5, comment: "Excelente calidad, es 100% confiable, me llegó todo muy bien", image: "/reviews/review-006.jpg", publicationApproved: true },
   { id: "leider", displayName: "Leider G.", rating: 5, comment: "La página muy práctica y logré hacer mi pedido", image: "/reviews/review-007.jpg", publicationApproved: true },
 ];
+
+export const approvedCustomerReviews = customerReviews.filter((review) => review.publicationApproved);
+export const storeReviewCount = approvedCustomerReviews.length;
+export const storeReviewAverage = storeReviewCount
+  ? approvedCustomerReviews.reduce((total, review) => total + review.rating, 0) / storeReviewCount
+  : 0;

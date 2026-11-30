@@ -105,7 +105,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
       {relatedProducts.length > 0 && (
         <section className="mx-auto max-w-[1240px] px-5 pb-10 pt-8">
           <div className="flex items-end justify-between gap-4"><div><div className="font-mono text-[11px] font-semibold uppercase tracking-[.16em] text-copper">Sigue comparando</div><h2 className="mt-2 font-display text-3xl font-bold">Otras referencias de {product.category.name}</h2></div><Link href={`/categorias/${product.category.slug}`} className="hidden text-sm font-bold text-copper hover:underline sm:block">Ver toda la categoría</Link></div>
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {relatedProducts.map((related) => {
               const hasVariants = related.variants.length > 0;
               const minPrice = hasVariants ? Math.min(...related.variants.map((variant) => Number(variant.price))) : Number(related.price) || 0;

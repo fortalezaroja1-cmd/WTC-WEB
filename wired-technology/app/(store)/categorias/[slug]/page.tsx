@@ -40,7 +40,7 @@ export default async function CategoriaPage({ params }: { params: Promise<{ slug
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {products.length === 0 && (
           <div className="col-span-full text-center py-16 text-muted">No hay productos en esta categoría.</div>
         )}

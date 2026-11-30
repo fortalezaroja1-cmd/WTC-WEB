@@ -261,7 +261,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </div>
             <Link href={cableHref} className="inline-flex items-center gap-1 text-sm font-bold text-copper hover:underline">Ver cables y alambres <ChevronRight size={17} /></Link>
           </div>
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {featuredProducts.map((product) => {
               const hasVariants = product.variants.length > 0;
               const minPrice = hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
