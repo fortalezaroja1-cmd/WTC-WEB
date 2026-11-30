@@ -1,11 +1,13 @@
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, CheckCircle2, HelpCircle, MessageCircle, PackageCheck, Search } from "lucide-react";
+import { BadgeCheck, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, PackageCheck, Search, ShieldCheck, Truck } from "lucide-react";
 import { AddToCart } from "@/components/store/AddToCart";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductGallery } from "@/components/store/ProductGallery";
 import { ProductViewTracker } from "@/components/store/ProductViewTracker";
+import { StoreRating } from "@/components/store/StoreRating";
+import { CustomerReviews } from "@/components/store/CustomerReviews";
 
 export default async function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -43,13 +45,28 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   return (
     <>
       <ProductViewTracker sku={product.sku} name={product.name} value={viewPrice} />
-      <div className="mx-auto max-w-[1240px] px-5 py-7">
-        <Link href={`/categorias/${product.category.slug}`} className="mb-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-copper hover:underline"><ArrowLeft size={13} /> Volver a {product.category.name}</Link>
+      <div className="mx-auto max-w-[1320px] px-4 py-5 sm:px-5 sm:py-7">
+        <nav aria-label="Ruta del producto" className="mb-5 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-muted">
+          <Link href="/" className="inline-flex shrink-0 items-center gap-1 hover:text-copper"><Home size={13} /> Inicio</Link>
+          <ChevronRight size={13} className="shrink-0" />
+          <Link href={`/categorias/${product.category.slug}`} className="shrink-0 hover:text-copper">{product.category.name}</Link>
+          <ChevronRight size={13} className="shrink-0" />
+          <span className="truncate font-semibold text-slate-dark">{product.name}</span>
+        </nav>
 
-        <div className="grid grid-cols-1 items-start gap-9 md:grid-cols-[1.08fr_.92fr] lg:gap-14">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.08fr_.92fr] lg:gap-11">
           <div>
             <ProductGallery productName={product.name} images={product.images.map((image) => ({ url: image.url, alt: image.alt }))} />
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hair bg-white px-4 py-3">
+              <div>
+                <p className="text-sm font-bold">Opiniones verificadas de la tienda</p>
+                <p className="mt-0.5 text-xs text-muted">Experiencias reales de clientes de Wired Technology.</p>
+              </div>
+              <StoreRating />
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {[
                 { icon: BadgeCheck, title: "Referencia visible", text: product.sku },
                 { icon: PackageCheck, title: "Presentación", text: product.unit },
@@ -58,21 +75,32 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             </div>
           </div>
 
-          <div className="md:sticky md:top-24">
-            <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-[#F0EDE8] px-2 py-0.5 font-mono text-[11px] font-medium text-slate-dark">{product.brand.name}</span><span className="rounded-md border border-hair bg-white px-2 py-0.5 font-mono text-[11px] text-muted">SKU {product.sku}</span></div>
-            <h1 className="mb-3 mt-3 font-display text-[30px] font-bold leading-tight md:text-[38px]">{product.name}</h1>
+          <div className="lg:sticky lg:top-24">
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#FF6A00] px-4 py-2.5 text-white shadow-sm">
+              <span className="text-xs font-black uppercase italic tracking-wide">Oferta -30%</span>
+              <span className="text-xs font-bold">Compra asistida · IVA incluido</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-sm bg-[#EEF2F7] px-2 py-1 font-mono text-[10px] font-semibold uppercase text-slate-dark">Marca: {product.brand.name}</span>
+              <span className="rounded-sm border border-hair bg-white px-2 py-1 font-mono text-[10px] uppercase text-muted">Ref. {product.sku}</span>
+            </div>
+            <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
+            <div className="mb-4"><StoreRating /></div>
             <p className="mb-5 text-[15px] leading-relaxed text-slate-dark">{product.description || `Referencia de ${product.category.name} disponible para agregar al pedido. Revisa la presentación, el precio y la disponibilidad antes de confirmar.`}</p>
 
-            <div className="mb-5 rounded-2xl border border-copper/25 bg-[#FBF3EC] p-4">
+            <div className="mb-5 rounded-xl border border-copper/25 bg-[#FFF7F0] p-4">
               <div className="flex gap-3"><HelpCircle size={21} className="mt-0.5 shrink-0 text-copper" /><div><p className="font-bold">Evita comprar la referencia equivocada</p><p className="mt-1 text-sm leading-relaxed text-slate-dark">Confirma calibre, presentación y cantidad. Si no estás seguro, solicita asesoría antes de agregar.</p></div></div>
             </div>
 
             <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: variant.stock, image: variant.image })) : undefined} whatsapp={whatsapp} />
 
-            <a href={quoteUrl} target="_blank" rel="noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-green bg-white px-4 text-sm font-bold text-green hover:bg-green-50"><MessageCircle size={18} /> Cotizar cantidad o compra por volumen</a>
+            <a href={quoteUrl} target="_blank" rel="noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-green bg-white px-4 text-sm font-bold text-green hover:bg-green-50"><MessageCircle size={18} /> Cotizar cantidad o compra por volumen</a>
 
-            <div className="mt-6 grid gap-2 rounded-2xl border border-hair bg-white p-4 text-sm">
-              {["Precio del producto visible antes de agregar", "Inventario y entrega confirmados por un asesor", "El pedido puede incluir varias referencias"].map((text) => <div key={text} className="flex items-start gap-2"><CheckCircle2 size={17} className="mt-0.5 shrink-0 text-green" /><span>{text}</span></div>)}
+            <div className="mt-5 grid gap-3 rounded-2xl border border-hair bg-white p-4 text-sm shadow-sm">
+              <div className="flex items-start gap-3"><Truck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Entrega confirmada antes del pago</p><p className="mt-0.5 text-xs text-muted">Cotizamos el envío según la ciudad y el pedido.</p></div></div>
+              <div className="flex items-start gap-3"><CreditCard size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Pago seguro</p><p className="mt-0.5 text-xs text-muted">PSE o transferencia bancaria mediante la pasarela habilitada.</p></div></div>
+              <div className="flex items-start gap-3"><ShieldCheck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Pedido revisado</p><p className="mt-0.5 text-xs text-muted">Verificamos referencia, cantidades e inventario antes de cobrar.</p></div></div>
             </div>
           </div>
         </div>
@@ -101,6 +129,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
           </section>
         </div>
       </div>
+
+      <CustomerReviews />
 
       {relatedProducts.length > 0 && (
         <section className="mx-auto max-w-[1240px] px-5 pb-10 pt-8">
