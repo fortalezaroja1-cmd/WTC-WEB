@@ -28,6 +28,8 @@ export async function createIionCollect(input: {
   description: string;
   customerName?: string | null;
   customerEmail?: string | null;
+  customerDocType?: "CC" | "CE" | "NIT" | "PP" | null;
+  customerDocNumber?: string | null;
   metadata: Record<string, string>;
 }) {
   const { key, secret } = credentials();
@@ -49,6 +51,8 @@ export async function createIionCollect(input: {
       description: input.description,
       customerName: input.customerName || undefined,
       customerEmail: input.customerEmail || undefined,
+      customerDocType: input.customerDocType || undefined,
+      customerDocNumber: input.customerDocNumber || undefined,
       expirationMinutes: 1440,
       callbackUrl,
       metadata: input.metadata,

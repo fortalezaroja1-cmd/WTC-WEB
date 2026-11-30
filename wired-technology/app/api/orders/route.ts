@@ -18,6 +18,8 @@ type OrderMeta = {
   invoiceName: string | null;
   invoiceDocument: string | null;
   invoiceEmail: string | null;
+  payerDocumentType: "CC" | "CE" | "NIT" | "PP";
+  payerDocumentNumber: string;
   vatRate: number;
 };
 
@@ -28,6 +30,11 @@ function buildNotes(meta: OrderMeta, visibleNotes: string) {
 function cleanOrigin(value: unknown) {
   const origin = String(value || "Web").trim().slice(0, 80);
   return origin || "Web";
+}
+
+function colombianMobile(value: unknown) {
+  const digits = String(value || "").replace(/\D/g, "");
+  return digits.replace(/^57(?=3\d{9}$)/, "");
 }
 
 async function nextOrderNumber(tx: any) {
@@ -57,15 +64,24 @@ export async function POST(req: NextRequest) {
     const invoiceName = String(customer?.invoiceName || "").trim().slice(0, 180);
     const invoiceDocument = String(customer?.invoiceDocument || "").trim().slice(0, 50);
     const invoiceEmail = String(customer?.invoiceEmail || "").trim().toLowerCase().slice(0, 180);
+    const customerEmail = String(customer?.email || "").trim().toLowerCase().slice(0, 180);
+    const customerPhone = colombianMobile(customer?.phone);
+    const payerDocumentType = ["CC", "CE", "NIT", "PP"].includes(customer?.documentType)
+      ? customer.documentType as OrderMeta["payerDocumentType"]
+      : "CC";
+    const payerDocumentNumber = String(customer?.documentNumber || "").replace(/\D/g, "").slice(0, 15);
     const paymentChoice = ["IION", "WHATSAPP", "PAY_LATER"].includes(body.paymentChoice)
       ? body.paymentChoice as OrderMeta["paymentChoice"]
       : "WHATSAPP";
 
     if (
-      !customer?.name || !customer?.phone || !customer?.city || !Array.isArray(items) || !items.length ||
+      !customer?.name || !customer?.city || !Array.isArray(items) || !items.length ||
       (fulfillment === "DELIVERY" && (!customer?.address || !customer?.barrio))
     ) {
       return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
+    }
+    if (!/^3\d{9}$/.test(customerPhone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) || payerDocumentNumber.length < 5) {
+      return NextResponse.json({ error: "Completa correctamente el correo, el documento y el celular de 10 dígitos" }, { status: 400 });
     }
     if (invoiceRequested && (
       invoiceName.length < 2 || invoiceDocument.replace(/\D/g, "").length < 5 ||
@@ -151,7 +167,8 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      let dbCustomer = await tx.customer.findFirst({ where: { phone: customer.phone } });
+      const phoneCandidates = [...new Set([String(customer.phone || "").trim(), customerPhone, `57${customerPhone}`, `+57${customerPhone}`])];
+      let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
       const customerNotes = [
         fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
         fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
@@ -163,8 +180,8 @@ export async function POST(req: NextRequest) {
         dbCustomer = await tx.customer.create({
           data: {
             name: customer.name,
-            phone: customer.phone,
-            email: customer.email || null,
+            phone: customerPhone,
+            email: customerEmail,
             address: fulfillment === "DELIVERY" ? customer.address : null,
             city: customer.city,
             notes: customerNotes || null,
@@ -175,7 +192,8 @@ export async function POST(req: NextRequest) {
           where: { id: dbCustomer.id },
           data: {
             name: customer.name,
-            email: customer.email || dbCustomer.email,
+            phone: customerPhone,
+            email: customerEmail,
             address: fulfillment === "DELIVERY" ? customer.address : dbCustomer.address,
             city: customer.city,
             notes: customerNotes || dbCustomer.notes,
@@ -212,6 +230,8 @@ export async function POST(req: NextRequest) {
         invoiceName: invoiceRequested ? invoiceName : null,
         invoiceDocument: invoiceRequested ? invoiceDocument : null,
         invoiceEmail: invoiceRequested ? invoiceEmail : null,
+        payerDocumentType,
+        payerDocumentNumber,
         vatRate: IVA_RATE,
       };
 
@@ -259,7 +279,7 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      await syncLeadStageByPhone(customer.phone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : "envío pendiente de cotización"}`);
+      await syncLeadStageByPhone(customerPhone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : "envío pendiente de cotización"}`);
     } catch (syncError) {
       console.error("[CRM_STAGE_SYNC] No se pudo sincronizar pedido nuevo", syncError);
     }

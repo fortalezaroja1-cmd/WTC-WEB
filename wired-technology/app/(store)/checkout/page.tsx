@@ -17,6 +17,7 @@ const INPUT = "min-h-12 w-full rounded-xl border border-hair bg-white px-3 py-2.
 
 type FormState = {
   name: string; phone: string; email: string; city: string; barrio: string;
+  documentType: "CC" | "CE" | "NIT" | "PP"; documentNumber: string;
   address: string; reference: string; notes: string; fulfillment: "DELIVERY" | "PICKUP";
   needsInvoice: boolean; invoiceName: string; invoiceDocument: string; invoiceEmail: string;
 };
@@ -26,7 +27,7 @@ type ResultState = {
   orderedItems: { name: string; qty: number }[];
 };
 const EMPTY_FORM: FormState = {
-  name: "", phone: "", email: "", city: "", barrio: "", address: "",
+  name: "", phone: "", email: "", documentType: "CC", documentNumber: "", city: "", barrio: "", address: "",
   reference: "", notes: "", fulfillment: "DELIVERY", needsInvoice: false,
   invoiceName: "", invoiceDocument: "", invoiceEmail: "",
 };
@@ -95,15 +96,18 @@ export default function CheckoutPage() {
   }, [items, itemCount, subtotal]);
 
   const valid = useMemo(() => {
-    const base = form.name.trim().length >= 2 && form.phone.replace(/\D/g, "").length >= 7 && form.city.trim().length >= 2;
-    const emailValid = !form.email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email);
+    const phoneDigits = form.phone.replace(/\D/g, "").replace(/^57(?=3\d{9}$)/, "");
+    const documentDigits = form.documentNumber.replace(/\D/g, "");
+    const base = form.name.trim().length >= 2 && /^3\d{9}$/.test(phoneDigits) && form.city.trim().length >= 2;
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
+    const documentValid = documentDigits.length >= 5 && documentDigits.length <= 15;
     const addressValid = form.fulfillment === "PICKUP" || (form.barrio.trim().length >= 2 && form.address.trim().length >= 4);
     const invoiceValid = !form.needsInvoice || (
       form.invoiceName.trim().length >= 2 &&
       form.invoiceDocument.replace(/\D/g, "").length >= 5 &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.invoiceEmail)
     );
-    return base && emailValid && addressValid && invoiceValid;
+    return base && emailValid && documentValid && addressValid && invoiceValid;
   }, [form]);
 
   const openPayment = async (orderId: string, orderRequestId: string) => {
@@ -121,7 +125,7 @@ export default function CheckoutPage() {
     if (!items.length) return setError("Agrega al menos un producto.");
     if (!valid) return setError(form.needsInvoice
       ? "Revisa los datos obligatorios de compra y facturación electrónica."
-      : "Revisa los campos obligatorios y el correo, si lo escribiste.");
+      : "Revisa el correo, el documento y el celular. El celular debe tener 10 dígitos, sin +57.");
     if (!requestId) return setError("Espera un momento y vuelve a intentarlo.");
     setBusy(true); setError("");
     try {
@@ -180,8 +184,10 @@ export default function CheckoutPage() {
           <h2 className="mt-7 font-display text-xl font-bold text-graphite">Datos para la compra</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Nombre completo *"><input autoComplete="name" className={INPUT} value={form.name} onChange={event => update("name", event.target.value)} /></Field>
-            <Field label="WhatsApp *"><input type="tel" inputMode="tel" autoComplete="tel" className={INPUT} value={form.phone} onChange={event => update("phone", event.target.value)} /></Field>
-            <Field label="Correo (opcional)"><input type="email" inputMode="email" autoComplete="email" className={INPUT} value={form.email} onChange={event => update("email", event.target.value)} /></Field>
+            <Field label="WhatsApp *"><input type="tel" inputMode="numeric" autoComplete="tel" maxLength={13} placeholder="3001234567, sin +57" className={INPUT} value={form.phone} onChange={event => update("phone", event.target.value)} /></Field>
+            <Field label="Correo *"><input type="email" inputMode="email" autoComplete="email" className={INPUT} value={form.email} onChange={event => update("email", event.target.value)} /></Field>
+            <Field label="Tipo de documento *"><select className={INPUT} value={form.documentType} onChange={event => update("documentType", event.target.value as FormState["documentType"])}><option value="CC">Cédula de ciudadanía</option><option value="CE">Cédula de extranjería</option><option value="NIT">NIT</option><option value="PP">Pasaporte</option></select></Field>
+            <Field label="Número de documento *"><input inputMode="numeric" autoComplete="off" maxLength={18} placeholder="Sin puntos ni guiones" className={INPUT} value={form.documentNumber} onChange={event => update("documentNumber", event.target.value)} /></Field>
             <Field label="Ciudad *"><input autoComplete="address-level2" className={INPUT} value={form.city} onChange={event => update("city", event.target.value)} /></Field>
             {form.fulfillment === "DELIVERY" && <>
               <Field label="Barrio *"><input autoComplete="address-level3" className={INPUT} value={form.barrio} onChange={event => update("barrio", event.target.value)} /></Field>

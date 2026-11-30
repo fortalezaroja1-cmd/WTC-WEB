@@ -3,10 +3,10 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createIionCollect } from "@/lib/iion";
 
-function shippingQuoted(notes: string | null) {
+function orderMeta(notes: string | null) {
   const match = (notes || "").match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/);
-  if (!match?.[1]) return false;
-  try { return JSON.parse(match[1]).shippingQuoted === true; } catch { return false; }
+  if (!match?.[1]) return {};
+  try { return JSON.parse(match[1]); } catch { return {}; }
 }
 
 export async function POST(req: NextRequest) {
@@ -16,7 +16,8 @@ export async function POST(req: NextRequest) {
     const { orderId } = await req.json();
     const order = await prisma.order.findUnique({ where: { id: String(orderId || "") }, include: { customer: true } });
     if (!order) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
-    if (!shippingQuoted(order.notes)) return NextResponse.json({ error: "Primero registra el valor final del envío" }, { status: 409 });
+    const meta = orderMeta(order.notes) as { shippingQuoted?: boolean; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string };
+    if (!meta.shippingQuoted) return NextResponse.json({ error: "Primero registra el valor final del envío" }, { status: 409 });
     if (order.paymentStatus === "APPROVED") return NextResponse.json({ error: "Este pedido ya está pagado" }, { status: 409 });
     if (order.iionCollectUrl && order.iionExpiresAt && order.iionExpiresAt > new Date()) {
       return NextResponse.json({ collectUrl: order.iionCollectUrl, paymentId: order.iionPaymentId, expiresAt: order.iionExpiresAt });
@@ -31,6 +32,8 @@ export async function POST(req: NextRequest) {
       description: `Pedido ${order.number} - Wired Technology`,
       customerName: order.customer?.name,
       customerEmail: order.customer?.email,
+      customerDocType: meta.payerDocumentType,
+      customerDocNumber: meta.payerDocumentNumber,
       metadata: { system: "catalog", orderId: order.id, orderNumber: order.number },
     });
     await prisma.order.update({
