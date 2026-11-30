@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
 import { IionPaymentMethods } from "@/components/store/IionPaymentMethods";
 import { StoreTrustTicker } from "@/components/store/StoreTrustTicker";
+import { OfferProductTile } from "@/components/store/OfferProductTile";
 import { customerReviews } from "@/lib/customer-reviews";
 import { cableCatalogHref } from "@/lib/storefront-navigation";
 import {
@@ -19,6 +20,8 @@ import {
   ShoppingCart,
   Star,
   Truck,
+  Zap,
+  PackageOpen,
 } from "lucide-react";
 
 export const revalidate = 60;
@@ -87,7 +90,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<StorefrontSearchParams> }) {
   const heroCopy = getHeroCopy(await searchParams);
-  const [categories, featuredProducts, publishedCount] = await Promise.all([
+  const [categories, featuredProducts, publishedCount, inventoryProducts] = await Promise.all([
     prisma.category.findMany({
       where: { active: true },
       orderBy: { order: "asc" },
@@ -104,10 +107,40 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       take: 8,
     }),
     prisma.product.count({ where: { status: "PUBLISHED" } }),
+    prisma.product.findMany({
+      where: { status: "PUBLISHED" },
+      include: {
+        brand: true,
+        variants: { where: { active: true } },
+        images: { orderBy: { order: "asc" }, take: 1 },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 60,
+    }),
   ]);
 
   const cableHref = cableCatalogHref(categories);
   const heroProduct = featuredProducts.find((product) => product.images[0]?.url);
+  const offerProducts = featuredProducts.slice(0, 3).map((product) => {
+    const hasVariants = product.variants.length > 0;
+    return {
+      product,
+      price: hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
+      totalStock: hasVariants ? product.variants.reduce((sum, variant) => sum + variant.stock, 0) : product.stock,
+    };
+  });
+  const lowStockProducts = inventoryProducts
+    .map((product) => {
+      const hasVariants = product.variants.length > 0;
+      return {
+        product,
+        price: hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
+        totalStock: hasVariants ? product.variants.reduce((sum, variant) => sum + variant.stock, 0) : product.stock,
+      };
+    })
+    .filter(({ totalStock }) => totalStock > 0 && totalStock <= 10)
+    .sort((a, b) => a.totalStock - b.totalStock)
+    .slice(0, 3);
   const featuredReview = customerReviews.find((review) => review.publicationApproved && review.image);
   const whatsappUrl = `https://wa.me/573143506623?text=${encodeURIComponent(
     "Hola Wired Technology, necesito ayuda para elegir una referencia y cotizar mi pedido.",
@@ -184,6 +217,38 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </section>
 
       <StoreTrustTicker />
+
+      {offerProducts.length > 0 && (
+        <section className="mx-auto max-w-[1320px] px-4 pb-3 pt-8 sm:px-5 sm:pt-10">
+          <div className={`grid gap-9 ${lowStockProducts.length > 0 ? "lg:grid-cols-2" : ""}`}>
+            <div>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-1.5 font-display text-xl font-black uppercase tracking-tight text-[#F05A00] sm:text-2xl"><Zap size={23} fill="currentColor" /> Ofertas destacadas</h2>
+                <Link href="/productos" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-dark hover:text-copper">Ver todas <ChevronRight size={16} /></Link>
+              </div>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
+                {offerProducts.map(({ product, price, totalStock }) => (
+                  <OfferProductTile key={product.id} slug={product.slug} name={product.name} brand={product.brand.name} image={product.images[0]?.url || null} price={price} totalStock={totalStock} />
+                ))}
+              </div>
+            </div>
+
+            {lowStockProducts.length > 0 && (
+              <div>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="flex items-center gap-1.5 font-display text-xl font-black uppercase tracking-tight text-alert sm:text-2xl"><PackageOpen size={23} /> Últimas unidades</h2>
+                  <Link href="/productos" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-dark hover:text-copper">Inventario real <ChevronRight size={16} /></Link>
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
+                  {lowStockProducts.map(({ product, price, totalStock }) => (
+                    <OfferProductTile key={product.id} slug={product.slug} name={product.name} brand={product.brand.name} image={product.images[0]?.url || null} price={price} totalStock={totalStock} showInventory />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="border-b border-hair bg-[#F7F7F6]">
         <div className="mx-auto max-w-[1180px] px-5 py-7 sm:py-9">
