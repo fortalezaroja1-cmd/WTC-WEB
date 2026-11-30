@@ -35,12 +35,14 @@ export async function POST(req: NextRequest) {
     const amount = Math.round(Number(order.total));
     if (!Number.isFinite(amount) || amount < 5000) return NextResponse.json({ error: "El total debe ser de al menos $5.000" }, { status: 400 });
     const payment = await createIionCollect({
-      reference: order.number, amount, description: `Pedido ${order.number} - Wired Technology`,
+      reference: order.number,
+      idempotencyKey: `catalog-${order.id}-${order.updatedAt.getTime()}`,
+      amount, description: `Pedido ${order.number} - Wired Technology`,
       customerName: order.customer?.name, customerEmail: order.customer?.email,
       metadata: { system: "catalog", orderId: order.id, orderNumber: order.number },
     });
     await prisma.order.update({ where: { id: order.id }, data: {
-      paymentProvider: "IION", paymentMethod: "iion pay", iionPaymentId: payment.id,
+      paymentStatus: "PENDING", paymentProvider: "IION", paymentMethod: "iion pay", iionPaymentId: payment.id,
       iionCollectUrl: payment.collectUrl, iionExpiresAt: new Date(payment.expiresAt),
       history: { create: { action: "Enlace de pago iion pay generado por cliente", actor: "cliente" } },
     } });

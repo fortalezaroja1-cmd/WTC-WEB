@@ -22,3 +22,4 @@
 - 2026-11-30: Se verificó en la vista previa que la ficha carga correctamente y que “Agregar al pedido” actualiza el carrito sin alterar el precio ni el flujo de confirmación.
 - 2026-11-30: La portada incorporó una franja verde de confianza y bloques compactos de ofertas destacadas y últimas unidades. La urgencia se basa exclusivamente en inventario real; no se usan contadores ni liquidaciones inventadas.
 - 2026-11-30: Se verificó en la vista previa que la franja de confianza, las ofertas compactas, los precios, las estrellas y el inventario limitado cargan correctamente en la portada.
+- 2026-11-30: Se corrigió el reintento de pagos iion pay: cada creación usa una clave de idempotencia estable por intento, restablece el pedido a pendiente, incluye una URL HTTPS de retorno y descarta resultados locales rechazados o reembolsados antes de reutilizarlos. La tienda muestra únicamente PSE y transferencia bancaria, que son los medios habilitados actualmente.

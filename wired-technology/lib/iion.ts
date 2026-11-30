@@ -23,6 +23,7 @@ function credentials() {
 
 export async function createIionCollect(input: {
   reference: string;
+  idempotencyKey: string;
   amount: number;
   description: string;
   customerName?: string | null;
@@ -30,13 +31,15 @@ export async function createIionCollect(input: {
   metadata: Record<string, string>;
 }) {
   const { key, secret } = credentials();
-  const callbackUrl = process.env.IION_CATALOG_RETURN_URL?.trim();
+  const callbackUrl = process.env.IION_CATALOG_RETURN_URL?.trim()
+    || "https://catalogo.wtgy.online/checkout?payment=return";
   const response = await fetch(`${BASE_URL}/collect`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-Api-Key": key,
       "X-Api-Secret": secret,
+      "Idempotency-Key": input.idempotencyKey,
     },
     body: JSON.stringify({
       reference: input.reference,
@@ -47,7 +50,7 @@ export async function createIionCollect(input: {
       customerName: input.customerName || undefined,
       customerEmail: input.customerEmail || undefined,
       expirationMinutes: 1440,
-      callbackUrl: callbackUrl || undefined,
+      callbackUrl,
       metadata: input.metadata,
     }),
     cache: "no-store",

@@ -47,17 +47,39 @@ export default function CheckoutPage() {
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
 
   useEffect(() => {
+    let active = true;
     try {
       const saved = JSON.parse(localStorage.getItem("wt_checkout_draft") || "null");
       if (saved?.form) setForm({ ...EMPTY_FORM, ...saved.form });
       const savedResult = JSON.parse(localStorage.getItem("wt_checkout_result") || "null");
-      if (savedResult?.orderId && savedResult?.requestId) setResult(savedResult);
+      if (savedResult?.orderId && savedResult?.requestId) {
+        const query = new URLSearchParams({ orderId: savedResult.orderId, requestId: savedResult.requestId });
+        fetch(`/api/checkout-payment?${query.toString()}`, { cache: "no-store" })
+          .then(async response => ({ ok: response.ok, body: await response.json() }))
+          .then(({ ok, body }) => {
+            if (!active) return;
+            if (!ok || ["REJECTED", "REFUNDED"].includes(body.paymentStatus)) {
+              localStorage.removeItem("wt_checkout_result");
+              localStorage.removeItem("wt_checkout_request_id");
+              const next = crypto.randomUUID();
+              localStorage.setItem("wt_checkout_request_id", next);
+              setRequestId(next);
+              setResult(null);
+              return;
+            }
+            setResult({ ...savedResult, total: Number(body.total ?? savedResult.total) });
+          })
+          .catch(() => {
+            if (active) setResult(savedResult);
+          });
+      }
       const existing = localStorage.getItem("wt_checkout_request_id");
       const next = existing || crypto.randomUUID();
       localStorage.setItem("wt_checkout_request_id", next);
       setRequestId(next);
       setOrigin(localStorage.getItem("wt_order_origin") || "Web");
     } catch { setRequestId(`${Date.now()}-${Math.random().toString(36).slice(2)}`); }
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

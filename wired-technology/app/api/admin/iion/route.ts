@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
 
     const payment = await createIionCollect({
       reference: order.number,
+      idempotencyKey: `admin-${order.id}-${order.updatedAt.getTime()}`,
       amount,
       description: `Pedido ${order.number} - Wired Technology`,
       customerName: order.customer?.name,
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
     await prisma.order.update({
       where: { id: order.id },
       data: {
+        paymentStatus: "PENDING",
         paymentProvider: "IION",
         paymentMethod: "iion pay",
         iionPaymentId: payment.id,
