@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { getVariantStock } from "@/lib/utils";
 
 export const SALES_AGENT_VERSION = "WT_RULES_V2";
 export const SALES_AGENT_MAX_WORDS = 60;
@@ -322,7 +323,7 @@ async function matchCatalog(text: string, previous: SalesAgentState): Promise<Ca
         price,
         basePrice,
         promoPrice,
-        stock: variant ? Number(variant.stock) : Number(product.stock),
+        stock: variant ? getVariantStock(Number(product.stock), variant) : Number(product.stock),
         brand: product.brand?.name || "",
         category: product.category?.name || "",
         requiresVariant: product.variants.length > 0 && !variant,

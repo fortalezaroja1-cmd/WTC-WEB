@@ -8,6 +8,7 @@ import { StoreTrustTicker } from "@/components/store/StoreTrustTicker";
 import { OfferProductTile } from "@/components/store/OfferProductTile";
 import { customerReviews } from "@/lib/customer-reviews";
 import { cableCatalogHref } from "@/lib/storefront-navigation";
+import { getCatalogStock } from "@/lib/utils";
 import {
   ArrowRight,
   BadgeCheck,
@@ -126,7 +127,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     return {
       product,
       price: hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
-      totalStock: hasVariants ? product.variants.reduce((sum, variant) => sum + variant.stock, 0) : product.stock,
+      totalStock: getCatalogStock(product.stock, product.variants),
     };
   });
   const lowStockProducts = inventoryProducts
@@ -135,7 +136,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       return {
         product,
         price: hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
-        totalStock: hasVariants ? product.variants.reduce((sum, variant) => sum + variant.stock, 0) : product.stock,
+        totalStock: getCatalogStock(product.stock, product.variants),
       };
     })
     .filter(({ totalStock }) => totalStock > 0 && totalStock <= 10)
@@ -330,7 +331,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {featuredProducts.map((product) => {
               const hasVariants = product.variants.length > 0;
               const minPrice = hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
-              const totalStock = hasVariants ? product.variants.reduce((sum, variant) => sum + variant.stock, 0) : product.stock;
+              const totalStock = getCatalogStock(product.stock, product.variants);
               return <ProductCard key={product.id} slug={product.slug} name={product.name} sku={product.sku} brand={product.brand.name} image={product.images[0]?.url || null} price={minPrice} hasVariants={hasVariants} unit={product.unit} totalStock={totalStock} />;
             })}
           </div>

@@ -6,6 +6,7 @@ import { MessageCircle } from "lucide-react";
 import WiredAssistant from "@/components/WiredAssistant";
 import { MetaPixelConsent, CookiePreferencesButton } from "@/components/store/MetaPixelConsent";
 import { PromotionPopup, type EntryPromotion } from "@/components/store/PromotionPopup";
+import { getCatalogStock, getVariantStock } from "@/lib/utils";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [categories, settings, recommendationProducts] = await Promise.all([
@@ -49,9 +50,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     const prices = hasVariants
       ? product.variants.map(variant => Number(variant.price))
       : [Number(product.price ?? 0)];
-    const stock = hasVariants
-      ? product.variants.reduce((total, variant) => total + Math.max(0, variant.stock), 0)
-      : Math.max(0, product.stock);
+    const stock = Math.max(0, getCatalogStock(product.stock, product.variants));
 
     return {
       id: product.id,
@@ -69,7 +68,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         name: variant.name,
         sku: variant.sku,
         price: Number(variant.price),
-        stock: Math.max(0, variant.stock),
+        stock: Math.max(0, getVariantStock(product.stock, variant)),
         image: variant.image,
       })),
     };
@@ -102,9 +101,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     const originalPrice = selectedVariant
       ? Number(selectedVariant.price)
       : Number(promotionProduct.price ?? 0);
-    const stock = hasVariants
-      ? promotionProduct.variants.reduce((total, variant) => total + Math.max(0, variant.stock), 0)
-      : Math.max(0, promotionProduct.stock);
+    const stock = Math.max(0, getCatalogStock(promotionProduct.stock, promotionProduct.variants));
     if (price > 0 && stock > 0) {
       entryPromotion = {
         id: promotionProduct.id,

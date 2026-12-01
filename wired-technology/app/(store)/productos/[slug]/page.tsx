@@ -8,7 +8,7 @@ import { ProductGallery } from "@/components/store/ProductGallery";
 import { ProductViewTracker } from "@/components/store/ProductViewTracker";
 import { StoreRating } from "@/components/store/StoreRating";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
-import { hasMarketplaceOffer } from "@/lib/utils";
+import { getCatalogStock, getVariantStock, hasMarketplaceOffer } from "@/lib/utils";
 
 export default async function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -95,7 +95,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               <div className="flex gap-3"><HelpCircle size={21} className="mt-0.5 shrink-0 text-copper" /><div><p className="font-bold">Evita comprar la referencia equivocada</p><p className="mt-1 text-sm leading-relaxed text-slate-dark">Confirma calibre, presentación y cantidad. Si no estás seguro, solicita asesoría antes de agregar.</p></div></div>
             </div>
 
-            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: variant.stock, image: variant.image })) : undefined} whatsapp={whatsapp} />
+            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} whatsapp={whatsapp} />
 
             <a href={quoteUrl} target="_blank" rel="noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-green bg-white px-4 text-sm font-bold text-green hover:bg-green-50"><MessageCircle size={18} /> Cotizar cantidad o compra por volumen</a>
 
@@ -141,7 +141,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             {relatedProducts.map((related) => {
               const hasVariants = related.variants.length > 0;
               const minPrice = hasVariants ? Math.min(...related.variants.map((variant) => Number(variant.price))) : Number(related.price) || 0;
-              const totalStock = hasVariants ? related.variants.reduce((sum, variant) => sum + variant.stock, 0) : related.stock;
+              const totalStock = getCatalogStock(related.stock, related.variants);
               return <ProductCard key={related.id} slug={related.slug} name={related.name} sku={related.sku} brand={related.brand.name} image={related.images[0]?.url || null} price={minPrice} hasVariants={hasVariants} unit={related.unit} totalStock={totalStock} />;
             })}
           </div>

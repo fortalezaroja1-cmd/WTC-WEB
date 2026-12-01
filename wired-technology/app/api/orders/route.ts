@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
-import { getPublicPrice, isInventoryTracked, IVA_RATE } from "@/lib/utils";
+import { getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
       const variant = variantId ? product.variants.find(candidate => candidate.id === variantId) : null;
       if (variantId && !variant) throw new Error("INVALID_VARIANT");
       if (!variantId && product.variants.length) throw new Error("VARIANT_REQUIRED");
-      const stock = variant ? variant.stock : product.stock;
+      const stock = variant && !usesSharedProductInventory(variant.sku) ? variant.stock : product.stock;
       const sku = variant?.sku || product.sku;
       const inventoryTracked = isInventoryTracked(sku);
       if (inventoryTracked && stock < qty) throw new Error("INSUFFICIENT_STOCK");

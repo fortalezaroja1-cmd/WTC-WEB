@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
-import { isInventoryTracked } from "@/lib/utils";
+import { isInventoryTracked, usesSharedProductInventory } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -54,7 +54,7 @@ function getAvailability(order: any) {
   return order.items.map((it: any) => {
     const inventoryTracked = isInventoryTracked(it.sku);
     const available = it.variantId
-      ? it.variant?.stock
+      ? usesSharedProductInventory(it.sku) ? it.product?.stock : it.variant?.stock
       : it.productId
         ? it.product?.stock
         : null;
@@ -210,7 +210,7 @@ export async function PUT(req: NextRequest) {
         if (!meta.inventoryApplied) {
           for (const it of current.items) {
             if (!isInventoryTracked(it.sku)) continue;
-            if (it.variantId) {
+            if (it.variantId && !usesSharedProductInventory(it.sku)) {
               await tx.variant.update({
                 where: { id: it.variantId },
                 data: { stock: { decrement: it.qty } },
@@ -236,6 +236,7 @@ export async function PUT(req: NextRequest) {
                   qty: -it.qty,
                   reason: `Reserva pedido ${current.number}`,
                   productId: it.productId,
+                  variantId: it.variantId || undefined,
                   actor: "admin",
                 },
               });
@@ -365,7 +366,7 @@ export async function PUT(req: NextRequest) {
       const cancelled = await prisma.$transaction(async (tx) => {
         for (const it of current.items) {
           if (!isInventoryTracked(it.sku)) continue;
-          if (it.variantId) {
+          if (it.variantId && !usesSharedProductInventory(it.sku)) {
             await tx.variant.update({
               where: { id: it.variantId },
               data: { stock: { increment: it.qty } },
@@ -391,6 +392,7 @@ export async function PUT(req: NextRequest) {
                 qty: it.qty,
                 reason: `Liberación pedido cancelado ${current.number}`,
                 productId: it.productId,
+                variantId: it.variantId || undefined,
                 actor: "admin",
               },
             });

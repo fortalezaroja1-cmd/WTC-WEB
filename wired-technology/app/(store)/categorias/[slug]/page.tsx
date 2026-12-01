@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ProductCard } from "@/components/store/ProductCard";
+import { getCatalogStock } from "@/lib/utils";
 
 export default async function CategoriaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -47,7 +48,7 @@ export default async function CategoriaPage({ params }: { params: Promise<{ slug
         {products.map((p) => {
           const hasVars = p.variants.length > 0;
           const minPrice = hasVars ? Math.min(...p.variants.map((v) => Number(v.price))) : Number(p.price) || 0;
-          const totalStock = hasVars ? p.variants.reduce((s, v) => s + v.stock, 0) : p.stock;
+          const totalStock = getCatalogStock(p.stock, p.variants);
           return (
             <ProductCard key={p.id} slug={p.slug} name={p.name} sku={p.sku} brand={p.brand.name}
               image={p.images[0]?.url || null} price={minPrice} hasVariants={hasVars}

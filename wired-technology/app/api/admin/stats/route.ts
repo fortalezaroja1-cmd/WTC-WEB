@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { ensureSalesTables, syncOpportunitiesFromLeads } from "@/lib/sales-system";
+import { getCatalogStock, usesSharedProductInventory } from "@/lib/utils";
 
 export async function GET() {
   await ensureSalesTables();
@@ -27,7 +28,9 @@ export async function GET() {
   const outOfStock: any[] = [];
   const lowStock: any[] = [];
   products.forEach((p) => {
-    const items = p.variants.length ? p.variants.map((v) => ({ name: `${p.name} · ${v.name}`, sku: v.sku, stock: v.stock }))
+    const sharedColorInventory = p.variants.length > 0 && p.variants.every((v) => usesSharedProductInventory(v.sku));
+    const items = sharedColorInventory ? [{ name: p.name, sku: p.sku, stock: getCatalogStock(p.stock, p.variants) }]
+      : p.variants.length ? p.variants.map((v) => ({ name: `${p.name} · ${v.name}`, sku: v.sku, stock: v.stock }))
       : [{ name: p.name, sku: p.sku, stock: p.stock }];
     items.forEach((it) => {
       if (it.stock <= 0) outOfStock.push(it);

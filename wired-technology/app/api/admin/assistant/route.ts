@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { ensureCrmTables } from "@/lib/crm";
 import { ensureSalesTables, syncOpportunitiesFromLeads } from "@/lib/sales-system";
 import type { Permission } from "@/lib/permissions";
+import { getCatalogStock, usesSharedProductInventory } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,9 @@ export async function POST(req:NextRequest){
   if(/(stock|inventario|agotad|existencia|producto)/.test(q)){
    if(!allowed(session,"inventory.view")&&!allowed(session,"products.view"))return NextResponse.json(deny());
    const products=await prisma.product.findMany({include:{variants:true},orderBy:{updatedAt:"desc"}});
-   const items=products.flatMap(p=>p.variants.length?p.variants.map(v=>({name:`${p.name} · ${v.name}`,sku:v.sku,stock:v.stock,low:p.lowStockAlert})): [{name:p.name,sku:p.sku,stock:p.stock,low:p.lowStockAlert}]);
+   const items=products.flatMap(p=>p.variants.length&&p.variants.every(v=>usesSharedProductInventory(v.sku))
+    ?[{name:p.name,sku:p.sku,stock:getCatalogStock(p.stock,p.variants),low:p.lowStockAlert}]
+    :p.variants.length?p.variants.map(v=>({name:`${p.name} · ${v.name}`,sku:v.sku,stock:v.stock,low:p.lowStockAlert})): [{name:p.name,sku:p.sku,stock:p.stock,low:p.lowStockAlert}]);
    const low=items.filter(x=>x.stock<=x.low).sort((a,b)=>a.stock-b.stock).slice(0,8); sources.push("Inventario");
    return NextResponse.json({reply:low.length?`Hay ${items.filter(x=>x.stock<=x.low).length} referencias en nivel bajo o agotadas. Las más urgentes: ${low.map(x=>`${x.name} (${x.sku}): ${x.stock}`).join("; ")}.`:"No encuentro productos en nivel bajo de inventario.",sources});
   }

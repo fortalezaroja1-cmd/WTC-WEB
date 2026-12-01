@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, BadgeCheck, CreditCard, Truck } from "lucide-react";
@@ -23,10 +24,25 @@ interface Props {
   whatsapp: string;
 }
 
+const COLOR_SWATCHES: Record<string, string> = {
+  blanco: "#ffffff",
+  rojo: "#dc2626",
+  negro: "#111827",
+  verde: "#16a34a",
+  azul: "#2563eb",
+  amarillo: "#facc15",
+};
+
+function variantColor(name: string) {
+  const normalized = name.toLowerCase();
+  return Object.entries(COLOR_SWATCHES).find(([color]) => normalized.includes(color));
+}
+
 export function AddToCart({ productId, productName, productSku, productSlug, productImage, productUnit, price, stock, variants, whatsapp }: Props) {
   const { addItem } = useCart();
   const router = useRouter();
   const hasVariants = variants && variants.length > 0;
+  const colorOnlyVariants = Boolean(hasVariants && variants.every((variant) => variantColor(variant.name)));
   const [selId, setSelId] = useState(hasVariants ? (variants.find(v => v.stock > 0 || !isInventoryTracked(v.sku))?.id || variants[0].id) : null);
   const [qty, setQty] = useState(1);
 
@@ -104,18 +120,47 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
         {hasVariants && (
           <div className="mb-5">
-            <label className="mb-2 block text-sm font-bold text-slate-dark">Elige la presentación</label>
+            <label className="mb-2 block text-sm font-bold text-slate-dark">{colorOnlyVariants ? "Elige el color" : "Elige la presentación"}</label>
+            {sel?.image && (
+              <div className="mb-3 flex items-center gap-3 rounded-xl border border-hair bg-paper/60 p-2.5">
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-hair bg-white sm:h-28 sm:w-28">
+                  <Image src={sel.image} alt={`${productName} · ${sel.name}`} fill className="object-contain" sizes="112px" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">Variante seleccionada</p>
+                  <p className="mt-1 text-sm font-bold leading-snug text-ink">{sel.name}</p>
+                  <p className="mt-1 text-xs text-muted">La imagen cambia al elegir otra referencia.</p>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {variants.map((v) => {
                 const variantTracked = isInventoryTracked(v.sku);
                 const variantAvailable = !variantTracked || v.stock > 0;
+                const color = variantColor(v.name);
                 return (
                 <button key={v.id} onClick={() => { setSelId(v.id); setQty(1); }} disabled={!variantAvailable}
-                  className={`min-h-16 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                  className={`min-h-16 rounded-lg border p-2 text-left text-sm font-semibold transition-colors ${
                     selId === v.id ? "border-2 border-[#FF6A00] bg-orange-50" : !variantAvailable ? "cursor-not-allowed border-hair bg-paper text-muted" : "border-hair hover:border-copper"
                   }`}>
-                  <div>{v.name}</div>
-                  <div className="mt-1 font-mono text-[10px] font-normal">{variantAvailable ? formatCOP(getPublicPrice(v.price)) : "Agotado"}</div>
+                  <div className="flex items-center gap-2">
+                    {color && (
+                      <span
+                        aria-hidden="true"
+                        className="h-7 w-7 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1px_#CBD5E1]"
+                        style={{ backgroundColor: color[1] }}
+                      />
+                    )}
+                    {v.image && (
+                      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-hair bg-white">
+                        <Image src={v.image} alt="" fill className="object-contain" sizes="44px" />
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block leading-tight">{v.name}</span>
+                      <span className="mt-1 block font-mono text-[10px] font-normal">{variantAvailable ? formatCOP(getPublicPrice(v.price)) : "Agotado"}</span>
+                    </span>
+                  </div>
                 </button>
                 );
               })}

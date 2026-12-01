@@ -44,6 +44,23 @@ export function isInventoryTracked(sku: string | null | undefined) {
   return !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
 }
 
+// Las variantes de color no representan inventarios separados: todas descuentan
+// del stock real del producto padre. Así el cliente puede elegir color sin que
+// el catálogo multiplique artificialmente las unidades disponibles.
+export function usesSharedProductInventory(sku: string | null | undefined) {
+  return String(sku || "").toUpperCase().includes("-COLOR-");
+}
+
+export function getVariantStock(productStock: number, variant: { sku: string; stock: number }) {
+  return usesSharedProductInventory(variant.sku) ? productStock : variant.stock;
+}
+
+export function getCatalogStock(productStock: number, variants: Array<{ sku: string; stock: number }>) {
+  if (!variants.length) return productStock;
+  if (variants.every((variant) => usesSharedProductInventory(variant.sku))) return productStock;
+  return variants.reduce((total, variant) => total + Math.max(0, variant.stock), 0);
+}
+
 export function generateOrderNumber(): string {
   const num = Math.floor(1000 + Math.random() * 9000);
   return `WT-${num}`;
