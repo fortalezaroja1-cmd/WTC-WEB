@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
@@ -22,6 +22,15 @@ interface Props {
   price?: number;
   stock?: number;
   variants?: Variant[];
+  bundleProducts?: Array<{
+    id: string;
+    name: string;
+    sku: string;
+    slug: string;
+    price: number;
+    stock: number;
+    image: string | null;
+  }>;
   whatsapp: string;
 }
 
@@ -39,13 +48,14 @@ function variantColor(name: string) {
   return Object.entries(COLOR_SWATCHES).find(([color]) => normalized.includes(color));
 }
 
-export function AddToCart({ productId, productName, productSku, productSlug, productImage, productUnit, price, stock, variants, whatsapp }: Props) {
-  const { addItem } = useCart();
+export function AddToCart({ productId, productName, productSku, productSlug, productImage, productUnit, price, stock, variants, bundleProducts = [], whatsapp }: Props) {
+  const { addItem, setOpen } = useCart();
   const router = useRouter();
   const hasVariants = variants && variants.length > 0;
   const colorOnlyVariants = Boolean(hasVariants && variants.every((variant) => variantColor(variant.name)));
   const [selId, setSelId] = useState(hasVariants ? (variants.find(v => v.stock > 0 || !isInventoryTracked(v.sku))?.id || variants[0].id) : null);
   const [qty, setQty] = useState(1);
+  const [selectedBundleIds, setSelectedBundleIds] = useState(() => bundleProducts.map((item) => item.id));
 
   const sel = hasVariants ? variants.find((v) => v.id === selId) : null;
   const curPrice = sel ? sel.price : (price || 0);
@@ -58,6 +68,13 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const curImage = sel?.image || productImage;
   const displayName = productName + (sel ? ` · ${sel.name}` : "");
   const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
+  const selectedBundleProducts = bundleProducts.filter((item) => selectedBundleIds.includes(item.id));
+  const bundleCurrent = getPublicPrice(curPrice) * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price), 0);
+  const bundleOriginal = (showOffer ? offer.original : getPublicPrice(curPrice)) * qty + selectedBundleProducts.reduce((sum, item) => {
+    const itemCurrent = getPublicPrice(item.price);
+    return sum + (hasMarketplaceOffer(item.sku) ? getDiscountPricing(item.price).original : itemCurrent);
+  }, 0);
+  const bundleSavings = Math.max(0, bundleOriginal - bundleCurrent);
 
   const handleAdd = () => {
     if (!canOrder) return;
@@ -86,6 +103,46 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
     if (!canOrder) return;
     handleAdd();
     router.push("/checkout");
+  };
+
+  const toggleBundleProduct = (id: string) => {
+    setSelectedBundleIds((current) => current.includes(id)
+      ? current.filter((itemId) => itemId !== id)
+      : [...current, id]);
+  };
+
+  const addBundle = () => {
+    if (!canOrder || selectedBundleProducts.length === 0) return;
+    addItem({
+      productId,
+      variantId: sel?.id || null,
+      name: displayName,
+      sku: curSku,
+      price: curPrice,
+      qty,
+      image: curImage,
+      slug: productSlug,
+    });
+    selectedBundleProducts.forEach((item) => addItem({
+      productId: item.id,
+      variantId: null,
+      name: item.name,
+      sku: item.sku,
+      price: item.price,
+      qty: 1,
+      image: item.image,
+      slug: item.slug,
+    }));
+    trackMetaEvent("AddToCart", {
+      content_ids: [curSku, ...selectedBundleProducts.map((item) => item.sku)],
+      content_type: "product_group",
+      content_name: `Combinación: ${displayName}`,
+      value: bundleCurrent,
+      currency: "COP",
+      num_items: qty + selectedBundleProducts.length,
+    });
+    setQty(1);
+    setOpen(true);
   };
 
   return (
@@ -225,6 +282,66 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
       </div>
     </div>
+    {bundleProducts.length > 0 && (
+      <section className="mt-4 overflow-hidden rounded-2xl border border-copper/30 bg-[#FFF9F3] shadow-sm" aria-labelledby="bundle-title">
+        <div className="border-b border-copper/15 bg-white px-4 py-4 sm:px-5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-copper text-white"><PackagePlus size={21} aria-hidden="true" /></span>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">Una compra llama a la otra</p>
+              <h2 id="bundle-title" className="mt-1 font-display text-xl font-extrabold text-ink">Completa tu pedido en un clic</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted">Lleva la referencia elegida y marca solo los complementos que necesitas.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 p-4 sm:p-5">
+          <div className="flex items-center gap-3 rounded-xl border-2 border-copper bg-white p-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-copper text-sm font-black text-white" aria-hidden="true">✓</span>
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-hair bg-white">
+              {curImage ? <Image src={curImage} alt="" fill className="object-contain" sizes="56px" /> : <ShoppingCart size={19} className="absolute inset-0 m-auto text-copper" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold leading-snug text-ink">{displayName}</p>
+              <p className="mt-1 text-xs font-bold text-copper">{qty > 1 ? `${qty} × ` : ""}{formatCOP(getPublicPrice(curPrice))}</p>
+            </div>
+          </div>
+
+          {bundleProducts.map((item) => {
+            const checked = selectedBundleIds.includes(item.id);
+            const pricing = getDiscountPricing(item.price);
+            const itemOffer = hasMarketplaceOffer(item.sku);
+            return (
+              <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${checked ? "border-copper bg-white" : "border-hair bg-white/60"}`}>
+                <input type="checkbox" checked={checked} onChange={() => toggleBundleProduct(item.id)} className="h-5 w-5 shrink-0 accent-[#B56A2D]" />
+                <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-hair bg-white">
+                  {item.image ? <Image src={item.image} alt="" fill className="object-contain" sizes="56px" /> : <PackagePlus size={19} className="absolute inset-0 m-auto text-copper" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-snug text-ink">{item.name}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                    {itemOffer && <span className="text-muted line-through">{formatCOP(pricing.original)}</span>}
+                    <strong className="text-copper">{formatCOP(pricing.current)}</strong>
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+
+          <div className="mt-3 rounded-xl bg-white p-4">
+            {bundleSavings > 0 && <div className="mb-1 flex items-center justify-between gap-3 text-sm text-green"><span>Ahorro web del paquete</span><strong>-{formatCOP(bundleSavings)}</strong></div>}
+            <div className="flex items-end justify-between gap-3"><span className="text-sm font-bold text-slate-dark">Total de la combinación</span><strong className="font-display text-2xl text-[#F05A00]">{formatCOP(bundleCurrent)}</strong></div>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">IVA incluido. El ahorro corresponde a las ofertas web vigentes; no se añade un descuento ficticio por agrupar.</p>
+          </div>
+
+          <button type="button" onClick={addBundle} disabled={!canOrder || selectedBundleProducts.length === 0}
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-green px-4 text-sm font-black uppercase text-white shadow-sm transition-colors hover:bg-green/90 disabled:cursor-not-allowed disabled:opacity-40">
+            <PackagePlus size={19} aria-hidden="true" /> Agregar combinación al pedido
+          </button>
+          <p className="text-center text-[11px] leading-relaxed text-muted">Antes de pagar confirmamos inventario, compatibilidad solicitada y costo de envío.</p>
+        </div>
+      </section>
+    )}
     <button type="button" onClick={handleAdd} disabled={!canOrder}
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-[6.75rem] z-[80] flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-3 text-left text-white shadow-2xl transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
       aria-label={!canOrder ? "Producto agotado" : `Agregar ${displayName} al pedido`}>

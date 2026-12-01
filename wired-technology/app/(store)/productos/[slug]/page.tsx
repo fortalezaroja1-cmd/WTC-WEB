@@ -51,7 +51,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
   if (!product || product.status !== "PUBLISHED") notFound();
 
-  const [settings, relatedProducts] = await Promise.all([
+  const [settings, relatedProducts, bundleProducts] = await Promise.all([
     prisma.siteSetting.findMany(),
     prisma.product.findMany({
       where: { status: "PUBLISHED", categoryId: product.categoryId, id: { not: product.id } },
@@ -59,6 +59,20 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
       orderBy: [{ featured: "desc" }, { name: "asc" }],
       take: 3,
     }),
+    product.category.slug === "cables"
+      ? prisma.product.findMany({
+          where: {
+            status: "PUBLISHED",
+            category: { slug: "accesorios" },
+            price: { not: null },
+            stock: { gt: 0 },
+            variants: { none: { active: true } },
+          },
+          include: { images: { orderBy: { order: "asc" }, take: 1 } },
+          orderBy: [{ featured: "desc" }, { price: "asc" }],
+          take: 2,
+        })
+      : Promise.resolve([]),
   ]);
 
   const cfg: Record<string, string> = {};
@@ -116,7 +130,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
             <div className="mb-4"><StoreRating /></div>
 
-            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} whatsapp={whatsapp} />
+            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: item.images[0]?.url || null }))} whatsapp={whatsapp} />
 
             {benefitCopy ? (
               <div className="mb-5 mt-5">
