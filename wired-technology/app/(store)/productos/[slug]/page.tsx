@@ -110,10 +110,24 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
         <div className="mt-12 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
           <section className="rounded-2xl border border-hair bg-white p-6 sm:p-8">
             <div className="font-mono text-[11px] font-semibold uppercase tracking-[.16em] text-copper">Comprueba que sea la referencia correcta</div>
-            <h2 className="mt-2 font-display text-2xl font-bold">Información para decidir</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">Usa la ficha técnica para validar la compatibilidad con tu proyecto. La categoría, marca, SKU y presentación deben coincidir con lo que necesitas.</p>
+            <h2 className="mt-2 font-display text-2xl font-bold">Datos técnicos del producto</h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted">Compara primero los datos clave y revisa después la tabla completa. La referencia, presentación y variante deben coincidir con lo que necesitas.</p>
             {product.specs.length > 0 ? (
-              <table className="mt-6 w-full overflow-hidden rounded-lg border border-hair text-sm"><tbody>{product.specs.map((spec) => <tr key={spec.id} className="border-b border-hair last:border-0"><td className="w-[150px] px-3 py-3 font-mono text-xs text-muted">{spec.key}</td><td className="px-3 py-3 font-medium">{spec.value}</td></tr>)}</tbody></table>
+              <>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {product.specs.slice(0, 4).map((spec) => (
+                    <div key={`highlight-${spec.id}`} className="rounded-xl border border-copper/20 bg-[#FFF8F2] p-4">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-copper">{spec.key}</p>
+                      <p className="mt-1.5 text-sm font-bold leading-snug text-slate-dark">{spec.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <h3 className="mt-7 font-display text-lg font-bold">Ficha técnica completa</h3>
+                <div className="mt-3 overflow-hidden rounded-xl border border-hair">
+                  <table className="w-full text-sm"><tbody>{product.specs.map((spec) => <tr key={spec.id} className="border-b border-hair last:border-0 odd:bg-white even:bg-paper/55"><td className="w-[42%] px-3 py-3 font-mono text-[11px] text-muted sm:w-[190px] sm:text-xs">{spec.key}</td><td className="px-3 py-3 font-medium leading-relaxed">{spec.value}</td></tr>)}</tbody></table>
+                </div>
+                <p className="mt-4 text-xs leading-relaxed text-muted">Información comercial basada en la referencia publicada y en los datos suministrados por el proveedor. Para instalaciones eléctricas, confirma compatibilidad, capacidad y certificación aplicable antes de instalar.</p>
+              </>
             ) : <div className="mt-6 rounded-xl bg-paper p-4 text-sm text-muted">Esta referencia todavía no tiene especificaciones adicionales publicadas. Confírmalas con un asesor antes de cerrar el pedido.</div>}
           </section>
 

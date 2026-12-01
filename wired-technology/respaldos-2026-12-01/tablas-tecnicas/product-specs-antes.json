@@ -1,0 +1,218 @@
+{
+  "exportedAt": "2026-12-01",
+  "project": "klfomayggscumxevsfgp",
+  "table": "ProductSpec",
+  "rowCount": 30,
+  "rows": [
+    {
+      "id": "spec-al10-colores",
+      "key": "Colores disponibles",
+      "value": "Blanco y rojo",
+      "order": 50,
+      "productId": "p-al10"
+    },
+    {
+      "id": "spec-al12-colores",
+      "key": "Colores disponibles",
+      "value": "Blanco, rojo, negro, verde, azul y amarillo",
+      "order": 50,
+      "productId": "p-al12"
+    },
+    {
+      "id": "spec-c7h10-colores",
+      "key": "Colores disponibles",
+      "value": "Blanco, rojo, negro, verde, azul y amarillo",
+      "order": 50,
+      "productId": "p-c7h10"
+    },
+    {
+      "id": "spec-c7h12-colores",
+      "key": "Colores disponibles",
+      "value": "Blanco, rojo, negro, verde, azul y amarillo",
+      "order": 50,
+      "productId": "p-c7h12"
+    },
+    {
+      "id": "spec-duplex-aleacion-1",
+      "key": "Material del conductor",
+      "value": "Aleación",
+      "order": 0,
+      "productId": "p-duplex-aleacion"
+    },
+    {
+      "id": "spec-duplex-aleacion-2",
+      "key": "Presentación",
+      "value": "Rollo de 100 metros",
+      "order": 1,
+      "productId": "p-duplex-aleacion"
+    },
+    {
+      "id": "spec-duplex-aleacion-3",
+      "key": "Cubierta",
+      "value": "PVC blanco",
+      "order": 2,
+      "productId": "p-duplex-aleacion"
+    },
+    {
+      "id": "spec-duplex-aleacion-4",
+      "key": "Conductores",
+      "value": "2 en paralelo",
+      "order": 3,
+      "productId": "p-duplex-aleacion"
+    },
+    {
+      "id": "spec-ext-dup-1",
+      "key": "Conector hembra",
+      "value": "Bloque dúplex de 2 tomas y 4 ranuras en la cara ancha",
+      "order": 0,
+      "productId": "p-ext-dup"
+    },
+    {
+      "id": "spec-ext-dup-2",
+      "key": "Color",
+      "value": "Blanco",
+      "order": 1,
+      "productId": "p-ext-dup"
+    },
+    {
+      "id": "spec-ext-dup-3",
+      "key": "Largos",
+      "value": "2, 3, 5 y 8 metros",
+      "order": 2,
+      "productId": "p-ext-dup"
+    },
+    {
+      "id": "spec-ext-enc-1",
+      "key": "Conector hembra",
+      "value": "Bloque dúplex de 2 tomas y 4 ranuras en la cara ancha",
+      "order": 0,
+      "productId": "p-ext-enc"
+    },
+    {
+      "id": "spec-ext-enc-2",
+      "key": "Color",
+      "value": "Negro",
+      "order": 1,
+      "productId": "p-ext-enc"
+    },
+    {
+      "id": "spec-ext-enc-3",
+      "key": "Largos",
+      "value": "3, 5 y 8 metros",
+      "order": 2,
+      "productId": "p-ext-enc"
+    },
+    {
+      "id": "spec-multi-1",
+      "key": "Presentaciones",
+      "value": "Cable corto y cable largo",
+      "order": 0,
+      "productId": "p-multi"
+    },
+    {
+      "id": "spec-multi-2",
+      "key": "Color",
+      "value": "Negro",
+      "order": 1,
+      "productId": "p-multi"
+    },
+    {
+      "id": "spec-nc-dupeco-1",
+      "key": "Cubierta",
+      "value": "Blanca",
+      "order": 1,
+      "productId": "prod-nc-duplex-economico"
+    },
+    {
+      "id": "spec-nc-dupeco-2",
+      "key": "Línea",
+      "value": "Económica",
+      "order": 2,
+      "productId": "prod-nc-duplex-economico"
+    },
+    {
+      "id": "spec-nc-dupeco-3",
+      "key": "Calibre",
+      "value": "0,18",
+      "order": 3,
+      "productId": "prod-nc-duplex-economico"
+    },
+    {
+      "id": "spec-nc-dupes-1",
+      "key": "Cubierta",
+      "value": "Blanca",
+      "order": 1,
+      "productId": "prod-nc-duplex-especial"
+    },
+    {
+      "id": "spec-nc-dupes-2",
+      "key": "Línea",
+      "value": "Especial",
+      "order": 2,
+      "productId": "prod-nc-duplex-especial"
+    },
+    {
+      "id": "spec-nc-dupes-3",
+      "key": "Calibres",
+      "value": "0,18 y 0,22",
+      "order": 3,
+      "productId": "prod-nc-duplex-especial"
+    },
+    {
+      "id": "spec-nc-oxi-1",
+      "key": "Acabado",
+      "value": "Transparente",
+      "order": 1,
+      "productId": "prod-nc-oxigenado"
+    },
+    {
+      "id": "spec-nc-oxi-2",
+      "key": "Presentación",
+      "value": "Rollo",
+      "order": 2,
+      "productId": "prod-nc-oxigenado"
+    },
+    {
+      "id": "spec-nc-pol-1",
+      "key": "Colores",
+      "value": "Rojo y negro",
+      "order": 1,
+      "productId": "prod-nc-polarizado"
+    },
+    {
+      "id": "spec-nc-pol-2",
+      "key": "Presentación",
+      "value": "Rollo",
+      "order": 2,
+      "productId": "prod-nc-polarizado"
+    },
+    {
+      "id": "spec-nc-pol-3",
+      "key": "Calibres",
+      "value": "0,18 y 0,19",
+      "order": 3,
+      "productId": "prod-nc-polarizado"
+    },
+    {
+      "id": "spec-nc-tim-1",
+      "key": "Colores",
+      "value": "Verde y blanco",
+      "order": 1,
+      "productId": "prod-nc-timbre"
+    },
+    {
+      "id": "spec-nc-tim-2",
+      "key": "Calibre",
+      "value": "0,49",
+      "order": 2,
+      "productId": "prod-nc-timbre"
+    },
+    {
+      "id": "spec-nc-tim-3",
+      "key": "Número de hilos",
+      "value": "1",
+      "order": 3,
+      "productId": "prod-nc-timbre"
+    }
+  ]
+}
