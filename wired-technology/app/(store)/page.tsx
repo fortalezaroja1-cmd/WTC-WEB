@@ -202,6 +202,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                   alt="Electricista instalando cable en un tablero residencial"
                   fill
                   priority
+                  unoptimized
                   className="object-cover object-center"
                   sizes="(max-width:1024px) 90vw, 520px"
                 />
