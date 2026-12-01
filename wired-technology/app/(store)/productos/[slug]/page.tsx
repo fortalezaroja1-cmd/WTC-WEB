@@ -59,11 +59,11 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
       orderBy: [{ featured: "desc" }, { name: "asc" }],
       take: 3,
     }),
-    product.category.slug === "cables"
+    product.category.slug === "cables-y-alambres"
       ? prisma.product.findMany({
           where: {
             status: "PUBLISHED",
-            category: { slug: "accesorios" },
+            category: { slug: "accesorios-electricos" },
             price: { not: null },
             stock: { gt: 0 },
             variants: { none: { active: true } },
