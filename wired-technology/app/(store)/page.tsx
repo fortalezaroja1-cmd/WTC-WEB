@@ -18,7 +18,6 @@ import {
   MessageCircle,
   RefreshCcw,
   ShieldCheck,
-  ShoppingCart,
   Star,
   Truck,
   Zap,
@@ -121,7 +120,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   ]);
 
   const cableHref = cableCatalogHref(categories);
-  const heroProduct = featuredProducts.find((product) => product.images[0]?.url);
   const offerProducts = featuredProducts.slice(0, 3).map((product) => {
     const hasVariants = product.variants.length > 0;
     return {
@@ -199,11 +197,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <span className="rounded-full bg-[#F7EBE2] px-3 py-1 text-xs font-semibold text-copper">Compra asistida</span>
               </div>
               <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-2xl bg-[#F8F5F0]">
-                {heroProduct?.images[0]?.url ? (
-                  <Image src={heroProduct.images[0].url} alt={heroProduct.name} fill priority className="object-contain p-3" sizes="(max-width:1024px) 90vw, 520px" />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center text-copper"><ShoppingCart size={92} strokeWidth={0.8} /></div>
-                )}
+                <Image
+                  src="/hero/electricista-instalando-cable.webp"
+                  alt="Electricista instalando cable en un tablero residencial"
+                  fill
+                  priority
+                  className="object-cover object-center"
+                  sizes="(max-width:1024px) 90vw, 520px"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 pb-3 pt-10 text-xs font-semibold text-white">
+                  Material eléctrico en contexto de instalación
+                </div>
               </div>
               <div className="mt-4 flex items-center justify-between gap-4">
                 <div>
