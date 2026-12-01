@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, PackageCheck, Search, ShieldCheck, Truck } from "lucide-react";
+import { BadgeCheck, CheckCircle2, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, PackageCheck, Search, ShieldCheck, Truck } from "lucide-react";
 import { AddToCart } from "@/components/store/AddToCart";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductGallery } from "@/components/store/ProductGallery";
@@ -9,6 +9,31 @@ import { ProductViewTracker } from "@/components/store/ProductViewTracker";
 import { StoreRating } from "@/components/store/StoreRating";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
 import { getCatalogStock, getVariantStock, hasMarketplaceOffer } from "@/lib/utils";
+
+function getBenefitFirstCopy(sku: string, variants: Array<{ name: string }>) {
+  const match = sku.match(/^WT-AL-(10|12|14)$/);
+  if (!match) return null;
+
+  const gauge = match[1];
+  const colors = variants
+    .map((variant) => variant.name.replace(/^Color\s+/i, "").trim())
+    .filter(Boolean);
+  const colorList = colors.length > 2
+    ? `${colors.slice(0, -1).join(", ")} o ${colors.at(-1)}`
+    : colors.join(" o ");
+  const colorBenefit = colors.length > 0
+    ? `${colorList}: selecciona el color antes de agregar y evita errores en el pedido.`
+    : "Referencia claramente identificada para que confirmes calibre y presentación antes de agregar.";
+
+  return {
+    intro: `Avanza con una referencia clara desde el primer corte: un rollo de 100 m de alambre de cobre calibre ${gauge} AWG, listo para desenrollar, medir y organizar tu instalación según el diseño eléctrico.`,
+    bullets: [
+      "100 m en un solo rollo: planifica recorridos y cantidades sin depender de tramos sueltos.",
+      `Calibre ${gauge} AWG y aislamiento THHN visibles: confirma en segundos que coincide con tu lista.`,
+      colorBenefit,
+    ],
+  };
+}
 
 export default async function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -43,6 +68,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   const viewPrice = product.variants.length > 0 ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
   const quoteUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero cotizar por volumen: ${product.name} (${product.sku}).`)}`;
   const showOffer = hasMarketplaceOffer(product.sku);
+  const benefitCopy = getBenefitFirstCopy(product.sku, product.variants);
 
   return (
     <>
@@ -89,7 +115,22 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             </div>
             <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
             <div className="mb-4"><StoreRating /></div>
-            <p className="mb-5 text-[15px] leading-relaxed text-slate-dark">{product.description || `Referencia de ${product.category.name} disponible para agregar al pedido. Revisa la presentación, el precio y la disponibilidad antes de confirmar.`}</p>
+            {benefitCopy ? (
+              <div className="mb-5">
+                <p className="text-[15px] font-medium leading-relaxed text-slate-dark">{benefitCopy.intro}</p>
+                <ul className="mt-4 space-y-2.5">
+                  {benefitCopy.bullets.map((benefit) => (
+                    <li key={benefit} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-dark">
+                      <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
+                      <span>{benefit}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 border-l-2 border-copper/40 pl-3 text-xs leading-relaxed text-muted"><span className="font-bold text-slate-dark">Ficha rápida:</span> {product.description}</p>
+              </div>
+            ) : (
+              <p className="mb-5 text-[15px] leading-relaxed text-slate-dark">{product.description || `Referencia de ${product.category.name} disponible para agregar al pedido. Revisa la presentación, el precio y la disponibilidad antes de confirmar.`}</p>
+            )}
 
             <div className="mb-5 rounded-xl border border-copper/25 bg-[#FFF7F0] p-4">
               <div className="flex gap-3"><HelpCircle size={21} className="mt-0.5 shrink-0 text-copper" /><div><p className="font-bold">Evita comprar la referencia equivocada</p><p className="mt-1 text-sm leading-relaxed text-slate-dark">Confirma calibre, presentación y cantidad. Si no estás seguro, solicita asesoría antes de agregar.</p></div></div>
