@@ -1,8 +1,9 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Plus, Minus, ArrowRight, BadgeCheck, CreditCard, Truck } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ArrowRight, BadgeCheck, CreditCard, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
@@ -56,6 +57,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const canOrder = !inventoryTracked || curStock > 0;
   const curImage = sel?.image || productImage;
   const displayName = productName + (sel ? ` · ${sel.name}` : "");
+  const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
 
   const handleAdd = () => {
     if (!canOrder) return;
@@ -109,6 +111,28 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
             <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al pedido"}
           </button>
+        </div>
+
+        <div className="mb-5 rounded-xl border border-green/20 bg-green-50/60 p-3.5">
+          <p className="text-sm font-black text-slate-dark">Compra con condiciones claras</p>
+          <div className="mt-3 grid gap-2.5 text-xs leading-relaxed text-slate-dark">
+            <div className="flex items-start gap-2.5">
+              <Truck size={17} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
+              <p><strong>Envío sin sorpresas:</strong> cotizamos destino, peso y dimensiones y lo incluimos en el total antes de pagar. Recoger en tienda no genera flete.</p>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck size={17} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
+              <p><strong>Garantía y daños:</strong> el caso queda ligado al pedido y se revisa con la referencia y la evidencia para confirmar la cobertura aplicable.</p>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <RotateCcw size={17} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
+              <p><strong>Devoluciones:</strong> solicita autorización antes de enviar el producto; te confirmamos por escrito las condiciones aplicables a tu caso.</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-green/15 pt-3 text-xs font-bold">
+            <Link href="/politicas-comerciales" className="text-green underline decoration-green/40 underline-offset-2 hover:text-copper">Ver condiciones completas</Link>
+            <a href={policyHelpUrl} target="_blank" rel="noreferrer" className="text-green underline decoration-green/40 underline-offset-2 hover:text-copper">Consultar esta referencia</a>
+          </div>
         </div>
 
         <div className="mb-5">
@@ -197,7 +221,6 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
         </p>
 
         <div className="mt-4 grid gap-2 border-t border-hair pt-4 text-sm">
-          <div className="flex items-center gap-2"><Truck size={17} className="shrink-0 text-green" /><span>Envío calculado por destino y peso antes de pagar</span></div>
           <div className="flex items-center gap-2"><CreditCard size={17} className="shrink-0 text-green" /><span>Pago por PSE o transferencia bancaria</span></div>
           <div className="flex items-center gap-2"><BadgeCheck size={17} className="shrink-0 text-green" /><span>Referencia e inventario confirmados antes del pago</span></div>
         </div>

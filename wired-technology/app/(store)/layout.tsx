@@ -133,7 +133,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <main className="flex-1">{children}</main>
 
         <footer className="bg-graphite text-muted mt-16">
-          <div className="max-w-[1180px] mx-auto px-5 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="max-w-[1180px] mx-auto px-5 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
             <div>
               <div className="font-display font-bold text-white text-lg">WIRED·TECHNOLOGY</div>
               <p className="text-sm mt-2 max-w-[280px]">{cfg.tagline}. {cfg.city}.</p>
@@ -145,6 +145,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                   {c.name}
                 </Link>
               ))}
+            </div>
+            <div>
+              <div className="font-mono text-xs tracking-widest uppercase text-muted mb-3">Compra segura</div>
+              <Link href="/politicas-comerciales" className="block text-sm mb-2 hover:text-copper transition-colors">Envíos, garantías y devoluciones</Link>
+              <Link href="/privacidad" className="block text-sm mb-2 hover:text-copper transition-colors">Política de privacidad</Link>
             </div>
             <div>
               <div className="font-mono text-xs tracking-widest uppercase text-muted mb-3">Contacto</div>
