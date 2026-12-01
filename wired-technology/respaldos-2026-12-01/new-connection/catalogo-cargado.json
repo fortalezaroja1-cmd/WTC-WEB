@@ -1,0 +1,37 @@
+{
+  "marca": "New Connection",
+  "margen_aplicado": "60% sobre costo",
+  "stock_por_referencia": 5,
+  "productos": [
+    {
+      "sku": "WT-NC-POL",
+      "nombre": "Cable polarizado New Connection",
+      "imagen": "/products/new-connection/cable-polarizado.webp",
+      "precios_finales": [93600, 73600, 60720, 49680, 80000, 64000, 52800, 46400]
+    },
+    {
+      "sku": "WT-NC-OXI",
+      "nombre": "Cable oxigenado New Connection",
+      "imagen": "/products/new-connection/cable-oxigenado.webp",
+      "precios_finales": [139200, 120000]
+    },
+    {
+      "sku": "WT-NC-TIMBRE",
+      "nombre": "Cable timbre New Connection",
+      "imagen": "/products/new-connection/cable-timbre.webp",
+      "precio_final": 46400
+    },
+    {
+      "sku": "WT-NC-DUP-ESP",
+      "nombre": "Cable dúplex especial New Connection",
+      "imagen": "/products/new-connection/cable-duplex.webp",
+      "precios_finales": [285200, 220800, 165600, 121440, 86486, 71760, 244800, 192000, 144000, 105600, 75200, 62400]
+    },
+    {
+      "sku": "WT-NC-DUP-ECO",
+      "nombre": "Cable dúplex económico New Connection",
+      "imagen": "/products/new-connection/cable-duplex.webp",
+      "precios_finales": [160000, 144000, 96000, 80000, 60800]
+    }
+  ]
+}

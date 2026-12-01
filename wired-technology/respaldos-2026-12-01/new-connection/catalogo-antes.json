@@ -1,0 +1,15 @@
+{
+  "fecha": "2026-12-01",
+  "proyecto_supabase": "klfomayggscumxevsfgp",
+  "consulta_previa": {
+    "marca": "New Connection",
+    "productos_existentes": []
+  },
+  "fuentes": [
+    "image(2).png",
+    "image(3).png",
+    "image(4).png",
+    "image(5).png"
+  ],
+  "criterio": "Las referencias con calibre o número de hilos diferente se conservan como variantes distintas. Para referencias idénticas repetidas entre hojas se usa la hoja más reciente. El precio público es precio base x 1,60 y se registra internamente antes de IVA para que la tienda muestre ese total final."
+}

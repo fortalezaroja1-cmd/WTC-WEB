@@ -33,7 +33,8 @@ export function getDiscountPricing(currentPrice: number | string | null | undefi
 // y no tienen una promoción adicional. Evita mostrarles el descuento visual
 // general del catálogo como si fuera una rebaja real.
 export function hasMarketplaceOffer(sku: string | null | undefined) {
-  return !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
+  const normalizedSku = String(sku || "").toUpperCase();
+  return !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
 }
 
 // Estas referencias se comercializan bajo confirmación del equipo porque el
