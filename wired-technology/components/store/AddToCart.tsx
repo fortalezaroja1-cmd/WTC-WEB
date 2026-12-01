@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Plus, Minus, ArrowRight, BadgeCheck, CreditCard, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
@@ -114,20 +114,23 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
         </div>
 
         <div className="mb-5 rounded-xl border border-green/20 bg-green-50/60 p-3.5">
-          <p className="text-sm font-black text-slate-dark">Compra con condiciones claras</p>
-          <div className="mt-3 grid gap-2.5 text-xs leading-relaxed text-slate-dark">
-            <div className="flex items-start gap-2.5">
-              <Truck size={17} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
-              <p><strong>Envío sin sorpresas:</strong> cotizamos destino, peso y dimensiones y lo incluimos en el total antes de pagar. Recoger en tienda no genera flete.</p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck size={17} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
-              <p><strong>Garantía y daños:</strong> el caso queda ligado al pedido y se revisa con la referencia y la evidencia para confirmar la cobertura aplicable.</p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <RotateCcw size={17} className="mt-0.5 shrink-0 text-green" aria-hidden="true" />
-              <p><strong>Devoluciones:</strong> solicita autorización antes de enviar el producto; te confirmamos por escrito las condiciones aplicables a tu caso.</p>
-            </div>
+          <p className="text-sm font-black text-slate-dark">Protecciones de tu compra</p>
+          <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Sellos de confianza">
+            {[
+              { icon: CreditCard, title: "Pago seguro", text: "PSE o transferencia" },
+              { icon: Truck, title: "Envío claro", text: "Valor antes de pagar" },
+              { icon: ShieldCheck, title: "Garantía y devolución", text: "Pedido + evidencia" },
+            ].map(({ icon: Icon, title, text }) => (
+              <div key={title} className="rounded-lg border border-green/15 bg-white px-2 py-3 text-center shadow-sm">
+                <Icon size={20} className="mx-auto text-green" aria-hidden="true" />
+                <p className="mt-2 text-[11px] font-black leading-tight text-slate-dark">{title}</p>
+                <p className="mt-1 text-[10px] leading-tight text-muted">{text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 grid gap-2 text-xs leading-relaxed text-slate-dark">
+            <p><strong>Envío sin sorpresas:</strong> cotizamos destino, peso y dimensiones y lo incluimos en el total antes de pagar. Recoger en tienda no genera flete.</p>
+            <p className="flex items-start gap-2"><RotateCcw size={15} className="mt-0.5 shrink-0 text-green" aria-hidden="true" /><span><strong>Garantías y devoluciones:</strong> el caso queda ligado al pedido; revisamos la evidencia y confirmamos por escrito el proceso aplicable.</span></p>
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-green/15 pt-3 text-xs font-bold">
             <Link href="/politicas-comerciales" className="text-green underline decoration-green/40 underline-offset-2 hover:text-copper">Ver condiciones completas</Link>
@@ -220,10 +223,6 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago.
         </p>
 
-        <div className="mt-4 grid gap-2 border-t border-hair pt-4 text-sm">
-          <div className="flex items-center gap-2"><CreditCard size={17} className="shrink-0 text-green" /><span>Pago por PSE o transferencia bancaria</span></div>
-          <div className="flex items-center gap-2"><BadgeCheck size={17} className="shrink-0 text-green" /><span>Referencia e inventario confirmados antes del pago</span></div>
-        </div>
       </div>
     </div>
     <button type="button" onClick={handleAdd} disabled={!canOrder}

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BadgeCheck, CheckCircle2, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, PackageCheck, Search, ShieldCheck, Truck } from "lucide-react";
+import { CheckCircle2, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, Search, ShieldCheck, Truck } from "lucide-react";
 import { AddToCart } from "@/components/store/AddToCart";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductGallery } from "@/components/store/ProductGallery";
@@ -96,9 +96,9 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {[
-                { icon: BadgeCheck, title: "Referencia visible", text: product.sku },
-                { icon: PackageCheck, title: "Presentación", text: product.unit },
-                { icon: MessageCircle, title: "Confirmación", text: "Antes de pagar" },
+                { icon: CreditCard, title: "Pago seguro", text: "PSE o transferencia" },
+                { icon: Truck, title: "Envío claro", text: "Valor antes de pagar" },
+                { icon: ShieldCheck, title: "Garantía y devoluciones", text: "Caso ligado al pedido" },
               ].map(({ icon: Icon, title, text }) => <div key={title} className="rounded-xl border border-hair bg-white p-4"><Icon size={20} className="text-copper" /><p className="mt-2 text-xs font-bold">{title}</p><p className="mt-1 text-xs text-muted">{text}</p></div>)}
             </div>
           </div>
