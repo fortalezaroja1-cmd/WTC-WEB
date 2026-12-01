@@ -115,8 +115,11 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             </div>
             <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
             <div className="mb-4"><StoreRating /></div>
+
+            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} whatsapp={whatsapp} />
+
             {benefitCopy ? (
-              <div className="mb-5">
+              <div className="mb-5 mt-5">
                 <p className="text-[15px] font-medium leading-relaxed text-slate-dark">{benefitCopy.intro}</p>
                 <ul className="mt-4 space-y-2.5">
                   {benefitCopy.bullets.map((benefit) => (
@@ -129,14 +132,12 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                 <p className="mt-4 border-l-2 border-copper/40 pl-3 text-xs leading-relaxed text-muted"><span className="font-bold text-slate-dark">Ficha rápida:</span> {product.description}</p>
               </div>
             ) : (
-              <p className="mb-5 text-[15px] leading-relaxed text-slate-dark">{product.description || `Referencia de ${product.category.name} disponible para agregar al pedido. Revisa la presentación, el precio y la disponibilidad antes de confirmar.`}</p>
+              <p className="mb-5 mt-5 text-[15px] leading-relaxed text-slate-dark">{product.description || `Referencia de ${product.category.name} disponible para agregar al pedido. Revisa la presentación, el precio y la disponibilidad antes de confirmar.`}</p>
             )}
 
             <div className="mb-5 rounded-xl border border-copper/25 bg-[#FFF7F0] p-4">
               <div className="flex gap-3"><HelpCircle size={21} className="mt-0.5 shrink-0 text-copper" /><div><p className="font-bold">Evita comprar la referencia equivocada</p><p className="mt-1 text-sm leading-relaxed text-slate-dark">Confirma calibre, presentación y cantidad. Si no estás seguro, solicita asesoría antes de agregar.</p></div></div>
             </div>
-
-            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} whatsapp={whatsapp} />
 
             <a href={quoteUrl} target="_blank" rel="noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-green bg-white px-4 text-sm font-bold text-green hover:bg-green-50"><MessageCircle size={18} /> Cotizar cantidad o compra por volumen</a>
 
