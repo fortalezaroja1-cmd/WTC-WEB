@@ -1,14 +1,15 @@
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, Search, ShieldCheck, Truck } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, CheckCircle2, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, Package, Search, ShieldCheck, Truck } from "lucide-react";
 import { AddToCart } from "@/components/store/AddToCart";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductGallery } from "@/components/store/ProductGallery";
 import { ProductViewTracker } from "@/components/store/ProductViewTracker";
 import { StoreRating } from "@/components/store/StoreRating";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
-import { getCatalogStock, getVariantStock, hasMarketplaceOffer } from "@/lib/utils";
+import { formatCOP, getCatalogStock, getDiscountPricing, getVariantStock, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 
 function getBenefitFirstCopy(sku: string, variants: Array<{ name: string }>) {
   const match = sku.match(/^WT-AL-(10|12|14)$/);
@@ -57,7 +58,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
       where: { status: "PUBLISHED", categoryId: product.categoryId, id: { not: product.id } },
       include: { brand: true, variants: { where: { active: true } }, images: { orderBy: { order: "asc" }, take: 1 } },
       orderBy: [{ featured: "desc" }, { name: "asc" }],
-      take: 3,
+      take: 8,
     }),
     product.category.slug === "cables-y-alambres"
       ? prisma.product.findMany({
@@ -83,6 +84,10 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   const quoteUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero cotizar por volumen: ${product.name} (${product.sku}).`)}`;
   const showOffer = hasMarketplaceOffer(product.sku);
   const benefitCopy = getBenefitFirstCopy(product.sku, product.variants);
+  const suggestedProducts = relatedProducts.filter((related) => {
+    const totalStock = getCatalogStock(related.stock, related.variants);
+    return !isInventoryTracked(related.sku) || totalStock > 0;
+  }).slice(0, 4);
 
   return (
     <>
@@ -115,6 +120,51 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                 { icon: ShieldCheck, title: "Garantía y devoluciones", text: "Caso ligado al pedido" },
               ].map(({ icon: Icon, title, text }) => <div key={title} className="rounded-xl border border-hair bg-white p-4"><Icon size={20} className="text-copper" /><p className="mt-2 text-xs font-bold">{title}</p><p className="mt-1 text-xs text-muted">{text}</p></div>)}
             </div>
+
+            {suggestedProducts.length > 0 && (
+              <section className="mt-6 hidden rounded-2xl border border-hair bg-white p-5 shadow-sm lg:block" aria-labelledby="desktop-suggestions-title">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-[.16em] text-copper">Sigue armando tu pedido</p>
+                    <h2 id="desktop-suggestions-title" className="mt-1 font-display text-2xl font-extrabold text-ink">Más referencias que pueden servirte</h2>
+                    <p className="mt-1 text-xs text-muted">Compara calibres y presentaciones sin salir de esta ficha.</p>
+                  </div>
+                  <Link href={`/categorias/${product.category.slug}`} className="shrink-0 text-xs font-bold text-copper hover:underline">Ver todas</Link>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  {suggestedProducts.map((related) => {
+                    const hasVariants = related.variants.length > 0;
+                    const minPrice = hasVariants ? Math.min(...related.variants.map((variant) => Number(variant.price))) : Number(related.price) || 0;
+                    const pricing = getDiscountPricing(minPrice);
+                    const relatedOffer = hasMarketplaceOffer(related.sku);
+                    return (
+                      <Link key={related.id} href={`/productos/${related.slug}`} className="group overflow-hidden rounded-xl border border-hair bg-paper/30 transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:bg-white hover:shadow-md">
+                        <div className="relative h-40 overflow-hidden border-b border-hair bg-white">
+                          {related.images[0]?.url ? (
+                            <Image src={related.images[0].url} alt={related.name} fill className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-[1.035]" sizes="300px" />
+                          ) : (
+                            <span className="absolute inset-0 flex items-center justify-center bg-paper"><Package size={50} strokeWidth={0.9} className="text-copper/55" /></span>
+                          )}
+                          {relatedOffer && <span className="absolute left-2 top-2 rounded bg-[#FF6A00] px-2 py-1 text-[9px] font-black uppercase text-white">Oferta -30%</span>}
+                        </div>
+                        <div className="p-3.5">
+                          <p className="truncate font-mono text-[9px] uppercase tracking-wide text-muted">Ref. {related.sku}</p>
+                          <h3 className="mt-1 line-clamp-2 min-h-10 font-display text-sm font-bold leading-snug text-ink">{related.name}</h3>
+                          <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                            {relatedOffer && <span className="text-[10px] text-muted line-through">{formatCOP(pricing.original)}</span>}
+                            <strong className="font-display text-lg text-[#F05A00]">{formatCOP(pricing.current)}</strong>
+                          </div>
+                          <p className="mt-0.5 text-[10px] text-muted">{hasVariants ? "Precio desde" : `Por ${related.unit}`} · IVA incluido</p>
+                          {relatedOffer && <p className="mt-1 text-[11px] font-bold text-green">Ahorras {formatCOP(pricing.savings)}</p>}
+                          <span className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-ink bg-white text-xs font-bold text-ink transition-colors group-hover:border-copper group-hover:text-copper">Ver opciones <ArrowRight size={14} aria-hidden="true" /></span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </div>
 
           <div className="lg:sticky lg:top-24">
@@ -204,11 +254,11 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
       <CustomerReviews />
 
-      {relatedProducts.length > 0 && (
-        <section className="mx-auto max-w-[1240px] px-5 pb-10 pt-8">
+      {suggestedProducts.length > 0 && (
+        <section className="mx-auto max-w-[1240px] px-5 pb-10 pt-8 lg:hidden">
           <div className="flex items-end justify-between gap-4"><div><div className="font-mono text-[11px] font-semibold uppercase tracking-[.16em] text-copper">Sigue comparando</div><h2 className="mt-2 font-display text-3xl font-bold">Otras referencias de {product.category.name}</h2></div><Link href={`/categorias/${product.category.slug}`} className="hidden text-sm font-bold text-copper hover:underline sm:block">Ver toda la categoría</Link></div>
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {relatedProducts.map((related) => {
+            {suggestedProducts.map((related) => {
               const hasVariants = related.variants.length > 0;
               const minPrice = hasVariants ? Math.min(...related.variants.map((variant) => Number(variant.price))) : Number(related.price) || 0;
               const totalStock = getCatalogStock(related.stock, related.variants);
