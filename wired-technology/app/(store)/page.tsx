@@ -1,3 +1,4 @@
+import { RollFeature } from "@/components/store/RollFeature";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
@@ -118,7 +119,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      {/* Portada: fotografía y mensaje principal */}
+      <RollFeature enabled={heroCopy.href === "/productos" || heroCopy.href === "/productos?q=cable"}>
       <section className="overflow-hidden bg-[#f8e9dc]">
         <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-5 py-10 sm:py-14 lg:min-h-[600px] lg:grid-cols-2 lg:gap-12">
           <div className="mx-auto w-full max-w-[650px] lg:pl-8">
@@ -137,6 +138,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
+      </RollFeature>
       <StoreTrustTicker />
 
       {/* Selección y ofertas: datos del catálogo, sin contadores inventados */}
