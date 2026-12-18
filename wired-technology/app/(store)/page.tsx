@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { ProductCard } from "@/components/store/ProductCard";
+import { FeaturedProductsRail } from "@/components/store/FeaturedProductsRail";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
 import { IionPaymentMethods } from "@/components/store/IionPaymentMethods";
 import { StoreTrustTicker } from "@/components/store/StoreTrustTicker";
+import { customerReviews } from "@/lib/customer-reviews";
 import { cableCatalogHref } from "@/lib/storefront-navigation";
 import { getCatalogStock } from "@/lib/utils";
 import {
@@ -139,23 +140,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <StoreTrustTicker />
 
       {/* Selección y ofertas: datos del catálogo, sin contadores inventados */}
-      {featuredProducts.length > 0 && <section className="bg-[#f5f6f8] py-14 sm:py-20">
-        <div className="mx-auto max-w-[1320px] px-5">
-          <div className="text-center">
-            <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Para tu casa, obra o negocio</p>
-            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">Encuentra lo que necesitas</h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-dark">Explora referencias destacadas, compara precios y arma tu pedido en un solo lugar.</p>
-          </div>
-          <div className="mt-9 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            {featuredProducts.slice(0, 4).map((product) => {
-              const hasVariants = product.variants.length > 0;
-              const price = hasVariants ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
-              return <ProductCard key={product.id} slug={product.slug} name={product.name} sku={product.sku} brand={product.brand.name} image={product.images[0]?.url || null} price={price} hasVariants={hasVariants} unit={product.unit} totalStock={getCatalogStock(product.stock, product.variants)} />;
-            })}
-          </div>
-          <div className="mt-8 text-center"><Link href="/productos" className="inline-flex min-h-12 items-center gap-2 rounded-full border border-graphite px-6 py-3 text-sm font-bold hover:bg-graphite hover:text-white">Ver todo el catálogo <ArrowRight size={17}/></Link></div>
-        </div>
-      </section>}
+      {featuredProducts.length > 0 && <FeaturedProductsRail products={featuredProducts.map((product) => ({
+        id: product.id, slug: product.slug, name: product.name, sku: product.sku,
+        brand: product.brand.name, image: product.images[0]?.url || null,
+        price: product.variants.length ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
+        hasVariants: product.variants.length > 0, unit: product.unit,
+        totalStock: getCatalogStock(product.stock, product.variants),
+      }))} />}
 
       {/* Prueba social existente y autorizada */}
       <div className="bg-[#fff3c9] pb-16"><CustomerReviews /></div>
@@ -198,8 +189,23 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
+      <section className="bg-[#f4f5fa] py-16 sm:py-20">
+        <div className="mx-auto max-w-[1320px] px-5">
+          <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Historias de la comunidad</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">La experiencia de comprar en Wired</h2></div>
+          <div className="mt-9 flex snap-x gap-4 overflow-x-auto pb-3">
+            {customerReviews.filter((review) => review.publicationApproved && review.comment).slice(0, 3).map((review, index) => <article key={review.id} className="grid w-[min(88vw,570px)] shrink-0 snap-start grid-cols-2 overflow-hidden rounded-[26px] bg-white shadow-sm">
+              <div className={`flex min-h-[280px] flex-col justify-between p-5 ${["bg-[#e6e9f4]", "bg-[#e6f2f4]", "bg-[#ffefdd]"][index]}`}>
+                <div><p className="text-sm font-bold text-graphite">Opinión de {review.displayName}</p><p className="mt-3 text-sm leading-relaxed text-slate-dark">“{review.comment}”</p></div>
+                <div className="mt-5"><span className="text-copper" aria-label={`${review.rating} de 5 estrellas`}>★ {review.rating.toLocaleString("es-CO")} / 5</span><a href="#opiniones" className="mt-3 block text-xs font-bold underline underline-offset-4">Ver más opiniones</a></div>
+              </div>
+              <div className="flex min-h-[280px] flex-col items-center justify-center border-2 border-dashed border-copper/25 bg-[#faf7f2] p-4 text-center"><MessageCircle size={30} className="text-copper/70"/><p className="mt-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-copper">Video por agregar</p><p className="mt-3 text-xs leading-relaxed text-slate-dark">Espacio para un video real de un cliente o de su pedido, con autorización.</p></div>
+            </article>)}
+          </div>
+        </div>
+      </section>
+
       {/* Productos complementarios: las recomendaciones reales se agregan desde el carrito y las fichas */}
-      <section className="mx-auto max-w-[1320px] px-5 py-16 sm:py-20">
+      <section id="guias" className="mx-auto max-w-[1320px] px-5 py-16 sm:py-20">
         <div className="grid overflow-hidden rounded-[32px] bg-[#e9f1f2] lg:grid-cols-2">
           <div className="p-7 sm:p-10 lg:p-14">
             <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Compra más práctica</p>
@@ -217,6 +223,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <section className="bg-[#f5f6f8] py-14"><div className="mx-auto max-w-[1180px] px-5"><IionPaymentMethods /></div></section>
 
+      <section className="bg-white py-16 sm:py-20">
+        <div className="mx-auto max-w-[1320px] px-5">
+          <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Consejos para tu compra</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">Encuentra la referencia correcta</h2><p className="mt-3 text-sm text-slate-dark">Empieza con la línea que necesitas y compara las opciones disponibles.</p></div>
+          <div className="mt-9 grid gap-4 sm:grid-cols-3">
+            {categories.slice(0, 3).map((category) => {
+              const example = inventoryProducts.find((product) => product.categoryId === category.id && product.images[0]?.url);
+              return <Link key={category.id} href={`/categorias/${category.slug}`} className="group overflow-hidden rounded-[24px] border border-hair bg-[#f8f8f8]">
+                <div className="relative aspect-[16/10] bg-white">{example?.images[0]?.url && <Image src={example.images[0].url} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:640px) 90vw, 400px"/>}</div>
+                <div className="p-5"><p className="text-xs font-bold uppercase text-copper">Guía de compra</p><h3 className="mt-2 text-lg font-bold">Explora {category.name.toLowerCase()}</h3><p className="mt-2 text-sm text-slate-dark">Consulta las referencias y encuentra la opción para tu proyecto.</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-copper">Ver opciones <ArrowRight size={16}/></span></div>
+              </Link>;
+            })}
+          </div>
+        </div>
+      </section>
+
       <section className="mx-auto max-w-[1320px] px-5 py-16 sm:py-20">
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-[30px] bg-[#fce9de] p-7 sm:p-10">
@@ -231,7 +252,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      <section className="mx-auto max-w-[900px] px-5 pb-20">
+      <section id="preguntas" className="mx-auto max-w-[900px] scroll-mt-32 px-5 pb-20">
         <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Antes de comprar</p><h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Preguntas frecuentes</h2></div>
         <div className="mt-7 space-y-3">
           {[

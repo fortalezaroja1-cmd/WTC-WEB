@@ -13,6 +13,8 @@
 
 ## Cambios aplicados
 
+- 2026-12-18: Se extendió la adaptación visual de Lummia al encabezado con menú de categorías, carrusel desplazable de productos, tarjetas de opiniones reales, espacios para videos de clientes, guías por categoría y pie con llamado a asesoría. No se inventaron reseñas ni condiciones; los espacios de medios siguen señalados como pendientes.
+
 - 2026-12-18: Se reordenó la portada tomando como referencia la estructura de Lummia Colombia: hero, productos destacados, opiniones reales, categorías con imágenes, espacios identificados para evidencia, compra complementaria, formas de pago, asesoría y preguntas frecuentes. Los espacios de foto/video están identificados como pendientes; se conservaron las recomendaciones y paquetes existentes en carrito y fichas.
 
 - 2026-12-18: Se adaptó la portada a una referencia editorial con tipografía grande, botones tipo cápsula, fondos suaves y tarjetas de categoría y producto redondeadas. Se mantuvieron mensajes, precios, fotografías y flujos de Wired. Las imágenes de las tarjetas destacadas se sirven directamente para reducir la dependencia de transformaciones de imágenes de Vercel.

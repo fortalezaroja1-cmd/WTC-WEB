@@ -9,6 +9,8 @@ URL: https://catalogo.wtgy.online/
 - No confundir "pedido solicitado por WhatsApp" con "pedido confirmado por Wired".
 
 ## 1. Diseño para celulares y facilidad de uso
+- [x] Menú, carrusel de productos, experiencias de clientes, guías y pie adaptados a la estructura de la referencia.
+- [ ] Verificar navegación, carruseles y aspecto móvil de la nueva página completa.
 - [x] Portada reorganizada con referencia Lummia y contenido de Wired; espacios señalados para fotos y videos propios.
 - [ ] Recibir fotos y videos reales para producto, preparación de pedidos, entregas y presentación del equipo.
 - [ ] Verificar portada y tarjetas en teléfono y computadora tras publicar.
