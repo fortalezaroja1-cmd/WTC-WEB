@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
-import { getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE } from "@/lib/utils";
+import { includesRollShipping, getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -141,9 +141,8 @@ export async function POST(req: NextRequest) {
     const stockValidated = validatedItems.every(item => item.inventoryTracked);
 
     const pickup = fulfillment === "PICKUP";
-    // La entrega a domicilio solo se cobra después de cotizarla con destino,
-    // peso y dimensiones reales. Recoger en tienda sí queda listo para pagar.
-    const shippingQuoted = pickup;
+    const included = includesRollShipping(validatedItems);
+    const shippingQuoted = pickup || included;
     const shipping = 0;
     const total = subtotal + shipping;
 
@@ -175,7 +174,7 @@ export async function POST(req: NextRequest) {
       let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
       const customerNotes = [
         fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
-        fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
+        fulfillment === "DELIVERY" ? included ? "Envío incluido · 9 hilos" : "Envío: Pendiente de cotización por destino y peso" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia: ${customer.reference}` : null,
       ].filter(Boolean).join("\n");
@@ -208,7 +207,7 @@ export async function POST(req: NextRequest) {
       const orderNumber = await nextOrderNumber(tx);
       const visibleNotes = [
         fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
-        fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
+        fulfillment === "DELIVERY" ? included ? "Envío incluido · 9 hilos" : "Envío: Pendiente de cotización por destino y peso" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia de entrega: ${customer.reference}` : null,
         customer.notes ? `Observaciones del cliente: ${customer.notes}` : null,
@@ -266,7 +265,7 @@ export async function POST(req: NextRequest) {
             })),
           },
           history: { create: {
-            action: `Solicitud web · Origen: ${origin} · IVA incluido · ${invoiceRequested ? "Factura solicitada" : "Sin factura solicitada"} · ${pickup ? "Recoge en tienda" : "Envío pendiente de cotización"} · Pago ${paymentMethod}`,
+            action: `Solicitud web · Origen: ${origin} · IVA incluido · ${invoiceRequested ? "Factura solicitada" : "Sin factura solicitada"} · ${pickup ? "Recoge en tienda" : included ? "Envío incluido" : "Envío pendiente de cotización"} · Pago ${paymentMethod}`,
             actor: "cliente",
           } },
         },
@@ -275,7 +274,7 @@ export async function POST(req: NextRequest) {
       await tx.notification.create({
         data: {
           type: "order",
-          message: `Nuevo pedido ${orderNumber}${pickup ? "" : " · ENVÍO POR COTIZAR"} · Productos $${Math.round(subtotal).toLocaleString("es-CO")}`,
+          message: `Nuevo pedido ${orderNumber}${pickup ? "" : included ? " · ENVÍO INCLUIDO" : " · ENVÍO POR COTIZAR"} · Productos $${Math.round(subtotal).toLocaleString("es-CO")}`,
         },
       });
 
@@ -283,7 +282,7 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      await syncLeadStageByPhone(customerPhone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : "envío pendiente de cotización"}`);
+      await syncLeadStageByPhone(customerPhone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : included ? "envío incluido" : "envío pendiente de cotización"}`);
     } catch (syncError) {
       console.error("[CRM_STAGE_SYNC] No se pudo sincronizar pedido nuevo", syncError);
     }

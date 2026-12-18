@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
+import { includesRollShipping, formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
 export interface CartItem {
@@ -241,7 +241,7 @@ function CartDrawer() {
             <div className="flex justify-between text-sm text-green mb-2"><span>Ahorro aplicado (30%)</span><strong>-{formatCOP(discountSavings)}</strong></div>
             <div className="flex justify-between text-base mb-1"><span>Total de productos</span><strong>{formatCOP(subtotal)}</strong></div>
             <p className="text-xs font-semibold text-slate-dark mb-1">IVA (19%) incluido</p>
-            <p className="text-sm text-muted mb-3">El envío se calcula según destino, peso y dimensiones antes de pagar.</p>
+            <p className="text-sm text-muted mb-3">{includesRollShipping(items) ? "Envío incluido en el precio del rollo." : items.some(item => item.productId === "p-wt-c9h-al-100") ? "El rollo de 9 hilos incluye envío. Cotizamos el flete de los demás productos." : "El envío se calcula según destino, peso y dimensiones antes de pagar."}</p>
             <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-green text-white flex items-center justify-center text-base font-bold text-center px-4">
               Continuar mi pedido

@@ -111,6 +111,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     }),
   ]);
 
+  const roll = featuredProducts.find(p => p.id === "p-wt-c9h-al-100" && p.variants.some(v => v.stock > 0) && p.variants.every(v => Math.round(Number(v.price) * 1.19) === 160000));
   const cableHref = cableCatalogHref(categories);
   const whatsappUrl = `https://wa.me/573143506623?text=${encodeURIComponent(
     "Hola Wired Technology, necesito ayuda para elegir una referencia y cotizar mi pedido.",
@@ -118,7 +119,24 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      {/* Portada: fotografía y mensaje principal */}
+      {roll && (heroCopy.href === "/productos" || heroCopy.href === "/productos?q=cable") ? (
+        <section className="bg-[#faf4ed] text-[#191c20]">
+          <div className="mx-auto grid max-w-[1240px] items-center gap-4 px-5 py-7 md:grid-cols-2 md:gap-10 md:py-12">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-widest text-copper">Calibre 12 · 9 hilos en aleación</p>
+              <h1 className="mt-3 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">100 metros.<br />Envío incluido.</h1>
+              <p className="mt-4 text-4xl font-extrabold text-copper sm:text-5xl">$160.000 <span className="text-base text-graphite">por rollo</span></p>
+              <p className="mt-2 text-base">El metro te sale a $1.600. Elige blanco, negro, verde o rojo.</p>
+              <Link href={`/productos/${roll.slug}`} className="mt-5 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-copper px-7 font-bold text-white">Elegir mi color <ArrowRight size={18}/></Link>
+              <p className="mt-3 text-xs">IVA incluido. Otros productos pueden generar flete.</p>
+            </div>
+            <figure className="relative">
+              <Image src="/hero/rollo-9-hilos-verde.png" width={960} height={960} priority alt="Ilustración del rollo verde de 9 hilos" className="mx-auto w-full max-w-[480px] mix-blend-multiply" />
+              <figcaption className="text-center text-xs text-muted">Imagen ilustrativa · Sin certificación RETIE</figcaption>
+            </figure>
+          </div>
+        </section>
+      ) : (
       <section className="overflow-hidden bg-[#f8e9dc]">
         <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-5 py-10 sm:py-14 lg:min-h-[600px] lg:grid-cols-2 lg:gap-12">
           <div className="mx-auto w-full max-w-[650px] lg:pl-8">
@@ -137,6 +155,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
+      )}
       <StoreTrustTicker />
 
       {/* Selección y ofertas: datos del catálogo, sin contadores inventados */}

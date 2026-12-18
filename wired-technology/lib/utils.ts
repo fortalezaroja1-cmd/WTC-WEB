@@ -34,7 +34,7 @@ export function getDiscountPricing(currentPrice: number | string | null | undefi
 // general del catálogo como si fuera una rebaja real.
 export function hasMarketplaceOffer(sku: string | null | undefined) {
   const normalizedSku = String(sku || "").toUpperCase();
-  return !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
+  return !normalizedSku.startsWith("WT-C9H-AL-100") && !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
 }
 
 // Estas referencias se comercializan bajo confirmación del equipo porque el
@@ -109,3 +109,7 @@ export const PAY_LABELS: Record<string, string> = {
   REFUNDED: "Reembolsado",
 };
 
+
+export function includesRollShipping(items: ReadonlyArray<{ productId: string }>) {
+  return items.length > 0 && items.every(item => item.productId === "p-wt-c9h-al-100");
+}

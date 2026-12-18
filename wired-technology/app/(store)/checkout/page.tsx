@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/store/CartProvider";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
-import { formatCOP, getPublicPrice, waLink } from "@/lib/utils";
+import { includesRollShipping, formatCOP, getPublicPrice, waLink } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 const INPUT = "min-h-12 w-full min-w-0 scroll-mt-32 rounded-xl border border-hair aria-invalid:border-red-600 bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/20";
@@ -110,6 +110,8 @@ export default function CheckoutPage() {
   }, [items, itemCount, subtotal, checking, result]);
 
   const delivery = form.fulfillment === "DELIVERY";
+  const included = delivery && includesRollShipping(items);
+  const quote = delivery && !included;
   const errors = validate(form);
   const issues: typeof errors = attempted ? errors : {};
   const openPayment = async (orderId: string, orderRequestId: string) => {
@@ -187,7 +189,7 @@ export default function CheckoutPage() {
             <Choice active={delivery} onClick={() => update("fulfillment", "DELIVERY")} icon={<Truck size={19} />} title="A domicilio" />
             <Choice active={!delivery} onClick={() => update("fulfillment", "PICKUP")} icon={<Store size={19} />} title="En tienda" />
           </div>
-          <p className="mt-2 text-sm text-muted">{delivery ? "Te confirmamos el costo de envío y el total por WhatsApp antes de pagar." : "Recoge sin costo de envío. Paga en línea cuando confirmemos disponibilidad."}</p>
+          <p className="mt-2 text-sm text-muted">{included ? "Envío incluido en el precio del rollo. Puedes pagar ahora." : delivery ? "Te confirmamos el costo de envío y el total por WhatsApp antes de pagar." : "Recoge sin costo de envío. Paga en línea cuando confirmemos disponibilidad."}</p>
           <h2 className="mb-3 mt-5 text-lg font-bold">Tus datos</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre completo" error={issues.name}><input id="name" aria-invalid={!!issues.name} required autoComplete="name" className={INPUT} value={form.name} onChange={event => update("name", event.target.value)} /></Field>
@@ -235,12 +237,12 @@ export default function CheckoutPage() {
             <button type="button" onClick={() => setShowProducts(current => !current)} className="mt-3 inline-flex min-h-11 items-center gap-2 font-bold text-copper"><Plus size={17} /> Agregar más productos</button>
             {showProducts && <div className="mt-3"><CartProductSearch items={items} recommendations={recommendations} addItem={addItem} /></div>}
           </details>
-          <div className="flex justify-between gap-2 text-sm"><span>Envío</span><span>{delivery ? "Por cotizar" : "Gratis"}</span></div>
-          <div className="mt-3 flex items-center justify-between gap-2 font-bold"><span>{delivery ? "Subtotal" : "Total"}</span><strong className="text-xl">{formatCOP(subtotal)}</strong></div>
-          <p className="mt-1 text-xs text-muted">IVA incluido{delivery ? " · Falta sumar el envío" : ""}</p>
+          <div className="flex justify-between gap-2 text-sm"><span>Envío</span><span>{included ? "Incluido" : quote ? "Por cotizar" : "Gratis"}</span></div>
+          <div className="mt-3 flex items-center justify-between gap-2 font-bold"><span>{quote ? "Subtotal" : "Total"}</span><strong className="text-xl">{formatCOP(subtotal)}</strong></div>
+          <p className="mt-1 text-xs text-muted">IVA incluido{quote ? " · Falta sumar el envío" : ""}</p>
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
           <button type="button" onClick={submit} disabled={busy || !items.length} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-5 font-bold text-white shadow-md transition hover:bg-copper-bright disabled:opacity-60">
-            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : delivery ? "Solicitar cotización de envío" : "Continuar al pago"}
+            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : quote ? "Solicitar cotización de envío" : "Continuar al pago"}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><LockKeyhole size={14} /> PSE · Nequi · Bancolombia</p>
         </aside>

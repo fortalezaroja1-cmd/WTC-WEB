@@ -60,6 +60,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const sel = hasVariants ? variants.find((v) => v.id === selId) : null;
   const curPrice = sel ? sel.price : (price || 0);
   const offer = getDiscountPricing(curPrice);
+  const roll = productId === "p-wt-c9h-al-100";
   const showOffer = hasMarketplaceOffer(productSku);
   const curStock = sel ? sel.stock : (stock || 0);
   const curSku = sel ? sel.sku : productSku;
@@ -163,14 +164,14 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#F05A00] sm:text-[40px]">{formatCOP(offer.current)}</span>
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
           </div>
-          <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
-          <button type="button" onClick={handleAdd} disabled={!canOrder}
+          <p className="mt-2 text-xs font-semibold text-slate-dark">{roll ? "IVA y envío incluidos · 100 metros por rollo" : "Precio final del producto con IVA incluido"}</p>
+          {!roll && <button type="button" onClick={handleAdd} disabled={!canOrder}
             className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
             <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al pedido"}
-          </button>
+          </button>}
         </div>
 
-        <div className="mb-5 rounded-xl border border-green/20 bg-green-50/60 p-3.5">
+        {!roll && <div className="mb-5 rounded-xl border border-green/20 bg-green-50/60 p-3.5">
           <p className="text-sm font-black text-slate-dark">Protecciones de tu compra</p>
           <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Sellos de confianza">
             {[
@@ -193,7 +194,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             <Link href="/politicas-comerciales" className="text-green underline decoration-green/40 underline-offset-2 hover:text-copper">Ver condiciones completas</Link>
             <a href={policyHelpUrl} target="_blank" rel="noreferrer" className="text-green underline decoration-green/40 underline-offset-2 hover:text-copper">Consultar esta referencia</a>
           </div>
-        </div>
+        </div>}
 
         <div className="mb-5">
           {!inventoryTracked ? (
@@ -274,10 +275,10 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
         <button type="button" onClick={startOrder} disabled={!canOrder}
           className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:opacity-40">
-          Comprar este producto <ArrowRight size={19} aria-hidden="true" />
+          {roll ? "Comprar " + (qty === 1 ? "mi rollo" : qty + " rollos") + " · " + formatCOP(offer.current * qty) : "Comprar este producto"} <ArrowRight size={19} aria-hidden="true" />
         </button>
         <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-          Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago.
+          {roll ? "Si agregas otras referencias, cotizamos el envío de esas referencias por separado." : "Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago."}
         </p>
 
       </div>

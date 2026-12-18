@@ -82,6 +82,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   const mainImage = product.images[0]?.url || null;
   const viewPrice = product.variants.length > 0 ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
   const quoteUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero cotizar por volumen: ${product.name} (${product.sku}).`)}`;
+  const roll = product.id === "p-wt-c9h-al-100";
   const showOffer = hasMarketplaceOffer(product.sku);
   const benefitCopy = getBenefitFirstCopy(product.sku, product.variants);
   const suggestedProducts = relatedProducts.filter((related) => {
@@ -115,8 +116,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {[
-                { icon: CreditCard, title: "Pago seguro", text: "PSE o transferencia" },
-                { icon: Truck, title: "Envío claro", text: "Valor antes de pagar" },
+                { icon: CreditCard, title: "Pago seguro", text: "PSE, Nequi o Bancolombia" },
+                { icon: Truck, title: roll ? "Envío incluido" : "Envío claro", text: roll ? "En este rollo" : "Valor antes de pagar" },
                 { icon: ShieldCheck, title: "Garantía y devoluciones", text: "Caso ligado al pedido" },
               ].map(({ icon: Icon, title, text }) => <div key={title} className="rounded-xl border border-hair bg-white p-4"><Icon size={20} className="text-copper" /><p className="mt-2 text-xs font-bold">{title}</p><p className="mt-1 text-xs text-muted">{text}</p></div>)}
             </div>
@@ -180,6 +181,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
             <div className="mb-4"><StoreRating /></div>
 
+            {roll && <p className="my-3 text-sm font-semibold">Imagen ilustrativa · Sin certificación RETIE</p>}
             <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: item.images[0]?.url || null }))} whatsapp={whatsapp} />
 
             {benefitCopy ? (
@@ -206,7 +208,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             <a href={quoteUrl} target="_blank" rel="noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-green bg-white px-4 text-sm font-bold text-green hover:bg-green-50"><MessageCircle size={18} /> Cotizar cantidad o compra por volumen</a>
 
             <div className="mt-5 grid gap-3 rounded-2xl border border-hair bg-white p-4 text-sm shadow-sm">
-              <div className="flex items-start gap-3"><Truck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Envío calculado antes de pagar</p><p className="mt-0.5 text-xs text-muted">La tarifa depende del destino, el peso y las dimensiones del pedido.</p></div></div>
+              <div className="flex items-start gap-3"><Truck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">{roll ? "Envío incluido" : "Envío calculado antes de pagar"}</p><p className="mt-0.5 text-xs text-muted">{roll ? "Otros productos pueden generar flete." : "La tarifa depende del destino, el peso y las dimensiones del pedido."}</p></div></div>
               <div className="flex items-start gap-3"><CreditCard size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Pago seguro</p><p className="mt-0.5 text-xs text-muted">PSE o transferencia bancaria mediante la pasarela habilitada.</p></div></div>
               <div className="flex items-start gap-3"><ShieldCheck size={19} className="mt-0.5 shrink-0 text-green" /><div><p className="font-bold">Pedido revisado</p><p className="mt-0.5 text-xs text-muted">Verificamos referencia, cantidades e inventario antes de cobrar.</p></div></div>
             </div>
