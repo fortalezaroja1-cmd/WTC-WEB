@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle, ArrowLeft, CheckCircle2, CreditCard, Loader2,
+  AlertCircle, ArrowLeft, CheckCircle2, Wallet, Loader2,
   LockKeyhole, MessageCircle, Minus, PackageCheck, Plus,
   ShoppingCart, Store, Trash2, Truck,
 } from "lucide-react";
@@ -246,7 +246,7 @@ export default function CheckoutPage() {
           <div className="flex justify-between py-4 text-sm"><span>Envío</span><strong className="text-copper">{form.fulfillment === "PICKUP" ? "$ 0" : "Se calcula con tu destino"}</strong></div>
           <div className="flex justify-between border-t border-hair pt-4 text-lg"><span>{form.fulfillment === "PICKUP" ? "Total a pagar" : "Productos"}</span><strong>{formatCOP(subtotal)}</strong></div>
           <button type="button" onClick={submit} disabled={busy || !items.length} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-5 font-bold text-white shadow-md transition hover:bg-copper-bright disabled:opacity-60">
-            {busy ? <><Loader2 className="animate-spin" size={19} /> Registrando pedido…</> : form.fulfillment === "PICKUP" ? <><CreditCard size={19} /> Elegir medio y pagar</> : <><Truck size={19} /> Registrar y calcular envío</>}
+            {busy ? <><Loader2 className="animate-spin" size={19} /> Registrando pedido…</> : form.fulfillment === "PICKUP" ? <><Wallet size={19} /> Elegir medio y pagar</> : <><Truck size={19} /> Registrar y calcular envío</>}
           </button>
           <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-xs leading-relaxed text-muted"><LockKeyhole size={14} className="mt-0.5 shrink-0" /> No se abrirá el pago hasta incluir el valor final del envío.</p>
           <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">El pedido se confirma cuando iion pay notifica el pago aprobado.</p>
@@ -269,7 +269,7 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
     <h1 className="mt-4 font-display text-3xl font-bold">{result.paymentReady ? "Tu pago está listo" : "Pedido registrado"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
     <p className="mt-3 text-sm text-muted">{result.paymentReady ? "Continúa a Iion Pay para completar la compra." : "Debemos confirmar el valor del envío antes de cobrarte. Te enviaremos el enlace de Iion Pay por WhatsApp con el total completo."}</p>
     <div className="mt-6 rounded-xl bg-paper p-4 text-left text-sm"><div className="flex justify-between"><span>Productos</span><strong>{formatCOP(result.subtotal)}</strong></div><div className="mt-2 flex justify-between"><span>Envío</span><strong>{result.customer.fulfillment === "PICKUP" ? "$ 0" : result.paymentReady ? formatCOP(result.shipping) : "Por calcular"}</strong></div>{result.paymentReady && <div className="mt-3 flex justify-between border-t border-hair pt-3 text-base"><span>Total</span><strong>{formatCOP(result.total)}</strong></div>}</div>
-    {result.paymentReady && <button type="button" onClick={onPay} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-4 font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="animate-spin" size={19} /> : <CreditCard size={19} />} Ir a Iion Pay</button>}
+    {result.paymentReady && <button type="button" onClick={onPay} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-4 font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="animate-spin" size={19} /> : <Wallet size={19} />} Ir a Iion Pay</button>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-alert">{error}</p>}
     <a href={waLink(whatsapp, message)} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-green px-4 font-bold text-green"><MessageCircle size={18} /> Hablar con un asesor</a>
     <button type="button" onClick={onNewOrder} className="mt-3 min-h-12 w-full text-sm font-semibold text-muted underline underline-offset-4">Hacer otro pedido</button>
