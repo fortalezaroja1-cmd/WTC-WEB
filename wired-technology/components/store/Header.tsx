@@ -37,7 +37,7 @@ export function StoreHeader({ categories, tagline, whatsapp }: { categories: Cat
           <button onClick={() => setMenuOpen(true)} className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white md:hidden" aria-label="Abrir menú"><Menu size={22} /></button>
           <Link href="/" className="shrink-0 min-w-0"><div className="whitespace-nowrap font-display text-[14px] font-bold tracking-tight text-white min-[380px]:text-base sm:text-lg">WIRED<span className="text-copper">·</span>TECHNOLOGY</div><div className="hidden font-mono text-[9.5px] uppercase tracking-[.14em] text-muted sm:block">{tagline}</div></Link>
 
-          <nav className="ml-3 hidden items-center gap-1 lg:flex" aria-label="Navegación principal">
+          <nav className="ml-3 hidden items-center gap-1 rounded-full bg-white/5 p-1 lg:flex" aria-label="Navegación principal">
             <Link href="/productos" className="rounded-lg px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/5 hover:text-white">Productos</Link>
             {categories.slice(0, 3).map((category) => <Link key={category.id} href={`/categorias/${category.slug}`} className="rounded-lg px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/5 hover:text-white">{category.name}</Link>)}
           </nav>
@@ -46,7 +46,7 @@ export function StoreHeader({ categories, tagline, whatsapp }: { categories: Cat
 
           <div className="ml-auto flex items-center gap-2 sm:ml-0">
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className="hidden min-h-11 items-center gap-2 rounded-lg border border-slate-dark px-3 py-2 text-xs font-semibold text-white hover:border-copper lg:flex"><MessageCircle size={16} /> Cotizar</a>
-            <button onClick={() => setOpen(true)} className="relative flex min-h-11 items-center gap-2 rounded-lg bg-copper px-3 py-2 text-white transition-colors hover:bg-copper-bright" aria-label={`Abrir mi pedido, ${count} productos`}><ShoppingCart size={20} /><span className="hidden text-sm font-semibold min-[390px]:inline">Pedido</span>{count > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-amber px-1 text-[11px] font-bold text-graphite">{count}</span>}</button>
+            <button onClick={() => setOpen(true)} className="relative flex min-h-11 items-center gap-2 rounded-full bg-copper px-4 py-2 text-white transition-colors hover:bg-copper-bright" aria-label={`Abrir mi pedido, ${count} productos`}><ShoppingCart size={20} /><span className="hidden text-sm font-semibold min-[390px]:inline">Pedido</span>{count > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-amber px-1 text-[11px] font-bold text-graphite">{count}</span>}</button>
           </div>
         </div>
 

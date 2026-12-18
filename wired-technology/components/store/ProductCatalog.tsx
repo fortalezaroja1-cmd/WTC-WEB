@@ -273,11 +273,11 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
               const canOrder = !inventoryTracked || product.totalStock > 0;
               const lowStock = product.totalStock > 0 && product.totalStock <= 10;
               return (
-              <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-xl border border-hair bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
+              <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
                 <Link href={`/productos/${product.slug}`} className="block">
                   <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
                     {product.image ? (
-                      <Image src={product.image} alt={product.name} fill className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]" sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
+                      <Image src={product.image} alt={product.name} fill unoptimized className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]" sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
                     )}
@@ -288,7 +288,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
 
                   <div className="px-3.5 pt-3.5 sm:px-4 sm:pt-4">
                     <div className="mb-1.5 truncate font-mono text-[10px] uppercase tracking-wide text-muted">Ref. {product.sku}</div>
-                    <h2 className="line-clamp-2 min-h-[42px] font-display text-[15px] font-semibold leading-snug text-ink sm:text-base">{product.name}</h2>
+                    <h2 className="line-clamp-2 min-h-[42px] font-display text-base font-bold leading-snug text-ink sm:text-lg">{product.name}</h2>
                   </div>
                 </Link>
 

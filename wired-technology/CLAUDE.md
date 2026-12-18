@@ -13,6 +13,8 @@
 
 ## Cambios aplicados
 
+- 2026-12-18: Se adaptó la portada a una referencia editorial con tipografía grande, botones tipo cápsula, fondos suaves y tarjetas de categoría y producto redondeadas. Se mantuvieron mensajes, precios, fotografías y flujos de Wired. Las imágenes de las tarjetas destacadas se sirven directamente para reducir la dependencia de transformaciones de imágenes de Vercel.
+
 - 2026-11-23: Se reemplazó el headline genérico de inicio por una promesa orientada a resultado y se alinearon subtítulo y CTA con la intención de compra.
 - 2026-11-23: La portada adapta el primer pantallazo para campañas de cables, iluminación o accesorios mediante `categoria`, `producto`, `utm_campaign` o `utm_content`.
 - 2026-11-23: Se retiró del hero la afirmación general de distribución de marcas para evitar promesas no respaldadas.

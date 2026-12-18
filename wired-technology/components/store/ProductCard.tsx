@@ -25,14 +25,15 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
   return (
     <Link
       href={`/productos/${slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-hair bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
+      className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
     >
-      <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
+      <div className="relative aspect-square overflow-hidden rounded-[18px] bg-[#FAF8F5]">
         {image ? (
           <Image
             src={image}
             alt={name}
             fill
+            unoptimized
             className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"
             sizes="(max-width:640px) 100vw, (max-width:1280px) 50vw, 25vw"
           />
@@ -41,7 +42,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
             <Package size={88} strokeWidth={0.8} className="text-copper/60" />
           </div>
         )}
-        {showOffer && <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">
+        {showOffer && <span className="absolute left-2 top-2 rounded-full bg-copper px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
           Oferta -{offer.discountPercent}%
         </span>}
         <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm border border-hair bg-white/95 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-slate-dark shadow-sm">
@@ -53,8 +54,8 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
       </div>
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <div className="mb-1.5 truncate font-mono text-[10px] uppercase tracking-wide text-muted">Ref. {sku}</div>
-        <h2 className="line-clamp-2 min-h-[42px] font-display text-[15px] font-semibold leading-snug text-ink sm:text-base">{name}</h2>
+        <div className="mb-1.5 truncate text-[11px] font-medium text-muted">Ref. {sku}</div>
+        <h2 className="line-clamp-2 min-h-[42px] font-display text-base font-bold leading-snug text-ink sm:text-lg">{name}</h2>
 
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}

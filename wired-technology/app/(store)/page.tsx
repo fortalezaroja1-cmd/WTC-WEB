@@ -147,13 +147,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#F7F7F6] text-ink">
-        <div className="mx-auto grid max-w-[1180px] items-center gap-8 px-5 py-10 sm:py-14 lg:grid-cols-[1.08fr_.92fr] lg:gap-12 lg:py-16">
+      <section className="relative overflow-hidden bg-[#F8EEE6] text-ink">
+        <div className="mx-auto grid max-w-[1320px] items-center gap-8 px-5 py-10 sm:py-14 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:py-16">
           <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-copper/25 bg-[#F7EBE2] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-copper">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs font-bold text-copper">
               <BadgeCheck size={15} /> {heroCopy.eyebrow}
             </div>
-            <h1 className="max-w-[720px] font-display text-[36px] font-bold leading-[1.07] tracking-tight sm:text-5xl lg:text-[58px]">
+            <h1 className="max-w-[720px] font-display text-[38px] font-extrabold leading-[1.03] tracking-[-0.045em] sm:text-6xl lg:text-[68px]">
               {heroCopy.title} <span className="text-copper">{heroCopy.accent}</span>
             </h1>
             <p className="mt-5 max-w-[590px] text-base leading-relaxed text-slate-dark sm:text-lg">
@@ -161,7 +161,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </p>
 
             <div className="mt-7 flex max-w-[520px] flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-6">
-              <Link href={heroCopy.href} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#191919] px-7 py-3 text-center text-base font-bold text-white shadow-sm transition-colors hover:bg-copper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper sm:w-auto">
+              <Link href={heroCopy.href} className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-copper px-8 py-3 text-center text-base font-bold text-white shadow-sm transition-colors hover:bg-copper-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-copper sm:w-auto">
                 {heroCopy.cta}
               </Link>
               <a href="#opiniones" className="inline-flex min-h-12 items-center justify-center border-b border-ink text-sm font-semibold hover:text-copper sm:justify-start">Leer experiencias</a>
@@ -188,7 +188,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
           <div className="relative mx-auto w-full max-w-[520px]">
             <div className="absolute -inset-5 rounded-[36px] bg-copper/10 blur-2xl" />
-            <div className="relative overflow-hidden rounded-[28px] border border-hair bg-white p-5 shadow-xl">
+            <div className="relative overflow-hidden rounded-[32px] border border-white bg-white p-3 shadow-xl sm:p-4">
               <div className="flex items-center justify-between gap-4 border-b border-hair pb-4">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[.14em] text-muted">Catálogo disponible</p>
@@ -288,13 +288,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
           {categories.map((category, index) => (
-            <Link key={category.id} href={`/categorias/${category.slug}`} className="group relative min-h-[210px] overflow-hidden rounded-2xl border border-hair bg-card p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-copper/50 hover:shadow-xl">
-              <div className="absolute right-4 top-2 font-display text-7xl font-bold text-paper">0{index + 1}</div>
+            <Link key={category.id} href={`/categorias/${category.slug}`} className={`group relative min-h-[230px] overflow-hidden rounded-[28px] border border-hair p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg ${["bg-[#FCEBDD]", "bg-[#FFF3CC]", "bg-[#E8F1F4]"][index % 3]}`}>
+              <div className="absolute right-5 top-3 font-display text-7xl font-extrabold text-graphite/10">0{index + 1}</div>
               <div className="relative">
-                <span className="inline-flex rounded-full bg-[#FBF3EC] px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-copper">Comprar por línea</span>
-                <h3 className="mt-6 font-display text-2xl font-bold">{category.name}</h3>
+                <span className="inline-flex rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-copper">Comprar por línea</span>
+                <h3 className="mt-6 font-display text-3xl font-bold tracking-tight">{category.name}</h3>
                 <p className="mt-2 min-h-10 text-sm leading-relaxed text-muted">{category.subcategories.slice(0, 3).map((subcategory) => subcategory.name).join(" · ") || "Explora referencias y presentaciones disponibles."}</p>
-                <span className="mt-6 inline-flex items-center gap-1 text-sm font-bold text-copper">Explorar productos <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></span>
+                <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-copper">Explorar productos <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></span>
               </div>
             </Link>
           ))}
