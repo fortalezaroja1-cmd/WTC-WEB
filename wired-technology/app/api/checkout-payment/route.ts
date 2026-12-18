@@ -8,12 +8,15 @@ export async function GET(req: NextRequest) {
   const orderId = req.nextUrl.searchParams.get("orderId") || "";
   const requestId = req.nextUrl.searchParams.get("requestId") || "";
   if (requestId.length < 20 || requestId.length > 100) return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 });
-  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { notes: true, paymentStatus: true, total: true } });
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { notes: true, paymentStatus: true, total: true, shipping: true } });
   const metaText = order?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
-  let meta: { requestId?: string; shippingQuoted?: boolean } = {};
+  let meta: { requestId?: string; shippingQuoted?: boolean; stockValidated?: boolean } = {};
   try { meta = JSON.parse(metaText || "{}"); } catch {}
   if (!order || !metaText || meta.requestId !== requestId) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
-  return NextResponse.json({ paymentStatus: order.paymentStatus, total: meta.shippingQuoted ? Number(order.total) : null });
+  return NextResponse.json({ paymentStatus: order.paymentStatus,
+    paymentReady: Boolean(meta.shippingQuoted && meta.stockValidated && order.paymentStatus !== "APPROVED"),
+    shipping: meta.shippingQuoted ? Number(order.shipping) : null,
+    total: meta.shippingQuoted ? Number(order.total) : null });
 }
 
 export async function POST(req: NextRequest) {
