@@ -96,6 +96,10 @@ export function CartProvider({
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  useEffect(() => {
+    if (open) setNotice(null);
+  }, [open]);
+
   const addItem = (item: CartItem) => {
     if (!Number.isFinite(item.qty) || item.qty < 1) return;
     setItems(previous => {

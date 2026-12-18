@@ -13,6 +13,8 @@
 
 ## Cambios aplicados
 
+- 2026-12-18: Se adaptó la selección de productos por color: muestras en portada, categorías, catálogo y ficha; la selección abre la ficha con la variante elegida y sincroniza foto principal, referencia, precio y carrito. La galería identifica las variantes sin imagen. El carrito se abre al agregar y los complementos son opcionales, sin marcar por defecto. No se cambiaron precios, inventario, medios de pago ni reglas de envío.
+
 - 2026-12-18: Se extendió la adaptación visual de Lummia al encabezado con menú de categorías, carrusel desplazable de productos, tarjetas de opiniones reales, espacios para videos de clientes, guías por categoría y pie con llamado a asesoría. No se inventaron reseñas ni condiciones; los espacios de medios siguen señalados como pendientes.
 
 - 2026-12-18: Se reordenó la portada tomando como referencia la estructura de Lummia Colombia: hero, productos destacados, opiniones reales, categorías con imágenes, espacios identificados para evidencia, compra complementaria, formas de pago, asesoría y preguntas frecuentes. Los espacios de foto/video están identificados como pendientes; se conservaron las recomendaciones y paquetes existentes en carrito y fichas.

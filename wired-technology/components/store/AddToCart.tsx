@@ -7,6 +7,8 @@ import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateC
 import { useCart } from "./CartProvider";
 import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
+import { useProductSelection } from "./ProductSelection";
+import { productColor } from "@/lib/product-colors";
 
 interface Variant {
   id: string; name: string; sku: string; price: number; stock: number; image: string | null;
@@ -34,30 +36,15 @@ interface Props {
   whatsapp: string;
 }
 
-const COLOR_SWATCHES: Record<string, string> = {
-  blanco: "#ffffff",
-  rojo: "#dc2626",
-  negro: "#111827",
-  verde: "#16a34a",
-  azul: "#2563eb",
-  amarillo: "#facc15",
-};
-
-function variantColor(name: string) {
-  const normalized = name.toLowerCase();
-  return Object.entries(COLOR_SWATCHES).find(([color]) => normalized.includes(color));
-}
-
 export function AddToCart({ productId, productName, productSku, productSlug, productImage, productUnit, price, stock, variants, bundleProducts = [], whatsapp }: Props) {
   const { addItem, setOpen } = useCart();
   const router = useRouter();
   const hasVariants = variants && variants.length > 0;
-  const colorOnlyVariants = Boolean(hasVariants && variants.every((variant) => variantColor(variant.name)));
-  const [selId, setSelId] = useState(hasVariants ? (variants.find(v => v.stock > 0 || !isInventoryTracked(v.sku))?.id || variants[0].id) : null);
+  const colorOnlyVariants = Boolean(hasVariants && variants.every((variant) => productColor(variant.name)));
+  const { selected: sel, select: selectVariant } = useProductSelection();
   const [qty, setQty] = useState(1);
-  const [selectedBundleIds, setSelectedBundleIds] = useState(() => bundleProducts.map((item) => item.id));
+  const [selectedBundleIds, setSelectedBundleIds] = useState<string[]>([]);
 
-  const sel = hasVariants ? variants.find((v) => v.id === selId) : null;
   const curPrice = sel ? sel.price : (price || 0);
   const offer = getDiscountPricing(curPrice);
   const showOffer = hasMarketplaceOffer(productSku);
@@ -76,7 +63,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   }, 0);
   const bundleSavings = Math.max(0, bundleOriginal - bundleCurrent);
 
-  const handleAdd = () => {
+  const handleAdd = (showCart = true) => {
     if (!canOrder) return;
     addItem({
       productId,
@@ -97,11 +84,12 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       num_items: qty,
     });
     setQty(1);
+    if (showCart) setOpen(true);
   };
 
   const startOrder = () => {
     if (!canOrder) return;
-    handleAdd();
+    handleAdd(false);
     router.push("/checkout");
   };
 
@@ -164,11 +152,111 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
           </div>
           <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
-          <button type="button" onClick={handleAdd} disabled={!canOrder}
-            className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
-            <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al pedido"}
+
+        </div>
+
+        {hasVariants && (
+          <div className="mb-5">
+            <label className="mb-2 block text-sm font-bold text-slate-dark">{colorOnlyVariants ? "Elige el color" : "Elige la presentación"}</label>
+            {!colorOnlyVariants && sel?.image && (
+              <div className="mb-3 flex items-center gap-3 rounded-xl border border-hair bg-paper/60 p-2.5">
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-hair bg-white sm:h-28 sm:w-28">
+                  <Image src={sel.image} alt={`${productName} · ${sel.name}`} fill unoptimized className="object-contain" sizes="112px" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">Variante seleccionada</p>
+                  <p className="mt-1 text-sm font-bold leading-snug text-ink">{sel.name}</p>
+                  <p className="mt-1 text-xs text-muted">La imagen cambia al elegir otra referencia.</p>
+                </div>
+              </div>
+            )}
+            {colorOnlyVariants ? (
+              <div>
+                <p className="mb-3 text-sm text-slate-dark">Color seleccionado: <strong>{sel?.name.replace(/^Color\s+/i, "")}</strong></p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Colores disponibles">
+                  {variants.map((v) => {
+                    const color = productColor(v.name);
+                    const available = !isInventoryTracked(v.sku) || v.stock > 0;
+                    return <button key={v.id} type="button" onClick={() => { selectVariant(v); setQty(1); }} disabled={!available}
+                      aria-label={`${v.name}${available ? "" : ", agotado"}`} aria-pressed={sel?.id === v.id}
+                      title={`${v.name}${available ? "" : " · Agotado"}`}
+                      className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition ${sel?.id === v.id ? "border-ink" : "border-transparent hover:border-copper"} ${!available ? "cursor-not-allowed opacity-35" : ""}`}>
+                      <span className="h-full w-full rounded-full border border-slate-300" style={{ backgroundColor: color?.value }} />
+                    </button>;
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-muted">Selecciona un color para ver su precio. La foto cambia cuando está disponible.</p>
+              </div>
+            ) : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {variants.map((v) => {
+                const variantTracked = isInventoryTracked(v.sku);
+                const variantAvailable = !variantTracked || v.stock > 0;
+                const color = productColor(v.name);
+                return (
+                <button key={v.id} onClick={() => { selectVariant(v); setQty(1); }} disabled={!variantAvailable}
+                  className={`min-h-16 rounded-lg border p-2 text-left text-sm font-semibold transition-colors ${
+                    sel?.id === v.id ? "border-2 border-[#FF6A00] bg-orange-50" : !variantAvailable ? "cursor-not-allowed border-hair bg-paper text-muted" : "border-hair hover:border-copper"
+                  }`}>
+                  <div className="flex items-center gap-2">
+                    {color && (
+                      <span
+                        aria-hidden="true"
+                        className="h-7 w-7 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1px_#CBD5E1]"
+                        style={{ backgroundColor: color.value }}
+                      />
+                    )}
+                    {v.image && (
+                      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-hair bg-white">
+                        <Image src={v.image} alt="" fill unoptimized className="object-contain" sizes="44px" />
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block leading-tight">{v.name}</span>
+                      <span className="mt-1 block font-mono text-[10px] font-normal">{variantAvailable ? formatCOP(getPublicPrice(v.price)) : "Agotado"}</span>
+                    </span>
+                  </div>
+                </button>
+                );
+              })}
+            </div>}
+          </div>
+        )}
+
+
+        <div className="mb-5">
+          {!inventoryTracked ? (
+            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible bajo confirmación</span>
+          ) : curStock <= 0 ? (
+            <span className="inline-flex rounded-sm bg-red-50 px-2.5 py-1 text-sm font-bold uppercase text-alert">Agotado</span>
+          ) : curStock <= 10 ? (
+            <span className="inline-flex rounded-sm bg-orange-50 px-2.5 py-1 text-sm font-bold uppercase text-[#F05A00]">Solo hay {curStock} disponibles</span>
+          ) : (
+            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible</span>
+          )}
+        </div>
+
+        <label className="mb-2 block text-sm font-bold text-slate-dark">Cantidad</label>
+        <div className="mb-3 flex items-center gap-3">
+          <div className="flex items-center rounded-lg border border-hair bg-white">
+            <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Quitar una unidad" className="flex h-12 w-11 items-center justify-center"><Minus size={18} /></button>
+            <span className="min-w-[42px] text-center font-mono text-lg font-semibold">{qty}</span>
+            <button onClick={() => setQty((q) => Math.min(inventoryTracked ? (curStock || 1) : 999, q + 1))} aria-label="Agregar una unidad" className="flex h-12 w-11 items-center justify-center"><Plus size={18} /></button>
+          </div>
+          <button onClick={() => handleAdd()} disabled={!canOrder}
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors ${
+              !canOrder ? "cursor-not-allowed bg-paper text-muted" : "border-2 border-ink bg-white text-ink hover:border-copper hover:text-copper"
+            }`}>
+            <ShoppingCart size={17} /> {!canOrder ? "Agotado" : "Agregar al pedido"}
           </button>
         </div>
+
+        <button type="button" onClick={startOrder} disabled={!canOrder}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:opacity-40">
+          Comprar este producto <ArrowRight size={19} aria-hidden="true" />
+        </button>
+        <p className="mt-3 text-center text-xs leading-relaxed text-muted">
+          Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago.
+        </p>
 
         <div className="mb-5 rounded-xl border border-green/20 bg-green-50/60 p-3.5">
           <p className="text-sm font-black text-slate-dark">Protecciones de tu compra</p>
@@ -195,91 +283,6 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           </div>
         </div>
 
-        <div className="mb-5">
-          {!inventoryTracked ? (
-            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible bajo confirmación</span>
-          ) : curStock <= 0 ? (
-            <span className="inline-flex rounded-sm bg-red-50 px-2.5 py-1 text-sm font-bold uppercase text-alert">Agotado</span>
-          ) : curStock <= 10 ? (
-            <span className="inline-flex rounded-sm bg-orange-50 px-2.5 py-1 text-sm font-bold uppercase text-[#F05A00]">Solo hay {curStock} disponibles</span>
-          ) : (
-            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible</span>
-          )}
-        </div>
-
-        {hasVariants && (
-          <div className="mb-5">
-            <label className="mb-2 block text-sm font-bold text-slate-dark">{colorOnlyVariants ? "Elige el color" : "Elige la presentación"}</label>
-            {sel?.image && (
-              <div className="mb-3 flex items-center gap-3 rounded-xl border border-hair bg-paper/60 p-2.5">
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-hair bg-white sm:h-28 sm:w-28">
-                  <Image src={sel.image} alt={`${productName} · ${sel.name}`} fill className="object-contain" sizes="112px" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">Variante seleccionada</p>
-                  <p className="mt-1 text-sm font-bold leading-snug text-ink">{sel.name}</p>
-                  <p className="mt-1 text-xs text-muted">La imagen cambia al elegir otra referencia.</p>
-                </div>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {variants.map((v) => {
-                const variantTracked = isInventoryTracked(v.sku);
-                const variantAvailable = !variantTracked || v.stock > 0;
-                const color = variantColor(v.name);
-                return (
-                <button key={v.id} onClick={() => { setSelId(v.id); setQty(1); }} disabled={!variantAvailable}
-                  className={`min-h-16 rounded-lg border p-2 text-left text-sm font-semibold transition-colors ${
-                    selId === v.id ? "border-2 border-[#FF6A00] bg-orange-50" : !variantAvailable ? "cursor-not-allowed border-hair bg-paper text-muted" : "border-hair hover:border-copper"
-                  }`}>
-                  <div className="flex items-center gap-2">
-                    {color && (
-                      <span
-                        aria-hidden="true"
-                        className="h-7 w-7 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1px_#CBD5E1]"
-                        style={{ backgroundColor: color[1] }}
-                      />
-                    )}
-                    {v.image && (
-                      <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-hair bg-white">
-                        <Image src={v.image} alt="" fill className="object-contain" sizes="44px" />
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block leading-tight">{v.name}</span>
-                      <span className="mt-1 block font-mono text-[10px] font-normal">{variantAvailable ? formatCOP(getPublicPrice(v.price)) : "Agotado"}</span>
-                    </span>
-                  </div>
-                </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <label className="mb-2 block text-sm font-bold text-slate-dark">Cantidad</label>
-        <div className="mb-3 flex items-center gap-3">
-          <div className="flex items-center rounded-lg border border-hair bg-white">
-            <button onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Quitar una unidad" className="flex h-12 w-11 items-center justify-center"><Minus size={18} /></button>
-            <span className="min-w-[42px] text-center font-mono text-lg font-semibold">{qty}</span>
-            <button onClick={() => setQty((q) => Math.min(inventoryTracked ? (curStock || 1) : 999, q + 1))} aria-label="Agregar una unidad" className="flex h-12 w-11 items-center justify-center"><Plus size={18} /></button>
-          </div>
-          <button onClick={handleAdd} disabled={!canOrder}
-            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors ${
-              !canOrder ? "cursor-not-allowed bg-paper text-muted" : "border-2 border-ink bg-white text-ink hover:border-copper hover:text-copper"
-            }`}>
-            <ShoppingCart size={17} /> {!canOrder ? "Agotado" : "Agregar al pedido"}
-          </button>
-        </div>
-
-        <button type="button" onClick={startOrder} disabled={!canOrder}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:opacity-40">
-          Comprar este producto <ArrowRight size={19} aria-hidden="true" />
-        </button>
-        <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-          Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago.
-        </p>
-
       </div>
     </div>
     {bundleProducts.length > 0 && (
@@ -288,7 +291,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-copper text-white"><PackagePlus size={21} aria-hidden="true" /></span>
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">Una compra llama a la otra</p>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">También te puede servir</p>
               <h2 id="bundle-title" className="mt-1 font-display text-xl font-extrabold text-ink">Completa tu pedido en un clic</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted">Lleva la referencia elegida y marca solo los complementos que necesitas.</p>
             </div>
@@ -299,7 +302,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <div className="flex items-center gap-3 rounded-xl border-2 border-copper bg-white p-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-copper text-sm font-black text-white" aria-hidden="true">✓</span>
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-hair bg-white">
-              {curImage ? <Image src={curImage} alt="" fill className="object-contain" sizes="56px" /> : <ShoppingCart size={19} className="absolute inset-0 m-auto text-copper" />}
+              {curImage ? <Image src={curImage} alt="" fill unoptimized className="object-contain" sizes="56px" /> : <ShoppingCart size={19} className="absolute inset-0 m-auto text-copper" />}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-snug text-ink">{displayName}</p>
@@ -315,7 +318,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
               <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${checked ? "border-copper bg-white" : "border-hair bg-white/60"}`}>
                 <input type="checkbox" checked={checked} onChange={() => toggleBundleProduct(item.id)} className="h-5 w-5 shrink-0 accent-[#B56A2D]" />
                 <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-hair bg-white">
-                  {item.image ? <Image src={item.image} alt="" fill className="object-contain" sizes="56px" /> : <PackagePlus size={19} className="absolute inset-0 m-auto text-copper" />}
+                  {item.image ? <Image src={item.image} alt="" fill unoptimized className="object-contain" sizes="56px" /> : <PackagePlus size={19} className="absolute inset-0 m-auto text-copper" />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold leading-snug text-ink">{item.name}</span>
@@ -342,7 +345,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
         </div>
       </section>
     )}
-    <button type="button" onClick={handleAdd} disabled={!canOrder}
+    <button type="button" onClick={() => handleAdd()} disabled={!canOrder}
       className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-[6.75rem] z-[80] flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-3 text-left text-white shadow-2xl transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
       aria-label={!canOrder ? "Producto agotado" : `Agregar ${displayName} al pedido`}>
       <ShoppingCart size={20} className="shrink-0" aria-hidden="true" />

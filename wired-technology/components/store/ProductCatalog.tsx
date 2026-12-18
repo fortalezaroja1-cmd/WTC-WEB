@@ -8,6 +8,7 @@ import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isI
 import { useCart } from "@/components/store/CartProvider";
 import { trackMetaEvent } from "@/lib/meta-events";
 import { StoreRating } from "@/components/store/StoreRating";
+import { ColorLinks, type ColorOption } from "@/components/store/ColorLinks";
 
 export interface CatalogProduct {
   id: string;
@@ -22,6 +23,7 @@ export interface CatalogProduct {
   hasVariants: boolean;
   unit: string;
   totalStock: number;
+  variants?: ColorOption[];
 }
 
 interface Props {
@@ -293,6 +295,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                 </Link>
 
                 <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                  <ColorLinks slug={product.slug} variants={product.variants} />
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>

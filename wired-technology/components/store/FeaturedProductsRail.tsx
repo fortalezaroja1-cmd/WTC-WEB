@@ -4,8 +4,9 @@ import { useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ProductCard } from "@/components/store/ProductCard";
+import type { ColorOption } from "@/components/store/ColorLinks";
 
-type Item = { id: string; slug: string; name: string; sku: string; brand: string; image: string | null; price: number; hasVariants: boolean; unit: string; totalStock: number };
+type Item = { id: string; slug: string; name: string; sku: string; brand: string; image: string | null; price: number; hasVariants: boolean; unit: string; totalStock: number; variants?: ColorOption[] };
 
 export function FeaturedProductsRail({ products }: { products: Item[] }) {
   const rail = useRef<HTMLDivElement>(null);

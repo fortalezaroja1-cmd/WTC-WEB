@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { ProductCatalog } from "@/components/store/ProductCatalog";
-import { getCatalogStock } from "@/lib/utils";
+import { getCatalogStock, getVariantStock } from "@/lib/utils";
 
 export default async function ProductosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const params = await searchParams;
@@ -37,6 +37,7 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
       hasVariants,
       unit: product.unit,
       totalStock,
+      variants: product.variants.filter((variant) => variant.active).map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, stock: getVariantStock(product.stock, variant) })),
     };
   });
 

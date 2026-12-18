@@ -7,7 +7,7 @@ import { IionPaymentMethods } from "@/components/store/IionPaymentMethods";
 import { StoreTrustTicker } from "@/components/store/StoreTrustTicker";
 import { customerReviews } from "@/lib/customer-reviews";
 import { cableCatalogHref } from "@/lib/storefront-navigation";
-import { getCatalogStock } from "@/lib/utils";
+import { getCatalogStock, getVariantStock } from "@/lib/utils";
 import {
   ArrowRight,
   MessageCircle,
@@ -146,6 +146,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         price: product.variants.length ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
         hasVariants: product.variants.length > 0, unit: product.unit,
         totalStock: getCatalogStock(product.stock, product.variants),
+        variants: product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, stock: getVariantStock(product.stock, variant) })),
       }))} />}
 
       {/* Prueba social existente y autorizada */}
