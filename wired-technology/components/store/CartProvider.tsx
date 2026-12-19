@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
@@ -50,6 +51,10 @@ export function useCart() {
   return value;
 }
 
+export function OutsideCheckout({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
+  return <>{usePathname() === "/checkout" ? fallback : children}</>;
+}
+
 export function CartProvider({
   children,
   recommendations,
@@ -63,6 +68,13 @@ export function CartProvider({
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<{ name: string; productId: string } | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const checkout = usePathname() === "/checkout";
+  useEffect(() => {
+    if (checkout) {
+      setOpen(false);
+      setNotice(null);
+    }
+  }, [checkout]);
 
   useEffect(() => {
     try {
@@ -128,7 +140,7 @@ export function CartProvider({
   return (
     <Ctx.Provider value={{ items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
-      {notice && (
+      {!checkout && notice && (
         <div role="status" aria-live="polite" className="fixed top-[126px] sm:top-[76px] left-3 right-3 sm:left-auto sm:right-6 z-[65] sm:w-[410px] max-h-[calc(100dvh-140px)] overflow-y-auto bg-white border-2 border-green rounded-2xl p-3 shadow-2xl">
           <div className="flex gap-2.5 items-start">
             <CheckCircle2 className="text-green shrink-0 mt-0.5" size={25} aria-hidden="true" />
@@ -155,13 +167,11 @@ export function CartProvider({
             <button type="button" onClick={() => setNotice(null)} className="min-h-12 rounded-lg border border-hair font-semibold text-sm">
               Seguir comprando
             </button>
-            <button type="button" onClick={() => { setNotice(null); setOpen(true); }} className="min-h-12 rounded-lg bg-copper text-white font-semibold text-sm">
-              Ver mi pedido
-            </button>
+            <Link href="/checkout" onClick={() => setNotice(null)} className="flex min-h-12 items-center justify-center rounded-lg bg-copper text-sm font-semibold text-white">Finalizar compra</Link>
           </div>
         </div>
       )}
-      {open && <CartDrawer />}
+      {!checkout && open && <CartDrawer />}
     </Ctx.Provider>
   );
 }
@@ -170,8 +180,7 @@ function CartDrawer() {
   const { items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [showProductSearch, setShowProductSearch] = useState(false);
   const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price) * item.qty, 0);
-  const originalTotal = items.reduce((sum, item) => sum + getDiscountPricing(item.price).original * item.qty, 0);
-  const discountSavings = Math.max(0, originalTotal - subtotal);
+
   const drawerRecommendations = useMemo(
     () => selectRecommendations(items, recommendations, items.at(-1)?.productId ?? null, 3),
     [items, recommendations]
@@ -210,8 +219,8 @@ function CartDrawer() {
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-base leading-snug">{item.name}</p>
                 <p className="text-xs text-muted mt-1">Referencia: {item.sku}</p>
-                <p className="mt-1 text-xs text-muted line-through">Antes {formatCOP(getDiscountPricing(item.price).original * item.qty)}</p>
-                <p className="text-sm font-bold text-copper">Ahora {formatCOP(getPublicPrice(item.price) * item.qty)}</p>
+
+                <p className="text-sm font-bold text-copper">{formatCOP(getPublicPrice(item.price) * item.qty)}</p>
                 <p className="text-[11px] font-semibold text-slate-dark">IVA incluido</p>
                 <div className="flex gap-2 items-center mt-2">
                   <button type="button" aria-label={"Quitar una unidad de " + item.name} onClick={() => updateQty(index, -1)} className="h-11 w-11 border border-hair rounded-lg flex items-center justify-center"><Minus size={18}/></button>
@@ -237,16 +246,15 @@ function CartDrawer() {
         </div>
         <footer className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-hair bg-white">
           {items.length > 0 && <>
-            <div className="flex justify-between text-sm text-muted mb-1"><span>Antes del descuento</span><span className="line-through">{formatCOP(originalTotal)}</span></div>
-            <div className="flex justify-between text-sm text-green mb-2"><span>Ahorro aplicado (30%)</span><strong>-{formatCOP(discountSavings)}</strong></div>
+
             <div className="flex justify-between text-base mb-1"><span>Total de productos</span><strong>{formatCOP(subtotal)}</strong></div>
-            <p className="text-xs font-semibold text-slate-dark mb-1">IVA (19%) incluido</p>
-            <p className="text-sm text-muted mb-3">El envío se calcula según destino, peso y dimensiones antes de pagar.</p>
+
+            <p className="text-sm text-muted mb-3">IVA incluido. Envío por confirmar según destino.</p>
             <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-green text-white flex items-center justify-center text-base font-bold text-center px-4">
-              Continuar mi pedido
+              Finalizar compra
             </Link>
-            <p className="text-xs text-muted text-center mt-2">En el siguiente paso confirmas tus datos, el tipo de envío y el pago.</p>
+
           </>}
           <button type="button" className="w-full min-h-12 mt-2 rounded-lg border border-hair font-semibold" onClick={() => setOpen(false)}>Seguir comprando</button>
         </footer>

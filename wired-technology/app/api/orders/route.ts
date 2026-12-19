@@ -18,6 +18,7 @@ type OrderMeta = {
   invoiceName: string | null;
   invoiceDocument: string | null;
   invoiceEmail: string | null;
+  payerEmail?: string | null;
   payerDocumentType: "CC" | "CE" | "NIT" | "PP";
   payerDocumentNumber: string;
   vatRate: number;
@@ -74,14 +75,20 @@ export async function POST(req: NextRequest) {
       ? body.paymentChoice as OrderMeta["paymentChoice"]
       : "WHATSAPP";
 
+    const quick = paymentChoice === "IION" && body.quickCheckout === true;
+    const city = String(customer?.city || "").trim();
     if (
-      !customer?.name || !customer?.city || !Array.isArray(items) || !items.length ||
-      (fulfillment === "DELIVERY" && (!customer?.address || !customer?.barrio))
+      typeof customer?.name !== "string" || customer.name.trim().length < 2 || ((!quick || fulfillment === "DELIVERY") && city.length < 2) || !Array.isArray(items) || !items.length ||
+      (fulfillment === "DELIVERY" && (String(customer.address || "").trim().length < 4 || String(customer.barrio || "").trim().length < 2))
     ) {
       return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
     }
-    if (!/^3\d{9}$/.test(customerPhone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) || payerDocumentNumber.length < 5) {
-      return NextResponse.json({ error: "Completa correctamente el correo, el documento y el celular de 10 dígitos" }, { status: 400 });
+    if (!/^3\d{9}$/.test(customerPhone)) {
+      return NextResponse.json({ error: "Revisa tu número de WhatsApp." }, { status: 400 });
+    }
+    if (((!quick || customerEmail) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) ||
+        ((!quick || payerDocumentNumber) && payerDocumentNumber.length < 5)) {
+      return NextResponse.json({ error: "Revisa el correo y el documento." }, { status: 400 });
     }
     if (invoiceRequested && (
       invoiceName.length < 2 || invoiceDocument.replace(/\D/g, "").length < 5 ||
@@ -185,9 +192,9 @@ export async function POST(req: NextRequest) {
           data: {
             name: customer.name,
             phone: customerPhone,
-            email: customerEmail,
+            email: customerEmail || undefined,
             address: fulfillment === "DELIVERY" ? customer.address : null,
-            city: customer.city,
+            city: city || undefined,
             notes: customerNotes || null,
           },
         });
@@ -197,9 +204,9 @@ export async function POST(req: NextRequest) {
           data: {
             name: customer.name,
             phone: customerPhone,
-            email: customerEmail,
+            email: customerEmail || undefined,
             address: fulfillment === "DELIVERY" ? customer.address : dbCustomer.address,
-            city: customer.city,
+            city: city || undefined,
             notes: customerNotes || dbCustomer.notes,
           },
         });
@@ -234,6 +241,7 @@ export async function POST(req: NextRequest) {
         invoiceName: invoiceRequested ? invoiceName : null,
         invoiceDocument: invoiceRequested ? invoiceDocument : null,
         invoiceEmail: invoiceRequested ? invoiceEmail : null,
+        payerEmail: customerEmail || null,
         payerDocumentType,
         payerDocumentNumber,
         vatRate: IVA_RATE,

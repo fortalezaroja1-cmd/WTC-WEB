@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { CartProvider, type CartRecommendation } from "@/components/store/CartProvider";
+import { OutsideCheckout, CartProvider, type CartRecommendation } from "@/components/store/CartProvider";
 import { StoreHeader } from "@/components/store/Header";
 import { MessageCircle } from "lucide-react";
 import WiredAssistant from "@/components/WiredAssistant";
@@ -120,6 +120,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <CartProvider whatsapp={whatsapp} recommendations={recommendations}>
       <MetaPixelConsent />
+      <OutsideCheckout>
       {entryPromotion && (
         <PromotionPopup
           promotion={entryPromotion}
@@ -127,11 +128,21 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           message={cfg.promotionMessage || "Conoce este producto seleccionado y agrégalo a tu pedido."}
         />
       )}
+      </OutsideCheckout>
       <div className="min-h-screen flex flex-col">
+        <OutsideCheckout fallback={<header className="mx-auto w-full max-w-[1040px] px-4 pt-4 sm:px-6"><Link href="/" className="font-display text-3xl font-extrabold tracking-tight">wired<span className="text-copper">.</span></Link></header>}>
         <StoreHeader categories={categories} storeName={cfg.storeName || "Wired Technology"} tagline={cfg.tagline || ""} whatsapp={whatsapp} />
+        </OutsideCheckout>
 
         <main className="flex-1">{children}</main>
 
+        <OutsideCheckout fallback={
+          <footer className="flex flex-wrap justify-center gap-4 border-t border-hair px-4 py-6 text-xs text-muted">
+            <Link href="/politicas-comerciales">Políticas comerciales</Link>
+            <Link href="/privacidad">Privacidad</Link>
+            <CookiePreferencesButton />
+          </footer>
+        }>
         <footer className="bg-[#f3f4f7] px-4 pb-4 pt-10 sm:px-6">
           <div className="mx-auto max-w-[1320px] rounded-[30px] bg-[#dce6ea] p-6 text-graphite sm:p-10">
             <div className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl">wired<span className="text-copper">.</span></Link><span className="text-sm font-semibold text-slate-dark">Material eléctrico para tus proyectos</span></div>
@@ -172,6 +183,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         </footer>
 
         <WiredAssistant audience="customer" />
+        </OutsideCheckout>
       </div>
     </CartProvider>
   );

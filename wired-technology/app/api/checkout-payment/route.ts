@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     }
     const order = await prisma.order.findUnique({ where: { id: orderId }, include: { customer: true } });
     const metaText = order?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
-    let meta: { requestId?: string; shippingQuoted?: boolean; stockValidated?: boolean; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string } = {};
+    let meta: { requestId?: string; shippingQuoted?: boolean; stockValidated?: boolean; payerEmail?: string | null; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string } = {};
     try { meta = JSON.parse(metaText || "{}"); } catch {}
     if (!order || meta.requestId !== requestId || !metaText) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
     if (order.paymentStatus === "APPROVED") return NextResponse.json({ error: "Este pedido ya está pagado" }, { status: 409 });
@@ -41,9 +41,9 @@ export async function POST(req: NextRequest) {
       reference: order.number,
       idempotencyKey: `catalog-${order.id}-${order.updatedAt.getTime()}`,
       amount, description: `Pedido ${order.number} - Wired Technology`,
-      customerName: order.customer?.name, customerEmail: order.customer?.email,
-      customerDocType: meta.payerDocumentType,
-      customerDocNumber: meta.payerDocumentNumber,
+      customerName: order.customer?.name, customerEmail: meta.payerEmail === undefined ? order.customer?.email : meta.payerEmail || undefined,
+      customerDocType: meta.payerDocumentNumber ? meta.payerDocumentType : undefined,
+      customerDocNumber: meta.payerDocumentNumber || undefined,
       metadata: { system: "catalog", orderId: order.id, orderNumber: order.number },
     });
     await prisma.order.update({ where: { id: order.id }, data: {
