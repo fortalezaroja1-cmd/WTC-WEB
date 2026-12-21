@@ -2,7 +2,7 @@ import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
-import { getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE } from "@/lib/utils";
+import { getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -133,6 +133,7 @@ export async function POST(req: NextRequest) {
       const product = productById.get(String(item.productId || ""));
       const qty = Number(item.qty);
       if (!product || !Number.isInteger(qty) || qty < 1 || qty > 999) throw new Error("INVALID_ITEM");
+      if (quoteOnly(product.sku)) throw new Error("QUOTE_ONLY");
       const variantId = item.variantId ? String(item.variantId) : null;
       const variant = variantId ? product.variants.find(candidate => candidate.id === variantId) : null;
       if (variantId && !variant) throw new Error("INVALID_VARIANT");
@@ -332,6 +333,7 @@ export async function POST(req: NextRequest) {
       vatRate: IVA_RATE,
     });
   } catch (error: any) {
+    if(error?.message==="QUOTE_ONLY") return NextResponse.json({error:"Confirma esta presentación con Wired antes del pago."},{status:409});
     if (error?.message === "RETRY") return NextResponse.json({error:"Pedido en proceso. Espera un momento y vuelve a consultar."},{status:409});
     if (error?.message === "INSUFFICIENT_STOCK") {
       return NextResponse.json({ error: "La disponibilidad cambió. Revisa las cantidades e inténtalo de nuevo." }, { status: 409 });

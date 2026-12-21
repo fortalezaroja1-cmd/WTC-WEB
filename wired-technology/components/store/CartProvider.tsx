@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
 export interface CartItem {
@@ -238,8 +238,8 @@ function RecommendationCard({ product, compact = false }: { product: CartRecomme
       </div>
       <div className="min-w-0 flex-1">
         <p className={`${compact ? "text-xs" : "text-sm"} font-semibold leading-snug line-clamp-2`}>{product.name}</p>
-        <p className="mt-1 text-xs text-muted line-through">{formatCOP(offer.original)}</p>
-        <p className="text-xs font-bold text-copper">{product.hasVariants ? "Desde " : ""}{formatCOP(offer.current)} <span className="text-green">(-30%)</span></p>
+        {isImported(product.sku)?<p className="text-xs text-green">Te ahorras $0</p>:(<p className="mt-1 text-xs text-muted line-through">{formatCOP(offer.original)}</p>)}
+        <p className="text-xs font-bold text-copper">{product.hasVariants ? "Desde " : ""}{formatCOP(offer.current)} {!isImported(product.sku) && <span className="text-green">(-30%)</span>}</p>
       </div>
       {product.hasVariants ? (
         <Link href={`/productos/${product.slug}`} onClick={() => setOpen(false)} className="min-h-11 px-3 rounded-lg border border-copper text-copper text-xs font-bold flex items-center justify-center text-center">

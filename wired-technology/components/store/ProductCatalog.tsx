@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Download, LoaderCircle, Package, Plus, Search, SlidersHorizontal, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { useCart } from "@/components/store/CartProvider";
 import { trackMetaEvent } from "@/lib/meta-events";
 import { StoreRating } from "@/components/store/StoreRating";
@@ -30,7 +30,7 @@ interface Props {
 }
 
 async function loadImageAsJpeg(url: string) {
-  const proxyUrl = `/api/catalog-image?url=${encodeURIComponent(url)}`;
+  const proxyUrl = url.startsWith("/api/galeria/") ? url : `/api/catalog-image?url=${encodeURIComponent(url)}`;
   const optimizedUrl = `/_next/image?url=${encodeURIComponent(url)}&w=900&q=78`;
   let response = await fetch(proxyUrl, { cache: "no-store" });
   if (!response.ok) response = await fetch(optimizedUrl, { cache: "no-store" });
@@ -83,6 +83,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
   const chosen = recommendations.find(p=>p.id === selected);
   const variant = chosen?.variants.find(v=>v.id === option);
   const limit = variant && isInventoryTracked(variant.sku) ? Math.min(999,variant.stock) : 999;
+  const [shown, show] = useState(36);
   const [query, setQuery] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState("Todos");
 
@@ -100,6 +101,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
     return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "es"));
   }, [products]);
 
+  useEffect(()=>show(36),[query,activeCategory]);
   const filteredProducts = useMemo(() => {
     const needle = normalizeSearch(query);
     return products.filter((product) => {
@@ -215,7 +217,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
         doc.setTextColor(198, 123, 66);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(13);
-        doc.text(formatCOP(getPublicPrice(product.price)), x + 6, y + cardHeight - 8);
+        doc.text(product.price ? (rangePrice(product.sku)?"Desde ":"")+formatCOP(getPublicPrice(product.price)) : "Consultar", x + 6, y + cardHeight - 8);
         doc.setTextColor(107, 116, 128);
         doc.setFont("helvetica", "normal");
         doc.setFontSize(6.8);
@@ -264,7 +266,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
 
       <section className="max-w-[1380px] mx-auto px-4 sm:px-5 py-6">
         <div className="flex items-center justify-between gap-4 mb-5">
-          <p className="font-mono text-xs text-muted">Mostrando {filteredProducts.length} de {products.length} productos</p>
+          <p className="font-mono text-xs text-muted">Mostrando {Math.min(shown,filteredProducts.length)} de {filteredProducts.length} productos</p>
           {(query || activeCategory !== "Todos") && <button type="button" onClick={() => { setQuery(""); setActiveCategory("Todos"); }} className="font-mono text-xs text-copper font-semibold hover:underline">Limpiar filtros</button>}
         </div>
 
@@ -272,7 +274,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
           <div className="rounded-xl border border-hair bg-card py-16 px-4 text-center text-base text-muted">No encontramos productos con esa búsqueda. Intenta escribir un nombre más corto o una referencia.</div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredProducts.map((product) => {
+            {filteredProducts.slice(0,shown).map((product) => {
               const offer = getDiscountPricing(product.price);
               const showOffer = hasMarketplaceOffer(product.sku);
               const inventoryTracked = isInventoryTracked(product.sku);
@@ -301,20 +303,21 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                 <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
-                    <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>
+                    <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`} · IVA incluido</div>
-                  {showOffer && <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>}
+                  {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
+          {isImported(product.sku) && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}
 
                   <div className="mt-3 border-t border-hair pt-3">
                     <div className={`text-[11px] font-bold uppercase tracking-wide ${canOrder ? (lowStock ? "text-[#F05A00]" : "text-green") : "text-alert"}`}>
-                      {!inventoryTracked ? "Disponible bajo confirmación" : !canOrder ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
+                      {!inventoryTracked ? "Disponibilidad por confirmar" : !canOrder ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
                     </div>
                     <div className="mt-2"><StoreRating compact /></div>
                   </div>
 
                   <div className="mt-auto pt-4">
-                  {!canOrder ? (
+                  {!canOrder || quoteOnly(product.sku) ? (
                     <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-hair text-sm font-bold">Ver detalles</Link>
                   ) : product.hasVariants ? (
                     <button type="button" onClick={()=>{select(product.id);choose("");quantity(1)}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white hover:bg-copper"><SlidersHorizontal size={18}/> Agregar al carrito</button>
@@ -330,6 +333,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
             })}
           </div>
         )}
+        {filteredProducts.length>shown && <button type="button" className="mx-auto mt-6 block rounded-full bg-graphite px-8 py-4 font-bold text-white" onClick={()=>show(n=>n+36)}>Ver más productos</button>}
       </section>
       {chosen && <dialog ref={el=>{if(el && !el.open)el.showModal()}} onClose={()=>select("")} aria-label="Elegir variante" className="m-auto w-[94vw] max-w-md rounded-2xl p-5 backdrop:bg-black/50">
         <div className="flex items-start justify-between gap-2"><h2 className="text-xl font-bold">{chosen.name}</h2><button onClick={()=>select("")} aria-label="Cerrar" className="px-3 py-1 text-xl">×</button></div>

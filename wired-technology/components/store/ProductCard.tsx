@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Eye, Package, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { StoreRating } from "@/components/store/StoreRating";
 
 interface Props {
@@ -59,14 +59,15 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
 
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
-          <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{formatCOP(offer.current)}</span>
+          <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{offer.current?(rangePrice(sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
         </div>
         <div className="mt-0.5 text-[11px] font-medium text-muted">{hasVariants ? "Precio desde" : `Por ${unit}`} · IVA incluido</div>
-        {showOffer && <div className="mt-1 text-xs font-bold text-green">Ahorras {formatCOP(offer.savings)}</div>}
+        {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
+          {isImported(sku) && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}
 
         <div className="mt-3 border-t border-hair pt-3">
           {!inventoryTracked ? (
-            <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponible bajo confirmación</div>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponibilidad por confirmar</div>
           ) : totalStock <= 0 ? (
             <div className="text-[11px] font-bold uppercase tracking-wide text-alert">Agotado</div>
           ) : lowStock ? (

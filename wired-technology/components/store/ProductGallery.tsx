@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Package } from "lucide-react";
 
 type GalleryImage = {
@@ -11,6 +11,7 @@ type GalleryImage = {
 
 export function ProductGallery({ images, productName }: { images: GalleryImage[]; productName: string }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const start = useRef<number|null>(null);
   const active = images[activeIndex];
 
   return (
@@ -28,7 +29,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
               aria-label={`Ver imagen ${index + 1} de ${productName}`}
             >
               <Image
-                src={image.url}
+                src={image.url} unoptimized={image.url.startsWith("/api/galeria/")}
                 alt={image.alt || `${productName} ${index + 1}`}
                 fill
                 className="object-contain p-1"
@@ -39,10 +40,10 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
         </div>
       )}
 
-      <div className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-h-[610px] w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
+      <div onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null||images.length<2)return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>48)setActiveIndex((activeIndex+images.length+(dx<0?1:-1))%images.length);start.current=null}} className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-h-[610px] w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
         {active ? (
           <Image
-            src={active.url}
+            src={active.url} unoptimized={active.url.startsWith("/api/galeria/")}
             alt={active.alt || productName}
             fill
             priority
@@ -56,7 +57,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
           </div>
         )}
         <span className="absolute bottom-3 left-3 rounded-full border border-hair bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-slate-dark shadow-sm">
-          Imagen de la referencia
+          {activeIndex + 1} / {images.length} · {active?.url.startsWith("/api/galeria/")?"Imagen de referencia":"Vista del producto"}
         </span>
       </div>
     </div>

@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { ProductCatalog } from "@/components/store/ProductCatalog";
 import { getCatalogStock } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProductosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const params = await searchParams;
   const q = params.q || "";

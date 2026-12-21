@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
-import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
+import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 interface Variant {
@@ -155,6 +155,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
       <div className="p-4 sm:p-5">
         <div className="mb-4 border-b border-hair pb-4">
+          {isImported(productSku) && <p className="mb-2 text-sm font-bold text-green">Te ahorras $0</p>}
           {showOffer && <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
             <span className="rounded-sm border border-[#FF6A00] px-2 py-0.5 text-[11px] font-bold uppercase text-[#F05A00]">Ahorras {formatCOP(offer.savings)}</span>
@@ -197,7 +198,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
         <div className="mb-5">
           {!inventoryTracked ? (
-            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible bajo confirmación</span>
+            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponibilidad por confirmar</span>
           ) : curStock <= 0 ? (
             <span className="inline-flex rounded-sm bg-red-50 px-2.5 py-1 text-sm font-bold uppercase text-alert">Agotado</span>
           ) : curStock <= 10 ? (

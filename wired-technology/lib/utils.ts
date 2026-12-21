@@ -34,14 +34,14 @@ export function getDiscountPricing(currentPrice: number | string | null | undefi
 // general del catálogo como si fuera una rebaja real.
 export function hasMarketplaceOffer(sku: string | null | undefined) {
   const normalizedSku = String(sku || "").toUpperCase();
-  return !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
+  return !isImported(sku) && !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
 }
 
 // Estas referencias se comercializan bajo confirmación del equipo porque el
 // proveedor no entregó cantidades exactas. Se mantienen fuera del inventario
 // automático para no publicar existencias ficticias ni llevar el stock a negativo.
 export function isInventoryTracked(sku: string | null | undefined) {
-  return !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
+  return !isImported(sku) && !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
 }
 
 // Las variantes de color no representan inventarios separados: todas descuentan
@@ -109,3 +109,7 @@ export const PAY_LABELS: Record<string, string> = {
   REFUNDED: "Reembolsado",
 };
 
+
+export function isImported(sku?:string|null){return /^WT-F[PV]-\d{4}/.test(sku||"")}
+export function rangePrice(sku?:string|null){return /^WT-FV-\d{4}/.test(sku||"")}
+export function quoteOnly(sku?:string|null){return rangePrice(sku)||sku==="WT-FP-0530"||sku==="WT-FP-0501"}
