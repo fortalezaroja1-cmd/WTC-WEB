@@ -285,7 +285,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                 <Link href={`/productos/${product.slug}`} className="block">
                   <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
                     {product.image ? (
-                      <Image src={product.image} alt={product.name} fill unoptimized className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]" sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
+                      <Image src={product.image} alt={product.name} fill unoptimized className={isImported(product.sku)?"object-contain":"object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"} sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
                     )}

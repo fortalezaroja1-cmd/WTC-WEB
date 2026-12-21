@@ -32,7 +32,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
                 src={image.url} unoptimized={image.url.startsWith("/api/galeria/")}
                 alt={image.alt || `${productName} ${index + 1}`}
                 fill
-                className="object-contain p-1"
+                className="object-contain"
                 sizes="76px"
               />
             </button>
@@ -40,14 +40,14 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
         </div>
       )}
 
-      <div onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null||images.length<2)return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>48)setActiveIndex((activeIndex+images.length+(dx<0?1:-1))%images.length);start.current=null}} className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-h-[610px] w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
+      <div onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null||images.length<2)return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>48)setActiveIndex((activeIndex+images.length+(dx<0?1:-1))%images.length);start.current=null}} className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-w-[610px] mx-auto w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
         {active ? (
           <Image
             src={active.url} unoptimized={active.url.startsWith("/api/galeria/")}
             alt={active.alt || productName}
             fill
             priority
-            className="object-contain p-2 sm:p-4"
+            className={active.url.startsWith("/api/galeria/")?"object-contain":"object-contain p-2 sm:p-4"}
             sizes="(max-width:768px) 100vw, 50vw"
           />
         ) : (

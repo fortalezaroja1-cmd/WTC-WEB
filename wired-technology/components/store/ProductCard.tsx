@@ -34,7 +34,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
             alt={name}
             fill
             unoptimized
-            className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"
+            className={isImported(sku)?"object-contain":"object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"}
             sizes="(max-width:640px) 100vw, (max-width:1280px) 50vw, 25vw"
           />
         ) : (
