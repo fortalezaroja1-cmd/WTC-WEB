@@ -51,7 +51,7 @@ async function compose(id:string,i:number,url:string){
     if(seen[p])return;
     seen[p]=1;
     const a=4*p,m=Math.min(data[a],data[a+1],data[a+2]);
-    if(data[a+3]<20||m>=239)queue[end++]=p;
+    if(data[a+3]<20||m>=225)queue[end++]=p;
   }
   for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
   for(let y=1;y<h-1;y++){add(y*w);add(y*w+w-1)}
@@ -63,11 +63,17 @@ async function compose(id:string,i:number,url:string){
   const clear=edges>0.94*(2*w+2*h-4)&&end>w*h*.15&&end<w*h*.92;
   if(clear)for(let t=0;t<end;t++){
     const a=queue[t]*4,m=Math.min(data[a],data[a+1],data[a+2]);
-    data[a+3]=Math.round(data[a+3]*Math.max(0,(252-m)/14));
+    data[a+3]=Math.round(data[a+3]*Math.max(0,(253-m)/29));
   }
   const item=await sharp(data,{raw:{width:w,height:h,channels:4}}).png().toBuffer();
-  const shadow=await sharp(item).extractChannel("alpha").linear(.22,0).extend({top:50,left:50,right:50,bottom:50,background:"black"}).blur(16).greyscale().raw().toBuffer();
-  const shade=await sharp({create:{width:w+100,height:h+100,channels:3,background:"#191718"}}).joinChannel(shadow,{raw:{width:w+100,height:h+100,channels:1}}).png().toBuffer();
+  const alpha=Buffer.alloc((w+100)*(h+100));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    alpha[(y+50)*(w+100)+x+50]=Math.round(data[(y*w+x)*4+3]*.19);
+  }
+  const shadow=await sharp(alpha,{raw:{width:w+100,height:h+100,channels:1}}).blur(19).greyscale().raw().toBuffer();
+  const rgba=Buffer.alloc((w+100)*(h+100)*4);
+  for(let p=0;p<alpha.length;p++)rgba[p*4+3]=shadow[p];
+  const shade=await sharp(rgba,{raw:{width:w+100,height:h+100,channels:4}}).png().toBuffer();
   return sharp(bg).composite([{input:shade,left:left-46,top:top-32},{input:item,left,top}]).jpeg({quality:93}).toBuffer();
 }
 export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:string}>}) {
