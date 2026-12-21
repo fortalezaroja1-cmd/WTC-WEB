@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
 
     const q:string=text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     const reply=(message:string,links?:{slug:string;name:string}[])=>NextResponse.json({reply:message,state:state||{},links});
+    if(/pago en linea|pagar en linea|iion|transferencia/.test(q))return reply("Elige Iion Pay para pagar en línea. A domicilio recibirás el enlace al confirmar el flete. Para transferencia, solicita los datos y envía el comprobante por WhatsApp. El pago completo anticipado no lleva recargo. En oficina abonas $25.000 y el saldo se paga contraentrega con el 4 % sobre productos.");
     if(/oficina|contra.?entrega|envio|domicilio|recog|retiro|recargo|flete|recaudo|anticipo|pago en linea/.test(q)){
       return reply("En Wired recoges sin envío ni recargo. A domicilio y en oficina, la contraentrega suma el 4 % de los productos. Para oficina abonas $25.000 y se descuentan del total. El pago completo anticipado no tiene recargo. Confirmamos el flete según destino.");
     }
