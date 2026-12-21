@@ -1,3 +1,4 @@
+import { ComboSuggestion } from "@/components/store/ComboSuggestion";
 import { galleryUrl } from "@/lib/gallery-url";
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
@@ -182,6 +183,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
             <div className="mb-4"><StoreRating /></div>
 
+            <ComboSuggestion key={product.sku} sku={product.sku} name={product.name} />
             {quoteOnly(product.sku) ? <div className="rounded-2xl border border-hair bg-white p-5">
               <p className="text-3xl font-bold text-copper">{viewPrice?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</p>
               {showOffer && <div className="flex flex-wrap items-center gap-2"><del className="text-muted">{formatCOP(offer.original)}</del><strong className="text-green">Te ahorras {formatCOP(offer.savings)}</strong></div>}
