@@ -31,7 +31,9 @@ export default async function PoliticasComercialesPage() {
       <div className="mt-7 grid gap-4 lg:grid-cols-3">
         <PolicyCard icon={Truck} title="Costo de envío">
           <p>El envío a domicilio se calcula con el destino, el peso y las dimensiones del pedido. El valor confirmado se incorpora al total antes de habilitar el pago.</p>
-          <p className="mt-3"><strong>Recoger en tienda:</strong> no genera costo de flete.</p>
+          <p className="mt-3"><strong>Recoger en Wired</strong> es gratis, sin flete ni recargo de recaudo.</p>
+          <p className="mt-3">La contraentrega a domicilio o en oficina suma el 4 % del valor de los productos después de descuentos. El pago completo anticipado no genera ese recargo.</p>
+          <p className="mt-3">Para reclamar en oficina de Interrapidísimo, abonas $25.000 en línea. Descontamos ese abono del total y pagas el saldo al recoger.</p>
           <p className="mt-3">La transportadora y el plazo se confirman al cotizar; no publicamos una tarifa o fecha estimada sin los datos del pedido.</p>
         </PolicyCard>
 

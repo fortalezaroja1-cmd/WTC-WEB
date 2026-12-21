@@ -118,13 +118,13 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:
     const dark=i===3;
     const title=i===2?x.n:i===3?(x.f?"Elige tu variante":x.d?"Qué incluye":"Tu referencia"): "Entrega y recogida";
     const info=i===2?[x.c,x.b,ref].filter(Boolean):i===3?(x.d?[x.d]:[x.n,x.f?"Confirma con Wired la opción y su precio antes de pedir.":"Usa el código "+ref+" para consultar disponibilidad."]):["Domicilio o retiro en oficina","Recogida en Wired sin flete","Confirma la cobertura para tu municipio."];
-    const measure=x.n.match(/\b\d+(?:[.,/]\d+)?(?:\s*(?:x|×)\s*\d+(?:[.,/]\d+)?)*\s*(?:mm|cm|metros?|mts?|m|pulgadas?|oz|kg|ml|litros?)\b/i)?.[0];
+    const measure=x.n.match(/\b\d+(?:[.,/]\d+)?(?:\s*(?:x|×)\s*\d+(?:[.,/]\d+)?)*\s*(?:mm|cm|metros?|mts?|m|pulgadas?|oz|kg|ml|litros?)\b/gi)?.slice(0,2).join(" × ");
     const design = new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#071421":"#edf6fa",color:dark?"white":"#071421",padding:65,fontFamily:"sans-serif"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:30}}><b style={{fontSize:51}}>wired.</b><span>{ref}</span></div>
       <div style={{display:"flex",flex:1,flexDirection:"column",justifyContent:"center"}}>
         <div style={{display:"flex",fontSize:26,letterSpacing:4,color:dark?"#35e5ff":"#006584",marginBottom:30}}>{i===2?"FICHA DE PRODUCTO":i===3?"DETALLES":"ENVÍOS"}</div>
         <div style={{display:"flex",fontSize:title.length>58?44:62,fontWeight:700,lineHeight:1.09}}>{title}</div>
-        {i===2&&measure&&<div style={{display:"flex",marginTop:40,alignItems:"center",justifyContent:"center",borderLeft:"5px solid #007fa0",borderRight:"5px solid #007fa0",fontSize:48,color:"#006584"}}>— {measure} —</div>}
+        {i===2&&measure&&<div style={{display:"flex",marginTop:40,alignItems:"center",justifyContent:"center",borderLeft:"5px solid #007fa0",borderRight:"5px solid #007fa0",fontSize:measure.length>24?31:44,color:"#006584"}}>— {measure} —</div>}
         {info.filter(line=>line!==ref).map((line,k)=><div key={k} style={{display:"flex",fontSize:line.length>300?23:line.length>130?28:35,marginTop:26,lineHeight:1.18}}>{line}</div>)}
       </div>
       <div style={{display:"flex",height:8,background:dark?"#35e5ff":"#006584"}}/>

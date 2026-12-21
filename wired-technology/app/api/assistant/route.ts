@@ -43,20 +43,20 @@ export async function POST(request: NextRequest) {
     const state = body?.state && typeof body.state === "object" ? body.state as SalesAgentSimulationState : undefined;
     if (!text) return NextResponse.json({ error: "Escribe un mensaje" }, { status: 400 });
 
-    const q=text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+    const q:string=text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
     const reply=(message:string,links?:{slug:string;name:string}[])=>NextResponse.json({reply:message,state:state||{},links});
     if(/oficina|contra.?entrega|envio|domicilio|recog|retiro|recargo|flete|recaudo|anticipo|pago en linea/.test(q)){
       return reply("En Wired recoges sin envío ni recargo. A domicilio y en oficina, la contraentrega suma el 4 % de los productos. Para oficina abonas $25.000 y se descuentan del total. El pago completo anticipado no tiene recargo. Confirmamos el flete según destino.");
     }
     if(/^(hola|buenas|buenos dias|buenas tardes|buenas noches)[ !.]*$/.test(q))return reply(body.agent==="Mateo"?"Hola, soy Mateo. ¿Qué producto quieres buscar?":body.agent==="Sara"?"Hola, soy Sara. ¿Prefieres domicilio, oficina o recoger en Wired?":"Hola, soy Paula. ¿Qué estás buscando y cuántas unidades necesitas?");
     if(body.agent==="Sara")return reply("¿Necesitas confirmar una entrega? Usa WhatsApp con tu número de pedido y municipio. El equipo verifica la guía y la cobertura.");
-    if(body.agent==="Mateo"||(!(state as any)?.sku && /precio|cuanto cuesta|buscar|cotizar/.test(q))){
+    if(body.agent==="Mateo"||(!(state as any)?.sku && /precio|cuanto cuesta|buscar|cotizar|alambre|cable|bombillo|panel led|interruptor|bisturi/.test(q))){
       const words=q.match(/[a-z0-9]+/g)?.filter(w=>!["el","la","en","de","del","un","una","los","las","hay","para","precio","cuanto","cuesta","buscar","cotizar","quiero","me","vale","tienen","necesito","por","favor","hola","ver","disponibilidad"].includes(w)).slice(0,6)||[];
       if(!words.length)return reply("Escríbeme el producto y la medida, por ejemplo alambre 12.");
       const products=await prisma.product.findMany({where:{status:"PUBLISHED"},select:{slug:true,name:true,sku:true,price:true,stock:true,variants:{where:{active:true},select:{price:true,stock:true}}}});
       const found=products.filter(p=>{
         const label=(p.name+" "+p.sku).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-        return words.every(w=>label.includes(w))&&(!isInventoryTracked(p.sku)||Number(p.stock)>0||p.variants.some(v=>Number(v.stock)>0));
+        return words.every(w=>/^\d+$/.test(w)?label.split(/\D+/).includes(w):label.includes(w))&&(!isInventoryTracked(p.sku)||Number(p.stock)>0||p.variants.some(v=>Number(v.stock)>0));
       }).slice(0,4);
       if(!found.length)return reply("No encontré esa combinación. Prueba solo con el nombre o el código del producto.");
       return reply("Estas son las referencias del catálogo. Abre una para revisar sus opciones.",found.map(p=>{

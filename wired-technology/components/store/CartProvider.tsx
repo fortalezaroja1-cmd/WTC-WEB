@@ -193,7 +193,7 @@ function CartDrawer() {
             </div>
           ))}
 
-          {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(product => <RecommendationCard compact key={product.id} product={product}/>)}</section>}
+          {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(({p,alternative}) => <RecommendationCard compact key={p.id} product={p} alternative={alternative}/>)}</section>}
           <div className="border-b border-hair py-3">
             <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-copper bg-[#ecfaff] px-3 text-sm font-bold text-copper">
@@ -222,7 +222,7 @@ function CartDrawer() {
   );
 }
 
-function RecommendationCard({ product, compact = false }: { product: CartRecommendation; compact?: boolean }) {
+function RecommendationCard({ product, compact = false, alternative=false }: { product: CartRecommendation; compact?: boolean; alternative?: boolean }) {
   const { addItem, setOpen } = useCart();
   const offer = getDiscountPricing(product.price,product.sku);
   const addRecommendation = () => {
@@ -244,13 +244,14 @@ function RecommendationCard({ product, compact = false }: { product: CartRecomme
         {product.image ? <img src={galleryUrl(product.image)} alt="" className="h-full w-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
       </div>
       <div className="min-w-0 flex-1">
+        {alternative&&<span className="text-xs font-bold text-copper">Compara otra opción</span>}
         <p className={`${compact ? "text-xs" : "text-sm"} font-semibold leading-snug line-clamp-2`}>{product.name}</p>
         {offer.savings>0 && <p className="text-xs"><del>{formatCOP(offer.original)}</del> <span className="text-green">Te ahorras {formatCOP(offer.savings)}</span></p>}
         <p className="text-xs font-bold text-copper">{product.hasVariants ? "Desde " : ""}{formatCOP(offer.current)} {offer.savings>0 && <span className="text-green">(-{offer.discountPercent}%)</span>}</p>
       </div>
-      {product.hasVariants || quoteOnly(product.sku) ? (
+      {alternative || product.hasVariants || quoteOnly(product.sku) ? (
         <Link href={`/productos/${product.slug}`} onClick={() => setOpen(false)} className="min-h-11 px-3 rounded-lg border border-copper text-copper text-xs font-bold flex items-center justify-center text-center">
-          Elegir opción
+          {alternative?"Comparar":"Elegir opción"}
         </Link>
       ) : (
         <button type="button" onClick={addRecommendation} className="min-h-11 px-3 rounded-lg bg-copper text-white text-xs font-bold">
@@ -307,5 +308,5 @@ function selectRecommendations(
   const upgrade=ranked.filter(r=>r.same&&r.price>getPublicPrice(referencePrice,focus?.sku)&&r.price<=getPublicPrice(referencePrice,focus?.sku)*1.5&&clean(r.p.name).split(" ")[0]===clean(focus?.name||"").split(" ")[0])
     .sort((a,b)=>a.price-b.price)[0];
   if(upgrade&&!picks.includes(upgrade))picks.push(upgrade);
-  return picks.map(r=>r.p);
+  return picks.map(r=>({p:r.p,alternative:r===upgrade}));
 }

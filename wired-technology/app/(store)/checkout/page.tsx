@@ -57,7 +57,8 @@ export default function CheckoutPage() {
   useEffect(() => {
     let active = true;
     try {
-      const saved = JSON.parse(localStorage.getItem("wt_checkout_draft") || "null");
+      const saved = JSON.parse(sessionStorage.getItem("wt_checkout_draft") || localStorage.getItem("wt_checkout_draft") || "null");
+      localStorage.removeItem("wt_checkout_draft");
       const contact=JSON.parse(localStorage.getItem("wt_saved_contact")||"null");
       if(contact){
         setRemember(true);
@@ -119,7 +120,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if(checking||result)return;
-    try { localStorage.setItem("wt_checkout_draft", JSON.stringify({ form: {...form,invoiceDocument:"",notes:"",recipient:"",mobile:"",other:false} })); } catch {}
+    try { sessionStorage.setItem("wt_checkout_draft", JSON.stringify({ form: {...form,invoiceDocument:"",notes:"",recipient:"",mobile:"",other:false} })); } catch {}
   }, [form,checking,result]);
 
   useEffect(() => {
@@ -204,8 +205,8 @@ export default function CheckoutPage() {
           const {name,phone,address,barrio,city}=form;
           localStorage.setItem("wt_saved_contact",JSON.stringify({name,phone,address,barrio,city}));
         }
-        localStorage.setItem("wt_checkout_result", JSON.stringify(nextResult));
-        localStorage.removeItem("wt_checkout_draft");
+        localStorage.setItem("wt_checkout_result", JSON.stringify({...nextResult,customer:{...EMPTY_FORM,method,office,fulfillment:form.fulfillment}}));
+        sessionStorage.removeItem("wt_checkout_draft");
       } catch {}
       trackMetaEvent("Lead", { content_ids: items.map(item => item.sku), content_type: "product", value: subtotal, currency: "COP" });
       if (nextResult.paymentReady) await openPayment(nextResult.orderId, nextResult.requestId);
