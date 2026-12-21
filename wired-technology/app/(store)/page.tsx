@@ -1,3 +1,4 @@
+import { WiredCampaigns } from "@/components/store/WiredCampaigns";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
@@ -121,20 +122,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <section className="bg-paper text-graphite">
-        <div className="mx-auto grid max-w-[1420px] items-center gap-6 px-5 py-7 sm:px-9 lg:grid-cols-[.95fr_1.05fr] lg:gap-12 lg:py-12 xl:px-14">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.12em] text-copper"><Zap size={18} fill="currentColor"/>{publishedCount} referencias · Envíos a toda Colombia</div>
-            <h1 className="mt-4 font-display text-[clamp(2.45rem,4.8vw,4.65rem)] font-extrabold leading-[1.04] tracking-[-.055em]">¿Ya tienes tu lista <br className="hidden xl:block"/>de materiales? <span className="block text-copper">Cotízala en un solo mensaje.</span></h1>
-            <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-slate-dark sm:text-lg">Envíanos una foto de tu lista por WhatsApp. Te confirmamos precios con IVA, disponibilidad y costo de envío antes de pagar.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-copper px-5 py-3 font-bold text-white hover:bg-copper-bright sm:w-auto"><MessageCircle size={19}/> Cotizar por WhatsApp</a>
-              <Link href={heroCopy.href} className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full border border-graphite px-5 py-3 font-bold hover:bg-white sm:w-auto">{heroCopy.href==="/productos"?"Ver catálogo":heroCopy.cta}<ArrowRight size={17}/></Link>
-            </div>
-          </div>
-          <div className="relative aspect-[3/2] overflow-hidden rounded-[24px] bg-graphite">
-            <Image priority unoptimized fill src="/ferreteria/portada.jpg" alt="Rollo de cable naranja, panel LED, bombillo e interruptor automático" className="object-contain"/>
-          </div>
-        </div>
+        <WiredCampaigns phone={contact?.value||"573143506623"} price={picks.some(p=>p.sku==="WT-BOMB-9W")?formatCOP(getPublicPrice(Number(picks.find(p=>p.sku==="WT-BOMB-9W")?.price))):""} initial={heroCopy.href==="/productos?q=cable"?1:0}/>
         {picks.length>0 && <div className="border-y border-hair bg-white">
           <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
             <h2 className="py-2 text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2>

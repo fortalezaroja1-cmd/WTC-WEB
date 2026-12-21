@@ -66,7 +66,9 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const inventoryTracked = isInventoryTracked(curSku);
   const canOrder = !inventoryTracked || curStock > 0;
   const curImage = sel?.image || productImage;
-  const displayName = productName + (sel ? ` · ${sel.name}` : "");
+  const versions = ["WT-AL-10","WT-AL-12","WT-AL-14","WT-C7H-12"].includes(productSku);
+  const [plus,setPlus]=useState(false);
+  const displayName = productName + (versions?" · Económico":"") + (sel ? ` · ${sel.name}` : "");
   const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
   const selectedBundleProducts = bundleProducts.filter((item) => selectedBundleIds.includes(item.id));
   const bundleCurrent = getPublicPrice(curPrice) * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price), 0);
@@ -145,8 +147,23 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
     setOpen(true);
   };
 
+  const selector=versions?<section className="mb-4 rounded-2xl border border-hair bg-paper p-4">
+    <h2 className="mb-3 text-sm font-extrabold">Elige tu versión</h2>
+    <div className="flex items-center justify-center gap-3">
+      <button type="button" onClick={()=>setPlus(false)} className={plus?"text-sm":"text-sm font-extrabold text-copper"}>Económico</button>
+      <button type="button" role="switch" aria-label="Centelsa Plus" aria-checked={plus} onClick={()=>setPlus(!plus)} className={"relative h-8 w-14 shrink-0 rounded-full transition-colors "+(plus?"bg-copper":"bg-graphite")}><span className={"absolute top-1 size-6 rounded-full bg-white shadow transition-transform "+(plus?"left-1 translate-x-6":"left-1")}/></button>
+      <button type="button" onClick={()=>setPlus(true)} className={plus?"text-sm font-extrabold text-copper":"text-sm"}>Centelsa Plus</button>
+    </div>
+    <p aria-live="polite" className="mt-3 text-center text-xs text-slate-dark">{plus?"Precio y certificado de la referencia por confirmar.":"Económico · Precio publicado para esta versión."}</p>
+  </section>:null;
+  if(versions&&plus)return <>{selector}<div className="rounded-2xl border border-hair bg-white p-5">
+    <h3 className="text-xl font-extrabold">Centelsa Plus · {productName}</h3>
+    <p className="my-3 text-sm">Solicita la cotización y el certificado del producto original antes de comprar.</p>
+    <a className="block rounded-full bg-copper px-4 py-3 text-center font-bold text-white" href={"https://wa.me/"+whatsapp+"?text="+encodeURIComponent("Hola Wired, solicito precio, disponibilidad y certificado de Centelsa Plus original para "+productName+".")}>Solicitar precio y certificado</a>
+  </div></>;
   return (
     <>
+    {selector}
     <div className="overflow-hidden rounded-2xl border-2 border-[#FF6A00] bg-white shadow-sm">
       {showOffer && <div className="flex items-center justify-between gap-3 bg-[#FF6A00] px-4 py-2.5 text-white">
         <span className="text-xs font-black uppercase italic tracking-wide">Oferta web</span>

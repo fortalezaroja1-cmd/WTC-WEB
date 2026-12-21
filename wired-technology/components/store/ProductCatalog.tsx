@@ -317,7 +317,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                   </div>
 
                   <div className="mt-auto pt-4">
-                  {!canOrder || quoteOnly(product.sku) ? (
+                  {["WT-AL-10","WT-AL-12","WT-AL-14","WT-C7H-12"].includes(product.sku) ? (<Link href={"/productos/"+product.slug} className="flex min-h-11 w-full items-center justify-center rounded-lg bg-graphite text-sm font-bold text-white">Elegir versión</Link>) : !canOrder || quoteOnly(product.sku) ? (
                     <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-hair text-sm font-bold">Ver detalles</Link>
                   ) : product.hasVariants ? (
                     <button type="button" onClick={()=>{select(product.id);choose("");quantity(1)}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white hover:bg-copper"><SlidersHorizontal size={18}/> Agregar al carrito</button>
