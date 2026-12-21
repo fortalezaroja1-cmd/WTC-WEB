@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryUrl } from "@/lib/gallery-url";
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Package, Plus, Search } from "lucide-react";
@@ -70,7 +71,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
   };
 
   return (
-    <section className="rounded-xl border border-copper/30 bg-[#FFF9F3] p-3 sm:p-4" aria-label="Agregar productos al pedido">
+    <section className="rounded-xl border border-copper/30 bg-[#ecfaff] p-3 sm:p-4" aria-label="Agregar productos al pedido">
       <p className="text-sm font-bold text-ink">Busca y agrega otros productos</p>
       <p className="mt-1 text-xs text-muted">Tu pedido y sus cantidades se conservan mientras buscas.</p>
       <label htmlFor={searchId} className="sr-only">Buscar producto o referencia</label>
@@ -107,7 +108,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
             <article key={product.id} className="flex items-start gap-2 rounded-xl border border-hair bg-white p-2.5">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-paper">
                 {product.image
-                  ? <img src={product.image} alt="" loading="lazy" className="h-full w-full object-contain" />
+                  ? <img src={galleryUrl(product.image)} alt="" loading="lazy" className="h-full w-full object-contain" />
                   : <Package size={23} className="text-copper" aria-hidden="true" />}
               </div>
               <div className="min-w-0 flex-1">

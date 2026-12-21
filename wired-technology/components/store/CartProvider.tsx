@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryUrl } from "@/lib/gallery-url";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -169,7 +170,7 @@ function CartDrawer() {
           {items.map((item, index) => (
             <div key={item.productId + ":" + (item.variantId ?? "")} className="flex gap-3 py-4 border-b border-hair">
               <div className="w-16 h-16 bg-paper rounded-lg shrink-0 overflow-hidden flex items-center justify-center">
-                {item.image ? <img src={item.image} alt="" className="w-full h-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
+                {item.image ? <img src={galleryUrl(item.image)} alt="" className="w-full h-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-base leading-snug">{item.name}</p>
@@ -190,7 +191,7 @@ function CartDrawer() {
           {items.length > 0 && drawerRecommendations.length > 0 && <details className="py-4"><summary className="cursor-pointer font-semibold text-sm">Productos relacionados</summary>{drawerRecommendations.map(product => <RecommendationCard key={product.id} product={product}/>)}</details>}
           <div className="border-b border-hair py-3">
             <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-copper bg-[#FFF9F3] px-3 text-sm font-bold text-copper">
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-copper bg-[#ecfaff] px-3 text-sm font-bold text-copper">
               <Plus size={19} aria-hidden="true" /> {showProductSearch ? "Ocultar búsqueda" : "Agregar más productos al pedido"}
             </button>
             {showProductSearch && <div className="mt-3"><CartProductSearch items={items} recommendations={recommendations} addItem={addItem} onNavigate={() => setOpen(false)} /></div>}
@@ -234,7 +235,7 @@ function RecommendationCard({ product, compact = false }: { product: CartRecomme
   return (
     <article className={`flex items-center gap-3 rounded-xl border border-hair bg-paper/50 ${compact ? "p-2" : "p-3"}`}>
       <div className={`${compact ? "h-12 w-12" : "h-16 w-16"} shrink-0 rounded-lg bg-white overflow-hidden flex items-center justify-center`}>
-        {product.image ? <img src={product.image} alt="" className="h-full w-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
+        {product.image ? <img src={galleryUrl(product.image)} alt="" className="h-full w-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
       </div>
       <div className="min-w-0 flex-1">
         <p className={`${compact ? "text-xs" : "text-sm"} font-semibold leading-snug line-clamp-2`}>{product.name}</p>

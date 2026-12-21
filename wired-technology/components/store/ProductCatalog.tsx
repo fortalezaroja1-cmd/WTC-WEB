@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -240,7 +241,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
         <div className="max-w-[1380px] mx-auto px-4 sm:px-5 py-5 sm:py-8">
           <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:justify-between mb-5">
             <div>
-              <div className="font-mono text-[11px] tracking-[.16em] uppercase text-copper font-semibold mb-2">Catálogo Wired Technology</div>
+              <div className="font-mono text-[11px] tracking-[.16em] uppercase text-neon font-semibold mb-2">Catálogo Wired Technology</div>
               <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Productos</h1>
               <p className="text-base text-white/80 mt-2">Busca, elige y agrega los productos que necesitas. Hay {products.length} referencias en el catálogo.</p>
             </div>
@@ -256,9 +257,9 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
           </div>
 
           <div className="flex gap-2 overflow-x-auto pb-1">
-            <button type="button" onClick={() => setActiveCategory("Todos")} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === "Todos" ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-muted hover:border-copper hover:text-white"}`}>Todos ({products.length})</button>
+            <button type="button" onClick={() => setActiveCategory("Todos")} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === "Todos" ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-slate-200 hover:border-copper hover:text-white"}`}>Todos ({products.length})</button>
             {categoryCounts.map(([category, count]) => (
-              <button type="button" key={category} onClick={() => setActiveCategory(category)} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === category ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-muted hover:border-copper hover:text-white"}`}>{category} ({count})</button>
+              <button type="button" key={category} onClick={() => setActiveCategory(category)} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === category ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-slate-200 hover:border-copper hover:text-white"}`}>{category} ({count})</button>
             ))}
           </div>
         </div>
@@ -285,13 +286,13 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                 <Link href={`/productos/${product.slug}`} className="block">
                   <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
                     {product.image ? (
-                      <Image src={product.image} alt={product.name} fill unoptimized className={isImported(product.sku)?"object-contain":"object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"} sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
+                      <Image src={galleryUrl(product.image)} alt={product.name} fill unoptimized className={isImported(product.sku)?"object-contain":"object-contain p-2"} sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
                     ) : (
-                      <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
+                      <div className="absolute inset-0 flex items-center justify-center bg-[#f5f9fb]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
                     )}
-                    {showOffer && <span className="absolute left-0 top-0 bg-[#FF6A00] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">Oferta -{offer.discountPercent}%</span>}
+                    {showOffer && <span className="absolute left-0 top-0 bg-[#06141e] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">Oferta -{offer.discountPercent}%</span>}
                     <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
-                    <span className="absolute bottom-2 left-2 rounded-full border border-hair bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm">Vista del producto</span>
+
                   </div>
 
                   <div className="px-3.5 pt-3.5 sm:px-4 sm:pt-4">
@@ -303,14 +304,14 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                 <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
-                    <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
+                    <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`} · IVA incluido</div>
                   {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
           {isImported(product.sku) && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}
 
                   <div className="mt-3 border-t border-hair pt-3">
-                    <div className={`text-[11px] font-bold uppercase tracking-wide ${canOrder ? (lowStock ? "text-[#F05A00]" : "text-green") : "text-alert"}`}>
+                    <div className={`text-[11px] font-bold uppercase tracking-wide ${canOrder ? (lowStock ? "text-[#006584]" : "text-green") : "text-alert"}`}>
                       {!inventoryTracked ? "Disponibilidad por confirmar" : !canOrder ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
                     </div>
                     <div className="mt-2"><StoreRating compact /></div>
@@ -337,9 +338,9 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
       </section>
       {chosen && <dialog ref={el=>{if(el && !el.open)el.showModal()}} onClose={()=>select("")} aria-label="Elegir variante" className="m-auto w-[94vw] max-w-md rounded-2xl p-5 backdrop:bg-black/50">
         <div className="flex items-start justify-between gap-2"><h2 className="text-xl font-bold">{chosen.name}</h2><button onClick={()=>select("")} aria-label="Cerrar" className="px-3 py-1 text-xl">×</button></div>
-        {(variant?.image || chosen.image) && <img src={variant?.image || chosen.image || ""} alt="" className="my-3 h-36 w-full object-contain"/>}
+        {(variant?.image || chosen.image) && <img src={galleryUrl(variant?.image || chosen.image || "")} alt="" className="my-3 h-36 w-full object-contain"/>}
         <p className="mb-3 font-bold">{variant ? formatCOP(getPublicPrice(variant.price)*units) : "Selecciona una variante"}</p>
-        <div className="flex flex-wrap gap-2">{chosen.variants.map(v=><button key={v.id} aria-pressed={option===v.id} disabled={isInventoryTracked(v.sku)&&v.stock<=0} className="min-h-11 rounded-lg border px-3 text-sm aria-pressed:border-copper aria-pressed:bg-orange-50 disabled:opacity-40" onClick={()=>{choose(v.id);quantity(1)}}>{v.name}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{chosen.variants.map(v=><button key={v.id} aria-pressed={option===v.id} disabled={isInventoryTracked(v.sku)&&v.stock<=0} className="min-h-11 rounded-lg border px-3 text-sm aria-pressed:border-copper aria-pressed:bg-cyan-50 disabled:opacity-40" onClick={()=>{choose(v.id);quantity(1)}}>{v.name}</button>)}</div>
         <div className="my-4 flex items-center gap-4">Cantidad <button aria-label="Reducir" className="h-11 w-11 rounded-lg border" onClick={()=>quantity(Math.max(1,units-1))}>−</button>{units}<button aria-label="Aumentar" className="h-11 w-11 rounded-lg border" onClick={()=>quantity(Math.min(limit,units+1))}>+</button></div>
         <button disabled={!variant || units>limit} className="min-h-12 w-full rounded-xl bg-copper font-bold text-white disabled:opacity-50" onClick={()=>{
           if(!variant)return;

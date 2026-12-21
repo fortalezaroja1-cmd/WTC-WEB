@@ -17,24 +17,24 @@ export function WiredCampaigns({phone,price,initial=0}:{phone:string;price:strin
  useEffect(()=>{if(pause)return;const t=setTimeout(()=>set(n=>(n+1)%4),3000);return()=>clearTimeout(t)},[pause,idx]);
  function go(n:number){set((n+4)%4)}
  const s=slides[idx];
- return <section aria-label="Campañas de Wired" aria-roledescription="carrusel" className="relative isolate overflow-hidden bg-[#161515] text-paper"
+ return <section aria-label="Campañas de Wired" aria-roledescription="carrusel" className="relative isolate overflow-hidden bg-[#050910] text-paper"
  onKeyDown={e=>{if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1)}}
  onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{if(start.current!==null){const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>55)go(idx+(dx<0?1:-1));start.current=null}}}>
  <div className="absolute inset-x-0 top-0 -z-20 h-[56%] md:h-full">
  {slides.map((v,k)=><Image key={v.file} src={"/ferreteria/"+v.file+".jpg"} alt={v.alt} aria-hidden={idx!==k} priority={k===initial} loading={k===initial?undefined:"eager"} unoptimized fill className={"object-cover object-[75%_45%] transition-opacity duration-500 motion-reduce:transition-none md:object-center "+(idx===k?"opacity-100":"opacity-0")}/>)}
  </div>
- <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#161515_44%,transparent_69%)] md:bg-[linear-gradient(90deg,rgba(12,13,16,.94),rgba(12,13,16,.62)_35%,transparent_66%),linear-gradient(0deg,rgba(10,10,12,.7),transparent_22%)]"/>
+ <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#050910_44%,transparent_69%)] md:bg-[linear-gradient(90deg,rgba(3,9,16,.94),rgba(3,9,16,.62)_35%,transparent_66%),linear-gradient(0deg,rgba(10,10,12,.7),transparent_22%)]"/>
  <div className="mx-auto flex h-[600px] max-w-[1536px] flex-col justify-end px-5 pb-3 sm:px-10 md:h-[clamp(520px,47vw,810px)] md:px-[6vw] md:pb-6">
  <div className="flex h-[305px] flex-col justify-center md:h-auto md:flex-1 md:pt-6">
  <div aria-live={pause?"polite":"off"}>
- <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.15em] text-paper sm:text-sm"><span className="h-[3px] w-8 bg-[#ff782e]"/>{s.tag}</p>
- <h1 className="mt-3 font-display text-[clamp(2.25rem,11vw,3.2rem)] font-bold uppercase leading-[1.07] tracking-[-.025em] md:text-[clamp(3rem,5.8vw,6.7rem)]">{s.title}<span className="block text-[#ff782e]">{s.accent}</span></h1>
+ <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.15em] text-paper sm:text-sm"><span className="h-[3px] w-8 bg-[#35e5ff]"/>{s.tag}</p>
+ <h1 className="mt-3 font-display text-[clamp(2.25rem,11vw,3.2rem)] font-bold uppercase leading-[1.07] tracking-[-.025em] md:text-[clamp(3rem,5.8vw,6.7rem)]">{s.title}<span className="block text-[#35e5ff]">{s.accent}</span></h1>
  <p className="mt-3 max-w-md text-base leading-tight text-paper md:mt-5 md:max-w-[38vw] md:text-lg">{s.body}</p>
- <div className="mt-5 flex items-center gap-5"><a href={s.href} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))stop(true)}} className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#ff782e] px-4 font-bold text-graphite hover:bg-paper sm:px-6">{s.cta}<ArrowRight size={18}/></a><a href="/productos" className="font-semibold underline underline-offset-4">Catálogo</a></div>
+ <div className="mt-5 flex items-center gap-5"><a href={s.href} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))stop(true)}} className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#35e5ff] px-4 font-bold text-graphite hover:bg-paper sm:px-6">{s.cta}<ArrowRight size={18}/></a><a href="/productos" className="font-semibold underline underline-offset-4">Catálogo</a></div>
  </div></div>
  <div className="flex items-center gap-2 border-t border-white/30 pt-2 sm:gap-5">
  <button aria-label="Campaña anterior" onClick={()=>go(idx-1)} className="grid size-8 place-items-center"><ChevronLeft size={20}/></button>
- {slides.map((v,k)=><button key={v.file} aria-pressed={idx===k} onClick={()=>go(k)} className={"min-h-11 text-xs font-bold sm:text-base "+(idx===k?"text-[#ff914f] underline underline-offset-4":"text-paper")}>{v.label}</button>)}
+ {slides.map((v,k)=><button key={v.file} aria-pressed={idx===k} onClick={()=>go(k)} className={"min-h-11 text-xs font-bold sm:text-base "+(idx===k?"text-[#65edff] underline underline-offset-4":"text-paper")}>{v.label}</button>)}
  <button aria-label="Campaña siguiente" onClick={()=>go(idx+1)} className="grid size-8 place-items-center"><ChevronRight size={20}/></button>
  <span className="ml-auto hidden text-xs text-white/85 sm:block">Imagen ilustrativa</span>
  <button type="button" aria-label={pause?"Reproducir carrusel":"Pausar carrusel"} onClick={()=>stop(!pause)} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-white/60 sm:ml-0">{pause?<Play size={15}/>:<Pause size={15}/>}</button>

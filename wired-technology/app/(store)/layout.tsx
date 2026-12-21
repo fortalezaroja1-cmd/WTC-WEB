@@ -130,7 +130,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       )}
       </OutsideCheckout>
       <div className="min-h-screen flex flex-col">
-        <OutsideCheckout fallback={<header className="mx-auto w-full max-w-[1040px] px-4 pt-4 sm:px-6"><Link href="/" className="font-display text-3xl font-extrabold tracking-tight">wired<span className="text-copper">.</span></Link></header>}>
+        <OutsideCheckout fallback={<header className="w-full bg-graphite border-b-2 border-neon text-white py-4 px-[max(1rem,calc(50%_-_496px))]"><Link href="/" className="font-display text-3xl font-extrabold tracking-tight">WIRED<span className="text-neon">·TECHNOLOGY</span></Link></header>}>
         <StoreHeader categories={categories} storeName={cfg.storeName || "Wired Technology"} tagline={cfg.tagline || ""} whatsapp={whatsapp} />
         </OutsideCheckout>
 
@@ -144,39 +144,39 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </footer>
         }>
         <footer className="bg-[#f3f4f7] px-4 pb-4 pt-10 sm:px-6">
-          <div className="mx-auto max-w-[1320px] rounded-[30px] bg-[#dce6ea] p-6 text-graphite sm:p-10">
-            <div className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl">wired<span className="text-copper">.</span></Link><span className="text-sm font-semibold text-slate-dark">Material eléctrico para tus proyectos</span></div>
-            <div className="mt-8 grid overflow-hidden rounded-[24px] bg-[#ffebdf] md:grid-cols-2">
-              <div className="flex min-h-[200px] flex-col items-center justify-center border-b-2 border-dashed border-copper/20 p-6 text-center md:border-b-0 md:border-r-2"><span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-copper">Foto del equipo por agregar</span><p className="mt-3 max-w-xs text-sm text-slate-dark">Aquí irá una fotografía del equipo de Wired o de la bodega.</p></div>
-              <div className="flex flex-col items-start justify-center p-7 sm:p-10"><h2 className="font-display text-3xl font-extrabold tracking-tight">¿Necesitas ayuda con tu compra?</h2><p className="mt-3 max-w-md text-sm leading-relaxed text-slate-dark">Envíanos tu lista o pregúntanos por una referencia. Estamos para ayudarte a armar tu pedido.</p><a href={waUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 text-sm font-bold text-white"><MessageCircle size={17}/> Hablar por WhatsApp</a></div>
+          <div className="mx-auto max-w-[1320px] rounded-[30px] bg-graphite p-6 text-white sm:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl">wired<span className="text-neon">.</span></Link><span className="text-sm font-semibold text-slate-300">Material eléctrico para tus proyectos</span></div>
+            <div className="mt-8 grid overflow-hidden rounded-[24px] bg-graphite-2 md:grid-cols-2">
+              <Link href="/#videos" className="flex min-h-[200px] items-end bg-graphite bg-[linear-gradient(0deg,rgba(0,0,0,.84),transparent_70%),url(/videos/seleccion.jpg)] bg-cover bg-center p-7 font-display text-2xl font-bold text-white">Ver cómo preparamos tu pedido →</Link>
+              <div className="flex flex-col items-start justify-center p-7 sm:p-10"><h2 className="font-display text-3xl font-extrabold tracking-tight">¿Necesitas ayuda con tu compra?</h2><p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">Envíanos tu lista o pregúntanos por una referencia. Estamos para ayudarte a armar tu pedido.</p><a href={waUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 text-sm font-bold text-white"><MessageCircle size={17}/> Hablar por WhatsApp</a></div>
             </div>
           <div className="grid grid-cols-1 gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <div className="font-display font-bold text-graphite text-lg">WIRED·TECHNOLOGY</div>
+              <div className="font-display font-bold text-white text-lg">WIRED·TECHNOLOGY</div>
               <p className="text-sm mt-2 max-w-[280px]">{cfg.tagline}. {cfg.city}.</p>
             </div>
             <div>
-              <div className="text-xs font-bold tracking-wide uppercase text-graphite mb-3">Categorías</div>
+              <div className="text-xs font-bold tracking-wide uppercase text-white mb-3">Categorías</div>
               {categories.map((c) => (
-                <Link key={c.id} href={`/categorias/${c.slug}`} className="block text-sm mb-2 hover:text-copper transition-colors">
+                <Link key={c.id} href={`/categorias/${c.slug}`} className="block text-sm mb-2 hover:text-neon transition-colors">
                   {c.name}
                 </Link>
               ))}
             </div>
             <div>
-              <div className="text-xs font-bold tracking-wide uppercase text-graphite mb-3">Compra segura</div>
-              <Link href="/politicas-comerciales" className="block text-sm mb-2 hover:text-copper transition-colors">Envíos, garantías y devoluciones</Link>
-              <Link href="/privacidad" className="block text-sm mb-2 hover:text-copper transition-colors">Política de privacidad</Link>
+              <div className="text-xs font-bold tracking-wide uppercase text-white mb-3">Compra segura</div>
+              <Link href="/politicas-comerciales" className="block text-sm mb-2 hover:text-neon transition-colors">Envíos, garantías y devoluciones</Link>
+              <Link href="/privacidad" className="block text-sm mb-2 hover:text-neon transition-colors">Política de privacidad</Link>
             </div>
             <div>
-              <div className="text-xs font-bold tracking-wide uppercase text-graphite mb-3">Contacto</div>
+              <div className="text-xs font-bold tracking-wide uppercase text-white mb-3">Contacto</div>
               <a href={waUrl} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition-opacity">
                 <MessageCircle size={16} /> WhatsApp de ventas
               </a>
             </div>
           </div>
-          <div className="border-t border-slate-dark/20 text-center py-4 text-xs text-slate-dark">
+          <div className="border-t border-slate-dark/20 text-center py-4 text-xs text-slate-300">
             © {new Date().getFullYear()} WIRED TECHNOLOGY <span className="mx-2">·</span> <CookiePreferencesButton />
           </div>
           </div>

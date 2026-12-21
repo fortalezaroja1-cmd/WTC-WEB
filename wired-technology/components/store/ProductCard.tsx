@@ -1,6 +1,7 @@
+import { galleryUrl } from "@/lib/gallery-url";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, Package, ShoppingCart } from "lucide-react";
+import { Package, ShoppingCart } from "lucide-react";
 import { formatCOP, getDiscountPricing, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { StoreRating } from "@/components/store/StoreRating";
 
@@ -27,18 +28,18 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
       href={`/productos/${slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
     >
-      <div className="relative aspect-square overflow-hidden rounded-[18px] bg-[#FAF8F5]">
+      <div className="relative aspect-square overflow-hidden rounded-[18px] bg-[#f6f9fc]">
         {image ? (
           <Image
-            src={image}
+            src={galleryUrl(image)}
             alt={name}
             fill
             unoptimized
-            className={isImported(sku)?"object-contain":"object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035]"}
+            className={isImported(sku)?"object-contain":"object-contain p-2"}
             sizes="(max-width:640px) 100vw, (max-width:1280px) 50vw, 25vw"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#F8F5F0]">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#f5f9fb]">
             <Package size={88} strokeWidth={0.8} className="text-copper/60" />
           </div>
         )}
@@ -48,9 +49,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
         <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm border border-hair bg-white/95 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-slate-dark shadow-sm">
           {brand}
         </span>
-        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-hair bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm">
-          <Eye size={13} /> Ver producto
-        </span>
+
       </div>
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
@@ -59,7 +58,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
 
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
-          <span className="font-display text-xl font-extrabold tracking-tight text-[#F05A00] sm:text-[22px]">{offer.current?(rangePrice(sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
+          <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
         </div>
         <div className="mt-0.5 text-[11px] font-medium text-muted">{hasVariants ? "Precio desde" : `Por ${unit}`} · IVA incluido</div>
         {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
@@ -71,7 +70,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
           ) : totalStock <= 0 ? (
             <div className="text-[11px] font-bold uppercase tracking-wide text-alert">Agotado</div>
           ) : lowStock ? (
-            <div className="text-[11px] font-bold uppercase tracking-wide text-[#F05A00]">Solo hay {totalStock} disponibles</div>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-[#006584]">Solo hay {totalStock} disponibles</div>
           ) : (
             <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponible</div>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { Package } from "lucide-react";
@@ -29,7 +30,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
               aria-label={`Ver imagen ${index + 1} de ${productName}`}
             >
               <Image
-                src={image.url} unoptimized={image.url.startsWith("/api/galeria/")}
+                src={galleryUrl(image.url)} unoptimized={image.url.startsWith("/api/galeria/")}
                 alt={image.alt || `${productName} ${index + 1}`}
                 fill
                 className="object-contain"
@@ -43,7 +44,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
       <div onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null||images.length<2)return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>48)setActiveIndex((activeIndex+images.length+(dx<0?1:-1))%images.length);start.current=null}} className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-w-[610px] mx-auto w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
         {active ? (
           <Image
-            src={active.url} unoptimized={active.url.startsWith("/api/galeria/")}
+            src={galleryUrl(active.url)} unoptimized={active.url.startsWith("/api/galeria/")}
             alt={active.alt || productName}
             fill
             priority

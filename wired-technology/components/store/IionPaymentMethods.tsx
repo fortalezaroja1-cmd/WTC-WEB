@@ -13,13 +13,13 @@ function PaymentBrand({ id }: { id: string }) {
 }
 
 export function IionPaymentMethods() {
-  return <section aria-labelledby="iion-methods-title" className="rounded-2xl border border-hair bg-white p-4 shadow-sm sm:p-6">
+  return <section aria-labelledby="iion-methods-title" className="rounded-2xl border border-graphite bg-graphite text-white p-4 shadow-sm sm:p-6">
     <div className="flex items-start gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-copper"><Banknote size={22} aria-hidden="true" /></span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neon text-graphite"><Banknote size={22} aria-hidden="true" /></span>
       <div>
-        <p className="text-xs font-bold uppercase tracking-[.12em] text-copper">Varias formas de pago</p>
-        <h2 id="iion-methods-title" className="mt-1 font-display text-xl font-bold text-graphite sm:text-2xl">Paga como prefieras</h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted">Elige una de estas opciones al abrir el enlace de pago.</p>
+        <p className="text-xs font-bold uppercase tracking-[.12em] text-neon">Varias formas de pago</p>
+        <h2 id="iion-methods-title" className="mt-1 font-display text-xl font-bold text-white sm:text-2xl">Paga como prefieras</h2>
+        <p className="mt-1 text-sm leading-relaxed text-slate-200">Elige una de estas opciones al abrir el enlace de pago.</p>
       </div>
     </div>
     <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -28,6 +28,6 @@ export function IionPaymentMethods() {
         <span className="min-w-0"><strong className="block text-sm font-bold text-graphite sm:text-base">{name}</strong><span className="mt-0.5 block text-xs leading-snug text-muted">{note}</span></span>
       </li>)}
     </ul>
-    <p className="mt-4 text-xs leading-relaxed text-muted">Completa el pago en iion pay. Wired no recibe tus claves ni datos bancarios.</p>
+    <p className="mt-4 text-xs leading-relaxed text-slate-200">Completa el pago en iion pay. Wired no recibe tus claves ni datos bancarios.</p>
   </section>;
 }

@@ -1,3 +1,4 @@
+import { galleryUrl } from "@/lib/gallery-url";
 import { WiredCampaigns } from "@/components/store/WiredCampaigns";
 import Image from "next/image";
 import Link from "next/link";
@@ -139,7 +140,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       }))} />}
 
       {/* Prueba social existente y autorizada */}
-      <div className="bg-[#fff3c9] pb-16"><CustomerReviews /></div>
+      <div className="bg-[#dff8ff] pb-16"><CustomerReviews /></div>
 
       {/* Categorías con imágenes procedentes del catálogo */}
       <section className="bg-[#f5f6f8] py-16 sm:py-20">
@@ -148,11 +149,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <div className="mt-9 grid gap-4 md:grid-cols-3">
             {categories.slice(0, 3).map((category, index) => {
               const example = inventoryProducts.find((product) => product.categoryId === category.id && product.images[0]?.url);
-              const backgrounds = ["bg-[#ffedda]", "bg-[#fff3c9]", "bg-[#e5eff3]"];
+              const backgrounds = ["bg-[#e0f7ff]", "bg-[#dff8ff]", "bg-[#e5eff3]"];
               return <Link key={category.id} href={`/categorias/${category.slug}`} className={`group overflow-hidden rounded-[28px] ${backgrounds[index % 3]}`}>
                 <div className="p-6"><h3 className="font-display text-3xl font-extrabold tracking-tight">{category.name}</h3><p className="mt-2 min-h-10 text-sm text-slate-dark">{category.subcategories.slice(0, 3).map((subcategory) => subcategory.name).join(" · ") || "Explora las referencias disponibles."}</p></div>
                 <div className="relative mx-3 aspect-[4/3] overflow-hidden rounded-2xl bg-white/75">
-                  {example?.images[0]?.url ? <Image src={example.images[0].url} alt={example.name} fill unoptimized className="object-contain p-4 transition-transform duration-300 group-hover:scale-105" sizes="(max-width:768px) 90vw, 420px"/> : <div className="flex h-full items-center justify-center text-center text-sm text-slate-dark">Espacio para foto de {category.name}</div>}
+                  {example?.images[0]?.url ? <Image src={galleryUrl(example.images[0].url)} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:768px) 90vw, 420px"/> : <div className="flex h-full items-center justify-center text-center text-sm text-slate-dark">Espacio para foto de {category.name}</div>}
                   <span className="absolute bottom-3 left-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-copper shadow">Ver productos <ArrowRight size={16}/></span>
                 </div>
                 <div className="h-3"/>
@@ -162,18 +163,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      <section id="videos" className="scroll-mt-36 bg-[#fff3c9] py-12 sm:py-16">
+      <section id="videos" className="scroll-mt-36 bg-graphite text-white py-12 sm:py-16">
         <div className="mx-auto max-w-[1120px] px-5">
-          <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Videos de bodega · Wired</p>
+          <p className="text-xs font-bold uppercase tracking-[.14em] text-neon">Videos de bodega · Wired</p>
           <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">Así preparamos tu pedido</h2>
           <div className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-3">
             {[
               ["seleccion","De la bodega a la caja","Colocamos las primeras referencias en la caja."],
               ["acomodo","Cada pieza en su lugar","Acomodamos la última fila de productos."],
               ["proteccion","Protección para el viaje","Envolvemos la caja con película protectora."],
-            ].map(([file,title,desc],i) => <figure key={file} className="w-[78vw] shrink-0 snap-start overflow-hidden rounded-2xl bg-white sm:w-auto">
+            ].map(([file,title,desc],i) => <figure key={file} className="w-[78vw] shrink-0 snap-start overflow-hidden rounded-2xl bg-graphite-2 sm:w-auto">
               <video aria-label={desc} controls playsInline muted loop preload="none" width="480" height="600" className="aspect-[4/5] w-full bg-graphite" poster={`/videos/${file}.jpg`} src={`/videos/${file}.mp4`} />
-              <figcaption className="flex items-center gap-3 p-4 font-display text-xl font-bold"><span className="font-mono text-xs text-copper">0{i+1}</span>{title}</figcaption>
+              <figcaption className="flex items-center gap-3 p-4 font-display text-xl font-bold"><span className="font-mono text-xs text-neon">0{i+1}</span>{title}</figcaption>
             </figure>)}
           </div>
         </div>
@@ -184,7 +185,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Historias de la comunidad</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">La experiencia de comprar en Wired</h2></div>
           <div className="mt-9 flex snap-x gap-4 overflow-x-auto pb-3">
             {customerReviews.filter((review) => review.publicationApproved && review.comment).slice(0, 3).map((review, index) => <article key={review.id} className="grid w-[min(82vw,400px)] shrink-0 snap-start overflow-hidden rounded-[26px] bg-white shadow-sm">
-              <div className={`flex min-h-[280px] flex-col justify-between p-5 ${["bg-[#e6e9f4]", "bg-[#e6f2f4]", "bg-[#ffefdd]"][index]}`}>
+              <div className={`flex min-h-[280px] flex-col justify-between p-5 ${["bg-[#e6e9f4]", "bg-[#e6f2f4]", "bg-[#dcf6ff]"][index]}`}>
                 <div><p className="text-sm font-bold text-graphite">Opinión de {review.displayName}</p><p className="mt-3 text-sm leading-relaxed text-slate-dark">“{review.comment}”</p></div>
                 <div className="mt-5"><span className="text-copper" aria-label={`${review.rating} de 5 estrellas`}>★ {review.rating.toLocaleString("es-CO")} / 5</span><a href="#opiniones" className="mt-3 block text-xs font-bold underline underline-offset-4">Ver más opiniones</a></div>
               </div>
@@ -222,7 +223,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {categories.slice(0, 3).map((category) => {
               const example = inventoryProducts.find((product) => product.categoryId === category.id && product.images[0]?.url);
               return <Link key={category.id} href={`/categorias/${category.slug}`} className="group overflow-hidden rounded-[24px] border border-hair bg-[#f8f8f8]">
-                <div className="relative aspect-[16/10] bg-white">{example?.images[0]?.url && <Image src={example.images[0].url} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:640px) 90vw, 400px"/>}</div>
+                <div className="relative aspect-[16/10] bg-white">{example?.images[0]?.url && <Image src={galleryUrl(example.images[0].url)} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:640px) 90vw, 400px"/>}</div>
                 <div className="p-5"><p className="text-xs font-bold uppercase text-copper">Guía de compra</p><h3 className="mt-2 text-lg font-bold">Explora {category.name.toLowerCase()}</h3><p className="mt-2 text-sm text-slate-dark">Consulta las referencias y encuentra la opción para tu proyecto.</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-copper">Ver opciones <ArrowRight size={16}/></span></div>
               </Link>;
             })}
@@ -232,13 +233,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <section className="mx-auto max-w-[1320px] px-5 py-16 sm:py-20">
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-[30px] bg-[#fce9de] p-7 sm:p-10">
+          <div className="rounded-[30px] bg-[#daf6ff] p-7 sm:p-10">
             <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Compra acompañada</p>
             <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">¿No sabes cuál referencia elegir?</h2>
             <p className="mt-4 leading-relaxed text-slate-dark">Cuéntanos qué estás buscando y te ayudamos a revisar el calibre, la presentación y la disponibilidad.</p>
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 font-bold text-white hover:bg-copper-bright"><MessageCircle size={19}/> Hablar con un asesor</a>
           </div>
-          <figure className="overflow-hidden rounded-[30px] bg-[#faf6f1]">
+          <figure className="overflow-hidden rounded-[30px] bg-[#f2f8fb]">
             <video controls playsInline muted loop preload="none" width="540" height="480" aria-label="Muestra de alambre forrado en rojo" className="w-full" poster="/videos/forrado.jpg" src="/videos/forrado.mp4" />
             <figcaption className="p-4 text-center font-bold">Alambre forrado · Detalle del conductor</figcaption>
           </figure>

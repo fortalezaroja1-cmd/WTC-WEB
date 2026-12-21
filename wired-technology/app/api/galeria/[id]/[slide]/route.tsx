@@ -35,7 +35,7 @@ async function panel(name:string,k:number,size=960){
     name==="lateral"?await readFile(path.join(process.cwd(),"public/ferreteria/lateral.jpg")):
     await readFile(path.join(process.cwd(),"public/ferreteria/fondos.jpg"));
   const img=sharp(data),meta=await img.metadata(),w=Math.floor(meta.width!/2),h=Math.floor(meta.height!/2);
-  return img.extract({left:(k%2)*w+4,top:Math.floor(k/2)*h+4,width:w-8,height:h-8}).resize(size,size).jpeg({quality:94}).toBuffer();
+  return img.extract({left:(k%2)*w+4,top:Math.floor(k/2)*h+4,width:w-8,height:h-8}).resize(size,size,{fit:"contain",background:"#f0f6fa"}).jpeg({quality:94}).toBuffer();
 }
 async function compose(id:string,i:number,url:string){
   const shot=shots[id];
@@ -48,35 +48,33 @@ async function compose(id:string,i:number,url:string){
     if(i!==1)return sharp(await readFile(path.join(process.cwd(),"public/ferreteria/combo.jpg"))).resize(960).jpeg({quality:94}).toBuffer();
     return sharp(await panel("fondos",0)).composite(await Promise.all([0,1,2].map(async k=>({input:await panel("lateral",k,308),left:12+k*314,top:326})))).jpeg({quality:94}).toBuffer();
   }
-  const key=(Number(id.slice(-4))+i)%4;
-  const contrast=!!local[id]||mercury.has(id);
-  const bg=contrast?await sharp(await readFile(path.join(process.cwd(),"public/ferreteria/pizarra.jpg"))).resize(960).modulate({saturation:0.1}).jpeg().toBuffer():await panel("fondos",key);
+  // Preserve light housings, thin conductors and the original antialiasing.
+  // Only images with genuine transparency can be placed on a textured set.
   const src=await image(id,url);
-  const size=i===1?850:790;
+  const size=i===1?852:790;
   const {data,info}=await src.resize(size,size,{fit:"inside"}).toColourspace("srgb").ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const {width:w,height:h}=info, left=Math.floor((960-w)/2),top=Math.floor((960-h)/2);
-  // Only neutral background pixels connected to the edge may fade.
-  const seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
-  let end=0,edges=0;
-  function add(p:number){
-    if(seen[p])return;
-    seen[p]=1;
-    const a=4*p,m=Math.min(data[a],data[a+1],data[a+2]);
-    if(data[a+3]<20||m>=(contrast?249:225))queue[end++]=p;
+  let transparent=0, white=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(x>0 && y>0 && x<w-1 && y<h-1)continue;
+    const p=4*(y*w+x);
+    if(data[p+3]<10)transparent++;
+    if(Math.min(data[p],data[p+1],data[p+2])>243)white++;
   }
-  for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}
-  for(let y=1;y<h-1;y++){add(y*w);add(y*w+w-1)}
-  edges=end;
-  for(let t=0;t<end;t++){
-    const p=queue[t];
-    if(p%w)add(p-1);if(p%w<w-1)add(p+1);if(p>=w)add(p-w);if(p<w*(h-1))add(p+w);
-  }
-  const clear=edges>0.94*(2*w+2*h-4)&&end>w*h*.15&&end<w*h*.92;
-  if(clear)for(let t=0;t<end;t++){
-    const a=queue[t]*4,m=Math.min(data[a],data[a+1],data[a+2]);
-    data[a+3]=Math.round(data[a+3]*Math.max(0,contrast?(255-m)/7:(253-m)/29));
-  }
+  const perimeter=2*w+2*h-4;
+  const cutout=transparent>.86*perimeter;
   const item=await sharp(data,{raw:{width:w,height:h,channels:4}}).png().toBuffer();
+  if(!cutout){
+    const paper=white>.78*perimeter;
+    const frame=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="960">
+      <defs><radialGradient id="light" r="72%"><stop offset="0.60" stop-color="#ffffff"/><stop offset="1" stop-color="${paper?"#e4f0f5":"#cddfe8"}"/></radialGradient></defs>
+      <rect width="960" height="960" fill="url(#light)"/>
+      ${paper?"":`<rect x="${left-12}" y="${top-12}" width="${w+24}" height="${h+24}" rx="12" fill="white"/>`}
+    </svg>`);
+    return sharp(frame).composite([{input:item,left,top}]).jpeg({quality:94,chromaSubsampling:"4:4:4"}).toBuffer();
+  }
+  const key=(Number(id.replace(/\D/g,""))+i)%4;
+  const bg=local[id]||mercury.has(id)?await sharp(await readFile(path.join(process.cwd(),"public/ferreteria/pizarra.jpg"))).resize(960,960).modulate({saturation:0.1}).jpeg().toBuffer():await panel("fondos",key);
   const alpha=Buffer.alloc((w+100)*(h+100));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     alpha[(y+50)*(w+100)+x+50]=Math.round(data[(y*w+x)*4+3]*.19);
@@ -95,7 +93,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:
   try {
     const photo=await compose(id,i,studio).catch(async e=>{
       console.error("Fondo",id,String(e));
-      return (await image(id,studio)).resize(960,960,{fit:"contain",background:"#faf8f5"}).jpeg({quality:92}).toBuffer();
+      return (await image(id,studio)).resize(960,960,{fit:"contain",background:"#f5f9fb"}).jpeg({quality:92}).toBuffer();
     });
     if(i<2 || x.p[i]) return new Response(new Uint8Array(photo),{headers:{...headers,"Content-Type":"image/jpeg"}});
     const data="data:image/jpeg;base64,"+photo.toString("base64");
@@ -103,12 +101,12 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:
     const dark=i===3;
     const title=i===2?x.n:i===3?(x.f?"Elige tu variante":x.d?"Qué incluye":"Tu referencia"): "Entrega y recogida";
     const info=i===2?[x.c,x.b,ref].filter(Boolean):i===3?(x.d?[x.d]:[x.n,x.f?"Confirma con Wired la opción y su precio antes de pedir.":"Usa el código "+ref+" para consultar disponibilidad."]):["Domicilio o retiro en oficina","Recogida en Wired sin flete","Confirma la cobertura para tu municipio."];
-    const design = new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#182635":"#f2f5f7",color:dark?"white":"#182635",padding:54,fontFamily:"sans-serif"}}>
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:68,fontSize:28}}><b style={{display:"flex",fontSize:52,letterSpacing:-3}}>wired<span style={{color:"#fa6412"}}>.</span></b><span>{ref}</span></div>
+    const design = new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#050910":"#f2f5f7",color:dark?"white":"#050910",padding:54,fontFamily:"sans-serif"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:68,fontSize:28}}><b style={{display:"flex",fontSize:52,letterSpacing:-3}}>wired<span style={{color:dark?"#35e5ff":"#006584"}}>.</span></b><span>{ref}</span></div>
       <div style={{display:"flex",flex:1,flexDirection:i===2?"column":"row",alignItems:"center",justifyContent:"space-around"}}>
         <img width={i===2?460:370} height={i===2?460:370} src={data} style={{borderRadius:32}}/>
         <div style={{display:"flex",flexDirection:"column",width:i===2?830:440}}>
-          <div style={{display:"flex",width:72,height:9,background:"#fa6412",marginBottom:24}}/>
+          <div style={{display:"flex",width:72,height:9,background:dark?"#35e5ff":"#006584",marginBottom:24}}/>
           <div style={{display:"flex",fontSize:title.length>58?39:50,fontWeight:700,lineHeight:1.1}}>{title}</div>
           {info.map((line,k)=><div key={k} style={{display:"flex",fontSize:line.length>130?22:29,marginTop:18,lineHeight:1.22}}>{line}</div>)}
         </div>

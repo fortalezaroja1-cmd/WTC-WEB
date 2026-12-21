@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryUrl } from "@/lib/gallery-url";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgePercent, ShoppingCart, X } from "lucide-react";
@@ -91,7 +92,7 @@ export function PromotionPopup({
         <div className="grid md:grid-cols-[1.05fr_.95fr]">
           <div className="min-h-[260px] md:min-h-[500px] bg-paper flex items-center justify-center overflow-hidden rounded-t-3xl md:rounded-l-3xl md:rounded-tr-none">
             {promotion.image ? (
-              <img src={promotion.image} alt={promotion.name} className="h-full w-full object-contain p-5 sm:p-8" />
+              <img src={galleryUrl(promotion.image)} alt={promotion.name} className="h-full w-full object-contain p-5 sm:p-8" />
             ) : (
               <ShoppingCart size={70} className="text-copper" aria-hidden="true" />
             )}

@@ -240,7 +240,7 @@ export default function CheckoutPage() {
             <Field label="Ciudad de envío" error={issues.city}><input id="city" list="towns" placeholder="Escribe tu municipio" aria-invalid={!!issues.city} required autoComplete="address-level2" className={INPUT} value={form.city} onChange={event => update("city", event.target.value)} /></Field>
               <datalist id="towns">{towns.map(t=><option key={t} value={t}/>)}</datalist>
             </div>
-            {office && <p className="rounded-xl bg-orange-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina y el flete por WhatsApp antes del despacho.</p>}
+            {office && <p className="rounded-xl bg-cyan-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina y el flete por WhatsApp antes del despacho.</p>}
           </div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Sin costo de envío. Coordinamos por WhatsApp el lugar y la hora de recogida.</p>}
           <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input className="h-5 w-5 accent-copper" type="checkbox" checked={form.other} onChange={e=>update("other",e.target.checked)}/>Lo recibe otra persona</label>
           {form.other && <div className="grid gap-3 sm:grid-cols-2">
@@ -261,7 +261,7 @@ export default function CheckoutPage() {
             ["WHATSAPP",Landmark,"Consignación o transferencia","Solicita los datos de Wired y envía el comprobante por WhatsApp."],
             ["IION",CreditCard,"Pago en línea con Iion Pay",delivery?"PSE, Nequi o Bancolombia. Enviaremos el enlace al confirmar el flete.":"PSE, Nequi o Bancolombia. Paga en línea al confirmar disponibilidad."]
           ] as const).map(([code,Icon,title,detail])=>office && code!=="PAY_LATER" ? null :
-            <label key={code} className={"flex cursor-pointer items-center gap-3 rounded-xl border p-3 "+(method===code?"border-copper bg-orange-50":"border-hair")}>
+            <label key={code} className={"flex cursor-pointer items-center gap-3 rounded-xl border p-3 "+(method===code?"border-copper bg-cyan-50 ring-1 ring-copper":"border-hair")}>
               <input type="radio" name="method" value={code} className="h-4 w-4 shrink-0 accent-copper" checked={method===code} onChange={()=>update("method",code)}/>
               <Icon size={21} className="hidden shrink-0 sm:block"/><span><strong className="block text-sm">{title}</strong><span className="block text-xs leading-5 text-slate-dark">{detail}</span></span>
             </label>)}
@@ -269,7 +269,7 @@ export default function CheckoutPage() {
         </fieldset>
         </div>
         <fieldset disabled={busy} className="rounded-2xl border border-hair bg-white min-w-0 p-4 shadow-sm lg:sticky lg:top-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold"><ReceiptText size={19} className="text-copper"/>Resumen del pedido ({itemCount})</h2>
+          <h2 className="-mx-4 -mt-4 flex items-center gap-2 rounded-t-2xl bg-graphite p-4 text-lg font-bold text-white"><ReceiptText size={19} className="text-neon"/>Resumen del pedido ({itemCount})</h2>
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
               {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex items-center gap-1 py-3">
@@ -287,11 +287,11 @@ export default function CheckoutPage() {
             <div className="flex justify-between"><span>Envío</span><span>{delivery?"Por cotizar":"Sin costo"}</span></div>
             {fee>0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(fee)}</span></div>}
             <div className="flex items-center justify-between border-t border-hair pt-3 font-bold"><span>{delivery?"Total sin envío":"Total"}</span><strong className="text-xl">{formatCOP(total)}</strong></div>
-            {office && balance>=0 && <div className="rounded-xl bg-orange-50 p-3"><div className="flex justify-between font-bold"><span>Anticipo</span>{formatCOP(deposit)}</div><div className="mt-1 flex flex-wrap justify-between"><span>Al reclamar</span>{formatCOP(balance)} + envío</div></div>}
+            {office && balance>=0 && <div className="rounded-xl bg-cyan-50 p-3"><div className="flex justify-between font-bold"><span>Anticipo</span>{formatCOP(deposit)}</div><div className="mt-1 flex flex-wrap justify-between"><span>Al reclamar</span>{formatCOP(balance)} + envío</div></div>}
           </div>
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
           {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
-          <button type="submit" disabled={busy || !items.length || belowMinimum} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-5 font-bold text-white shadow-md transition hover:bg-copper-bright disabled:opacity-60">
+          <button type="submit" disabled={busy || !items.length || belowMinimum} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-neon px-5 font-bold text-graphite shadow-md transition hover:bg-cyan-200 disabled:opacity-60">
             {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? "Abonar $25.000 →" : method==="IION" && !delivery ? `Pagar ${formatCOP(total)} →` : "Confirmar pedido →"}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><LockKeyhole size={14}/>{office?"Anticipo por Iion Pay":method==="IION"&&!delivery?"Pago seguro con Iion Pay":"Sin cobro en este paso"}</p>
@@ -330,7 +330,7 @@ function validate(form: FormState) {
 
 const towns = "Arauca|Armenia|Barranquilla|Bello|Bogotá|Bucaramanga|Buga|Cali|Cartagena|Caucasia|Chía|Cúcuta|Dosquebradas|Duitama|Envigado|Facatativá|Florencia|Floridablanca|Fusagasugá|Girardot|Ibagué|Inírida|Ipiales|Itagüí|Leticia|Manizales|Medellín|Mitú|Mocoa|Montería|Mosquera|Neiva|Palmira|Pasto|Pereira|Popayán|Puerto Carreño|Quibdó|Riohacha|San Andrés|San José del Guaviare|Santa Marta|Sincelejo|Soacha|Sogamoso|Soledad|Tunja|Valledupar|Villavicencio|Yopal|Zipaquirá".split("|");
 function Choice({ active, onClick, icon, title }: { active: boolean; onClick: () => void; icon: React.ReactNode; title: string }) {
-  return <button type="button" aria-pressed={active} onClick={onClick} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border-2 px-1 text-xs sm:text-sm font-bold ${active ? "border-copper bg-orange-50 text-graphite" : "border-hair bg-white text-muted"}`}>{icon}{title}</button>;
+  return <button type="button" aria-pressed={active} onClick={onClick} className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border-2 px-1 text-xs sm:text-sm font-bold ${active ? "border-copper bg-cyan-50 text-graphite" : "border-hair bg-white text-muted"}`}>{icon}{title}</button>;
 }
 function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
   return <label className="block min-w-0 text-sm font-semibold text-slate-dark">{label}<span className="mt-1 block">{children}</span>{error && <span role="alert" className="mt-1 block text-xs text-red-700">{error}</span>}</label>;

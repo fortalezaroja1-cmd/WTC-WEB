@@ -1,4 +1,5 @@
 "use client";
+import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -164,8 +165,8 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   return (
     <>
     {selector}
-    <div className="overflow-hidden rounded-2xl border-2 border-[#FF6A00] bg-white shadow-sm">
-      {showOffer && <div className="flex items-center justify-between gap-3 bg-[#FF6A00] px-4 py-2.5 text-white">
+    <div className="overflow-hidden rounded-2xl border-2 border-[#06141e] bg-white shadow-sm">
+      {showOffer && <div className="flex items-center justify-between gap-3 bg-[#06141e] px-4 py-2.5 text-white">
         <span className="text-xs font-black uppercase italic tracking-wide">Oferta web</span>
         <span className="text-xs font-bold">-{offer.discountPercent}% · IVA incluido</span>
       </div>}
@@ -175,15 +176,15 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           {isImported(productSku) && <p className="mb-2 text-sm font-bold text-green">Te ahorras $0</p>}
           {showOffer && <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
-            <span className="rounded-sm border border-[#FF6A00] px-2 py-0.5 text-[11px] font-bold uppercase text-[#F05A00]">Ahorras {formatCOP(offer.savings)}</span>
+            <span className="rounded-sm border border-[#06141e] px-2 py-0.5 text-[11px] font-bold uppercase text-[#006584]">Ahorras {formatCOP(offer.savings)}</span>
           </div>}
           <div className="flex flex-wrap items-end gap-x-2.5 gap-y-1">
-            <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#F05A00] sm:text-[40px]">{formatCOP(offer.current)}</span>
+            <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#006584] sm:text-[40px]">{formatCOP(offer.current)}</span>
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
           </div>
           <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
           <button type="button" onClick={handleAdd} disabled={!canOrder}
-            className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
+            className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#06141e] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#005f79] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
             <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al carrito"}
           </button>
         </div>
@@ -219,7 +220,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           ) : curStock <= 0 ? (
             <span className="inline-flex rounded-sm bg-red-50 px-2.5 py-1 text-sm font-bold uppercase text-alert">Agotado</span>
           ) : curStock <= 10 ? (
-            <span className="inline-flex rounded-sm bg-orange-50 px-2.5 py-1 text-sm font-bold uppercase text-[#F05A00]">Solo hay {curStock} disponibles</span>
+            <span className="inline-flex rounded-sm bg-cyan-50 px-2.5 py-1 text-sm font-bold uppercase text-[#006584]">Solo hay {curStock} disponibles</span>
           ) : (
             <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible</span>
           )}
@@ -231,7 +232,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             {sel?.image && (
               <div className="mb-3 flex items-center gap-3 rounded-xl border border-hair bg-paper/60 p-2.5">
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-hair bg-white sm:h-28 sm:w-28">
-                  <Image src={sel.image} alt={`${productName} · ${sel.name}`} fill className="object-contain" sizes="112px" />
+                  <Image src={galleryUrl(sel.image)} alt={`${productName} · ${sel.name}`} fill className="object-contain" sizes="112px" />
                 </div>
                 <div className="min-w-0">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[.14em] text-copper">Variante seleccionada</p>
@@ -248,7 +249,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
                 return (
                 <button key={v.id} onClick={() => { setSelId(v.id); setQty(1); }} disabled={!variantAvailable}
                   className={`min-h-16 rounded-lg border p-2 text-left text-sm font-semibold transition-colors ${
-                    selId === v.id ? "border-2 border-[#FF6A00] bg-orange-50" : !variantAvailable ? "cursor-not-allowed border-hair bg-paper text-muted" : "border-hair hover:border-copper"
+                    selId === v.id ? "border-2 border-[#06141e] bg-cyan-50" : !variantAvailable ? "cursor-not-allowed border-hair bg-paper text-muted" : "border-hair hover:border-copper"
                   }`}>
                   <div className="flex items-center gap-2">
                     {color && (
@@ -260,7 +261,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
                     )}
                     {v.image && (
                       <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md border border-hair bg-white">
-                        <Image src={v.image} alt="" fill className="object-contain" sizes="44px" />
+                        <Image src={galleryUrl(v.image)} alt="" fill className="object-contain" sizes="44px" />
                       </span>
                     )}
                     <span className="min-w-0">
@@ -291,7 +292,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
         </div>
 
         <button type="button" onClick={startOrder} disabled={!canOrder}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:opacity-40">
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#06141e] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#005f79] disabled:opacity-40">
           Comprar este producto <ArrowRight size={19} aria-hidden="true" />
         </button>
         <p className="mt-3 text-center text-xs leading-relaxed text-muted">
@@ -301,7 +302,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       </div>
     </div>
     {bundleProducts.length > 0 && (
-      <section className="mt-4 overflow-hidden rounded-2xl border border-copper/30 bg-[#FFF9F3] shadow-sm" aria-labelledby="bundle-title">
+      <section className="mt-4 overflow-hidden rounded-2xl border border-copper/30 bg-[#ecfaff] shadow-sm" aria-labelledby="bundle-title">
         <div className="border-b border-copper/15 bg-white px-4 py-4 sm:px-5">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-copper text-white"><PackagePlus size={21} aria-hidden="true" /></span>
@@ -317,7 +318,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <div className="flex items-center gap-3 rounded-xl border-2 border-copper bg-white p-3">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-copper text-sm font-black text-white" aria-hidden="true">✓</span>
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-hair bg-white">
-              {curImage ? <Image src={curImage} alt="" fill className="object-contain" sizes="56px" /> : <ShoppingCart size={19} className="absolute inset-0 m-auto text-copper" />}
+              {curImage ? <Image src={galleryUrl(curImage)} alt="" fill className="object-contain" sizes="56px" /> : <ShoppingCart size={19} className="absolute inset-0 m-auto text-copper" />}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-snug text-ink">{displayName}</p>
@@ -331,9 +332,9 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             const itemOffer = hasMarketplaceOffer(item.sku);
             return (
               <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${checked ? "border-copper bg-white" : "border-hair bg-white/60"}`}>
-                <input type="checkbox" checked={checked} onChange={() => toggleBundleProduct(item.id)} className="h-5 w-5 shrink-0 accent-[#B56A2D]" />
+                <input type="checkbox" checked={checked} onChange={() => toggleBundleProduct(item.id)} className="h-5 w-5 shrink-0 accent-[#006584]" />
                 <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-hair bg-white">
-                  {item.image ? <Image src={item.image} alt="" fill className="object-contain" sizes="56px" /> : <PackagePlus size={19} className="absolute inset-0 m-auto text-copper" />}
+                  {item.image ? <Image src={galleryUrl(item.image)} alt="" fill className="object-contain" sizes="56px" /> : <PackagePlus size={19} className="absolute inset-0 m-auto text-copper" />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold leading-snug text-ink">{item.name}</span>
@@ -348,7 +349,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
           <div className="mt-3 rounded-xl bg-white p-4">
             {bundleSavings > 0 && <div className="mb-1 flex items-center justify-between gap-3 text-sm text-green"><span>Ahorro web del paquete</span><strong>-{formatCOP(bundleSavings)}</strong></div>}
-            <div className="flex items-end justify-between gap-3"><span className="text-sm font-bold text-slate-dark">Total de la combinación</span><strong className="font-display text-2xl text-[#F05A00]">{formatCOP(bundleCurrent)}</strong></div>
+            <div className="flex items-end justify-between gap-3"><span className="text-sm font-bold text-slate-dark">Total de la combinación</span><strong className="font-display text-2xl text-[#006584]">{formatCOP(bundleCurrent)}</strong></div>
             <p className="mt-1 text-[11px] leading-relaxed text-muted">IVA incluido. El ahorro corresponde a las ofertas web vigentes; no se añade un descuento ficticio por agrupar.</p>
           </div>
 
@@ -361,7 +362,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       </section>
     )}
     <button type="button" onClick={handleAdd} disabled={!canOrder}
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-[6.75rem] z-[80] flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-3 text-left text-white shadow-2xl transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-[6.75rem] z-[80] flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#06141e] px-3 text-left text-white shadow-2xl transition-colors hover:bg-[#005f79] disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
       aria-label={!canOrder ? "Producto agotado" : `Agregar ${displayName} al pedido`}>
       <ShoppingCart size={20} className="shrink-0" aria-hidden="true" />
       <span className="min-w-0">

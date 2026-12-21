@@ -1,3 +1,4 @@
+import { galleryUrl } from "@/lib/gallery-url";
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -142,18 +143,18 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                       <Link key={related.id} href={`/productos/${related.slug}`} className="group overflow-hidden rounded-xl border border-hair bg-paper/30 transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:bg-white hover:shadow-md">
                         <div className="relative h-40 overflow-hidden border-b border-hair bg-white">
                           {related.images[0]?.url ? (
-                            <Image unoptimized={isImported(related.sku)} src={related.images[0].url} alt={related.name} fill className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-[1.035]" sizes="300px" />
+                            <Image unoptimized={isImported(related.sku)} src={galleryUrl(related.images[0].url)} alt={related.name} fill className="object-contain p-2.5" sizes="300px" />
                           ) : (
                             <span className="absolute inset-0 flex items-center justify-center bg-paper"><Package size={50} strokeWidth={0.9} className="text-copper/55" /></span>
                           )}
-                          {relatedOffer && <span className="absolute left-2 top-2 rounded bg-[#FF6A00] px-2 py-1 text-[9px] font-black uppercase text-white">Oferta -30%</span>}
+                          {relatedOffer && <span className="absolute left-2 top-2 rounded bg-[#06141e] px-2 py-1 text-[9px] font-black uppercase text-white">Oferta -30%</span>}
                         </div>
                         <div className="p-3.5">
                           <p className="truncate font-mono text-[9px] uppercase tracking-wide text-muted">Ref. {related.sku}</p>
                           <h3 className="mt-1 line-clamp-2 min-h-10 font-display text-sm font-bold leading-snug text-ink">{related.name}</h3>
                           <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
                             {relatedOffer && <span className="text-[10px] text-muted line-through">{formatCOP(pricing.original)}</span>}
-                            <strong className="font-display text-lg text-[#F05A00]">{pricing.current?(rangePrice(related.sku)?"Desde ":"")+formatCOP(pricing.current):"Consultar"}</strong>
+                            <strong className="font-display text-lg text-[#006584]">{pricing.current?(rangePrice(related.sku)?"Desde ":"")+formatCOP(pricing.current):"Consultar"}</strong>
                           </div>
                           <p className="mt-0.5 text-[10px] text-muted">{hasVariants ? "Precio desde" : `Por ${related.unit}`} · IVA incluido</p>
                           {isImported(related.sku) && <p className="text-xs text-green">Te ahorras $0</p>}{relatedOffer && <p className="mt-1 text-[11px] font-bold text-green">Ahorras {formatCOP(pricing.savings)}</p>}
@@ -168,7 +169,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
           </div>
 
           <div className="lg:sticky lg:top-24">
-            {showOffer ? <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#FF6A00] px-4 py-2.5 text-white shadow-sm">
+            {showOffer ? <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#06141e] px-4 py-2.5 text-white shadow-sm">
               <span className="text-xs font-black uppercase italic tracking-wide">Oferta -30%</span>
               <span className="text-xs font-bold">Compra asistida · IVA incluido</span>
             </div> : <div className="mb-4 rounded-md border border-hair bg-white px-4 py-2.5 text-xs font-bold text-slate-dark shadow-sm">{rangePrice(product.sku)?"Precio desde · IVA incluido":viewPrice?"Precio final · IVA incluido":"Precio por confirmar"}</div>}
@@ -206,7 +207,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               <p className="mb-5 mt-5 text-[15px] leading-relaxed text-slate-dark">{product.description || `Referencia de ${product.category.name} disponible para agregar al pedido. Revisa la presentación, el precio y la disponibilidad antes de confirmar.`}</p>
             )}
 
-            <div className="mb-5 rounded-xl border border-copper/25 bg-[#FFF7F0] p-4">
+            <div className="mb-5 rounded-xl border border-copper/25 bg-[#effbff] p-4">
               <div className="flex gap-3"><HelpCircle size={21} className="mt-0.5 shrink-0 text-copper" /><div><p className="font-bold">Evita comprar la referencia equivocada</p><p className="mt-1 text-sm leading-relaxed text-slate-dark">Confirma calibre, presentación y cantidad. Si no estás seguro, solicita asesoría antes de agregar.</p></div></div>
             </div>
 
@@ -229,7 +230,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               <>
                 <div className="mt-6 grid gap-3 sm:grid-cols-2">
                   {product.specs.slice(0, 4).map((spec) => (
-                    <div key={`highlight-${spec.id}`} className="rounded-xl border border-copper/20 bg-[#FFF8F2] p-4">
+                    <div key={`highlight-${spec.id}`} className="rounded-xl border border-copper/20 bg-[#edfaff] p-4">
                       <p className="font-mono text-[10px] font-semibold uppercase tracking-[.12em] text-copper">{spec.key}</p>
                       <p className="mt-1.5 text-sm font-bold leading-snug text-slate-dark">{spec.value}</p>
                     </div>
@@ -260,7 +261,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
       </div>
 
       {benefitCopy && <section id="video-alambre" className="mx-auto max-w-[1060px] scroll-mt-36 px-5 py-8">
-        <div className="grid items-center overflow-hidden rounded-3xl bg-[#fff3c9] md:grid-cols-2">
+        <div className="grid items-center overflow-hidden rounded-3xl bg-[#dff8ff] md:grid-cols-2">
           <div className="p-7 sm:p-10">
             <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Video de producto</p>
             <h2 className="mt-3 font-display text-4xl font-bold">Alambre forrado de cerca</h2>
