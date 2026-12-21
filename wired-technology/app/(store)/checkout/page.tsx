@@ -39,6 +39,7 @@ const EMPTY_FORM: FormState = {
 
 export default function CheckoutPage() {
   const { items, updateQty, removeItem, clearCart, whatsapp } = useCart();
+  const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [requestId, setRequestId] = useState("");
   const [origin, setOrigin] = useState("Web");
@@ -57,6 +58,13 @@ export default function CheckoutPage() {
     let active = true;
     try {
       const saved = JSON.parse(localStorage.getItem("wt_checkout_draft") || "null");
+      const contact=JSON.parse(localStorage.getItem("wt_saved_contact")||"null");
+      if(contact){
+        setRemember(true);
+        const restored={...EMPTY_FORM};
+        for(const key of ["name","phone","address","barrio","city"] as const) if(typeof contact[key]==="string") restored[key]=contact[key];
+        setForm(restored);
+      }
       if (saved?.form) {
         const restored = { ...EMPTY_FORM };
         for (const key of Object.keys(EMPTY_FORM) as (keyof FormState)[]) {
@@ -110,8 +118,9 @@ export default function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem("wt_checkout_draft", JSON.stringify({ form })); } catch {}
-  }, [form]);
+    if(checking||result)return;
+    try { localStorage.setItem("wt_checkout_draft", JSON.stringify({ form: {...form,invoiceDocument:"",notes:"",recipient:"",mobile:"",other:false} })); } catch {}
+  }, [form,checking,result]);
 
   useEffect(() => {
     if (checking || result || !items.length || checkoutTracked.current) return;
@@ -124,7 +133,7 @@ export default function CheckoutPage() {
   const delivery = form.fulfillment === "DELIVERY";
   const office = delivery && form.office;
   const method = office ? "PAY_LATER" : form.method;
-  const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER");
+  const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER", !delivery);
   const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
   const errors = validate(form);
   const issues: typeof errors = attempted ? errors : {};
@@ -139,7 +148,20 @@ export default function CheckoutPage() {
     window.location.assign(payment.collectUrl);
   };
 
-  const submit = async () => {
+  const readContact = (node: HTMLFormElement) => {
+    const values = new FormData(node);
+    const next = {...form};
+    for (const field of ["name","phone","address","barrio","city","recipient","mobile","invoiceDocument","invoiceName","invoiceEmail"] as const) {
+      const value=values.get(field);
+      if(typeof value==="string") next[field]=value.trim();
+    }
+    return next;
+  };
+  const submit = async (node: HTMLFormElement) => {
+    // Safari can populate fields without dispatching change before submit.
+    const form = readContact(node);
+    const errors = validate(form);
+    setForm(form);
     if (busy || belowMinimum) return;
     if (!items.length) return setError("Agrega al menos un producto.");
     setAttempted(true);
@@ -178,6 +200,10 @@ export default function CheckoutPage() {
       };
       setResult(nextResult);
       try {
+        if(remember) {
+          const {name,phone,address,barrio,city}=form;
+          localStorage.setItem("wt_saved_contact",JSON.stringify({name,phone,address,barrio,city}));
+        }
         localStorage.setItem("wt_checkout_result", JSON.stringify(nextResult));
         localStorage.removeItem("wt_checkout_draft");
       } catch {}
@@ -206,24 +232,26 @@ export default function CheckoutPage() {
       </div>
       <h1 className="mb-5 font-display text-2xl font-bold text-graphite sm:text-3xl">Finalizar pedido</h1>
       <p className="mb-4 text-sm text-slate-dark">{minimumMessage}</p>
-      <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
+      <form autoComplete="on" noValidate onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="min-w-0 space-y-4">
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><UserRound size={19} className="text-copper"/>Tus datos</h2>
           <p className="mb-4 text-sm text-muted">Compra sin crear una cuenta.</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nombre completo" error={issues.name}><input id="name" aria-invalid={!!issues.name} required autoComplete="name" className={INPUT} value={form.name} onChange={event => update("name", event.target.value)} /></Field>
-            <Field label="WhatsApp" error={issues.phone}><input id="phone" aria-invalid={!!issues.phone} required type="tel" inputMode="numeric" autoComplete="tel" maxLength={22} placeholder="300 123 4567" className={INPUT} value={form.phone} onChange={event => update("phone", event.target.value)} /></Field>
+            <Field label="Nombre completo" error={issues.name}><input name="name" id="name" aria-invalid={!!issues.name} required autoComplete="name" className={INPUT} value={form.name} onChange={event => update("name", event.target.value)} /></Field>
+            <Field label="WhatsApp" error={issues.phone}><input name="phone" id="phone" aria-invalid={!!issues.phone} required type="tel" inputMode="numeric" autoComplete="tel" maxLength={22} placeholder="300 123 4567" className={INPUT} value={form.phone} onChange={event => update("phone", event.target.value)} /></Field>
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" className="h-5 w-5 accent-copper" checked={form.needsInvoice} onChange={e => { update("needsInvoice", e.target.checked); if (e.target.checked && !form.invoiceName) update("invoiceName", form.name); }} />
+            <input type="checkbox" className="h-5 w-5 accent-copper" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)try{localStorage.removeItem("wt_saved_contact")}catch{}}}/>Recordar contacto y dirección para mi próxima compra en este dispositivo
+          </label>
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5 accent-copper" checked={form.needsInvoice} onChange={e => { update("needsInvoice", e.target.checked); if (e.target.checked && !form.invoiceName) update("invoiceName", form.name); }} />
             Necesito factura electrónica
           </label>
           {form.needsInvoice && <div className="grid gap-3 sm:grid-cols-2">
 
-            <div className="sm:col-span-2"><Field label="Nombre o razón social" error={issues.invoiceName}><input id="invoiceName" aria-invalid={!!issues.invoiceName} required autoComplete="organization" className={INPUT} value={form.invoiceName} onChange={event => update("invoiceName", event.target.value)} /></Field></div>
-            <Field label="Documento o NIT" error={issues.invoiceDocument}><input id="invoiceDocument" aria-invalid={!!issues.invoiceDocument} required inputMode="numeric" className={INPUT} value={form.invoiceDocument} onChange={event => update("invoiceDocument", event.target.value)} placeholder="Incluye dígito de verificación si aplica" /></Field>
-            <Field label="Correo para la factura" error={issues.invoiceEmail}><input id="invoiceEmail" aria-invalid={!!issues.invoiceEmail} required type="email" inputMode="email" autoComplete="email" className={INPUT} value={form.invoiceEmail} onChange={event => update("invoiceEmail", event.target.value)} /></Field>
+            <div className="sm:col-span-2"><Field label="Nombre o razón social" error={issues.invoiceName}><input name="invoiceName" id="invoiceName" aria-invalid={!!issues.invoiceName} required autoComplete="organization" className={INPUT} value={form.invoiceName} onChange={event => update("invoiceName", event.target.value)} /></Field></div>
+            <Field label="Documento o NIT" error={issues.invoiceDocument}><input name="invoiceDocument" id="invoiceDocument" aria-invalid={!!issues.invoiceDocument} required inputMode="numeric" className={INPUT} value={form.invoiceDocument} onChange={event => update("invoiceDocument", event.target.value)} placeholder="Incluye dígito de verificación si aplica" /></Field>
+            <Field label="Correo para la factura" error={issues.invoiceEmail}><input name="invoiceEmail" id="invoiceEmail" aria-invalid={!!issues.invoiceEmail} required type="email" inputMode="email" autoComplete="email" className={INPUT} value={form.invoiceEmail} onChange={event => update("invoiceEmail", event.target.value)} /></Field>
           </div>}
         </fieldset>
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">
@@ -235,19 +263,19 @@ export default function CheckoutPage() {
           </div>
           {delivery ? <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {!office && <>
-              <div className="sm:col-span-2"><Field label="Dirección" error={issues.address}><input id="address" aria-invalid={!!issues.address} required autoComplete="street-address" placeholder="Calle, número, apartamento o local" className={INPUT} value={form.address} onChange={event => update("address", event.target.value)} /></Field></div>
-              <Field label="Barrio o vereda" error={issues.barrio}><input id="barrio" aria-invalid={!!issues.barrio} required autoComplete="address-level3" className={INPUT} value={form.barrio} onChange={event => update("barrio", event.target.value)} /></Field>
+              <div className="sm:col-span-2"><Field label="Dirección" error={issues.address}><input name="address" id="address" aria-invalid={!!issues.address} required autoComplete="shipping street-address" placeholder="Calle, número, apartamento o local" className={INPUT} value={form.address} onChange={event => update("address", event.target.value)} /></Field></div>
+              <Field label="Barrio o vereda" error={issues.barrio}><input name="barrio" id="barrio" aria-invalid={!!issues.barrio} required autoComplete="shipping address-level3" className={INPUT} value={form.barrio} onChange={event => update("barrio", event.target.value)} /></Field>
             </>}
             <div className={office?"sm:col-span-2":""}>
-            <Field label="Ciudad de envío" error={issues.city}><input id="city" list="towns" placeholder="Escribe tu municipio" aria-invalid={!!issues.city} required autoComplete="address-level2" className={INPUT} value={form.city} onChange={event => update("city", event.target.value)} /></Field>
+            <Field label="Ciudad de envío" error={issues.city}><input name="city" id="city" list="towns" placeholder="Escribe tu municipio" aria-invalid={!!issues.city} required autoComplete="shipping address-level2" className={INPUT} value={form.city} onChange={event => update("city", event.target.value)} /></Field>
               <datalist id="towns">{towns.map(t=><option key={t} value={t}/>)}</datalist>
             </div>
             {office && <p className="rounded-xl bg-cyan-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina y el flete por WhatsApp antes del despacho.</p>}
-          </div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Sin costo de envío. Coordinamos por WhatsApp el lugar y la hora de recogida.</p>}
+          </div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Sin costo de envío ni recargo. Coordinamos por WhatsApp el lugar y la hora de recogida.</p>}
           <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input className="h-5 w-5 accent-copper" type="checkbox" checked={form.other} onChange={e=>update("other",e.target.checked)}/>Lo recibe otra persona</label>
           {form.other && <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nombre de quien recibe" error={issues.recipient}><input id="recipient" required autoComplete="off" className={INPUT} value={form.recipient} onChange={e=>update("recipient",e.target.value)}/></Field>
-            <Field label="Celular de quien recibe" error={issues.mobile}><input id="mobile" required type="tel" autoComplete="off" className={INPUT} value={form.mobile} onChange={e=>update("mobile",e.target.value)}/></Field>
+            <Field label="Nombre de quien recibe" error={issues.recipient}><input name="recipient" id="recipient" required autoComplete="section-recipient shipping name" className={INPUT} value={form.recipient} onChange={e=>update("recipient",e.target.value)}/></Field>
+            <Field label="Celular de quien recibe" error={issues.mobile}><input name="mobile" id="mobile" required type="tel" autoComplete="section-recipient shipping tel" className={INPUT} value={form.mobile} onChange={e=>update("mobile",e.target.value)}/></Field>
           </div>}
           <details className="mt-4 border-t border-hair">
             <summary className="cursor-pointer py-3 text-sm font-semibold text-copper">Añadir una nota</summary>
@@ -259,9 +287,9 @@ export default function CheckoutPage() {
           <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Wallet size={20} className="text-copper"/>Método de pago</h2>
           <div className="space-y-2">
           {([
-            ["PAY_LATER",Banknote,"Contraentrega",office?"Abona $25.000 y paga el saldo al recoger. Incluye recargo del 4% sobre productos.":"Paga al recibir. Recargo del 4% sobre los productos."],
-            ["WHATSAPP",Landmark,"Consignación o transferencia","Solicita los datos de Wired y envía el comprobante por WhatsApp."],
-            ["IION",CreditCard,"Pago en línea con Iion Pay",delivery?"PSE, Nequi o Bancolombia. Enviaremos el enlace al confirmar el flete.":"PSE, Nequi o Bancolombia. Paga en línea al confirmar disponibilidad."]
+            ["PAY_LATER",Banknote,delivery?"Contraentrega":"Pagar en Wired",!delivery?"Sin envío ni recargo de recaudo.":office?"Abona $25.000 y paga el saldo al recoger. Incluye recargo del 4% sobre productos.":"Paga al recibir. Recargo del 4% sobre los productos."],
+            ["WHATSAPP",Landmark,"Consignación o transferencia","Sin recargo. Solicita los datos de Wired y envía el comprobante por WhatsApp."],
+            ["IION",CreditCard,"Pago en línea con Iion Pay",delivery?"PSE, Nequi o Bancolombia. Sin recargo. Enviaremos el enlace al confirmar el flete.":"PSE, Nequi o Bancolombia. Paga en línea al confirmar disponibilidad."]
           ] as const).map(([code,Icon,title,detail])=>office && code!=="PAY_LATER" ? null :
             <label key={code} className={"flex cursor-pointer items-center gap-3 rounded-xl border p-3 "+(method===code?"border-copper bg-cyan-50 ring-1 ring-copper":"border-hair")}>
               <input type="radio" name="method" value={code} className="h-4 w-4 shrink-0 accent-copper" checked={method===code} onChange={()=>update("method",code)}/>
@@ -346,7 +374,7 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
   return <div className="mx-auto max-w-[680px] px-4 py-10 sm:py-16"><section className="rounded-3xl border border-hair bg-white p-5 text-center shadow-lg sm:p-9">
     {result.paid ? <CheckCircle2 className="mx-auto text-green" size={54} /> : <PackageCheck className="mx-auto text-copper" size={54} />}
     <h1 className="mt-4 font-display text-3xl font-bold">{result.paid ? "Pago aprobado" : result.depositPaid ? "Anticipo recibido" : result.review ? "Anticipo en revisión" : result.paymentReady ? "Pedido listo para pagar" : "Pedido registrado"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
-    <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Te enviaremos el total y el enlace por WhatsApp al verificar disponibilidad y entrega."}</p>
+    <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Te enviaremos el total y el enlace por WhatsApp al verificar disponibilidad y entrega."}</p>
     <div className="mt-5 space-y-2 rounded-xl bg-paper p-4 text-left text-sm">
       <div className="flex justify-between">Productos<strong>{formatCOP(result.subtotal)}</strong></div>
       {!!result.fee && <div className="flex justify-between">Contraentrega (4%)<strong>{formatCOP(result.fee)}</strong></div>}

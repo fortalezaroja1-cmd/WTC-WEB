@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
     // peso y dimensiones reales. Recoger en tienda sí queda listo para pagar.
     const shippingQuoted = pickup;
     const shipping = 0;
-    const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER");
+    const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER", pickup);
     if (office && balance < 0) return NextResponse.json({error:"El pedido no cubre el anticipo de oficina."},{status:400});
     if (quick && body.expectedTotal !== undefined && body.expectedTotal !== total) return NextResponse.json({error:"El precio cambió. Actualiza tu carrito antes de confirmar."},{status:409});
     const address = office ? "Reclamo en oficina de Interrapidísimo" : customer.address;

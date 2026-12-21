@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/check-gallery.mjs",
     "start": "next start",
     "db:push": "npx prisma db push",
     "db:seed": "npx tsx prisma/seed.ts",
