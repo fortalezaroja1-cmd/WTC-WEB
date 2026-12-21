@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/store/CartProvider";
 
-import { formatCOP, getPublicPrice, waLink } from "@/lib/utils";
+import { MIN_PRODUCTS, minimumMessage, missingMinimum, getDiscountPricing, orderSavings, formatCOP, getPublicPrice, waLink } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 const INPUT = "min-h-12 w-full min-w-0 scroll-mt-32 rounded-xl border border-hair aria-invalid:border-red-600 bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/20";
@@ -49,7 +49,8 @@ export default function CheckoutPage() {
   const [checking, setChecking] = useState(true);
   const [attempted, setAttempted] = useState(false);
   const checkoutTracked = useRef(false);
-  const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price) * item.qty, 0);
+  const savings = orderSavings(items);
+  const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku) * item.qty, 0);
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
 
   useEffect(() => {
@@ -124,7 +125,7 @@ export default function CheckoutPage() {
   const office = delivery && form.office;
   const method = office ? "PAY_LATER" : form.method;
   const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER");
-  const belowMinimum = office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000;
+  const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
   const errors = validate(form);
   const issues: typeof errors = attempted ? errors : {};
   const openPayment = async (orderId: string, orderRequestId: string) => {
@@ -204,6 +205,7 @@ export default function CheckoutPage() {
         <a href={waLink(whatsapp, "Hola Wired Technology, necesito ayuda para pagar mi pedido.")} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-green underline underline-offset-4">¿Necesitas ayuda?</a>
       </div>
       <h1 className="mb-5 font-display text-2xl font-bold text-graphite sm:text-3xl">Finalizar pedido</h1>
+      <p className="mb-4 text-sm text-slate-dark">{minimumMessage}</p>
       <form noValidate onSubmit={event => { event.preventDefault(); void submit(); }} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="min-w-0 space-y-4">
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">
@@ -273,7 +275,7 @@ export default function CheckoutPage() {
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
               {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex items-center gap-1 py-3">
-                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p><p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price))} c/u · IVA incluido</p></div>
+                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u · IVA incluido</p></div>
                 <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQty(index, -1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Minus size={16} /></button>
                 <strong className="min-w-5 text-center">{item.qty}</strong>
                 <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQty(index, 1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Plus size={16} /></button>
@@ -283,6 +285,7 @@ export default function CheckoutPage() {
 
           </div>
           <div aria-live="polite" className="space-y-2 text-sm">
+            {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
             <div className="flex justify-between"><span>Subtotal · IVA incluido</span><strong>{formatCOP(subtotal)}</strong></div>
             <div className="flex justify-between"><span>Envío</span><span>{delivery?"Por cotizar":"Sin costo"}</span></div>
             {fee>0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(fee)}</span></div>}
@@ -290,7 +293,7 @@ export default function CheckoutPage() {
             {office && balance>=0 && <div className="rounded-xl bg-cyan-50 p-3"><div className="flex justify-between font-bold"><span>Anticipo</span>{formatCOP(deposit)}</div><div className="mt-1 flex flex-wrap justify-between"><span>Al reclamar</span>{formatCOP(balance)} + envío</div></div>}
           </div>
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
-          {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
+          {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{subtotal<MIN_PRODUCTS?missingMinimum(subtotal):office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
           <button type="submit" disabled={busy || !items.length || belowMinimum} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-neon px-5 font-bold text-graphite shadow-md transition hover:bg-cyan-200 disabled:opacity-60">
             {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? "Abonar $25.000 →" : method==="IION" && !delivery ? `Pagar ${formatCOP(total)} →` : "Confirmar pedido →"}
           </button>

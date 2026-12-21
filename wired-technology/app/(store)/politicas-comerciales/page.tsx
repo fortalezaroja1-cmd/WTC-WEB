@@ -1,3 +1,4 @@
+import { minimumMessage } from "@/lib/utils";
 import Link from "next/link";
 import { BadgeCheck, ChevronRight, ClipboardCheck, MessageCircle, RotateCcw, ShieldCheck, Store, Truck } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -26,6 +27,7 @@ export default async function PoliticasComercialesPage() {
         <p className="mt-4 max-w-[760px] text-sm leading-relaxed text-white/75 sm:text-base">Antes de cobrar confirmamos referencia, inventario, forma de entrega y valor final. Si surge una novedad, el caso queda vinculado al pedido y se gestiona con evidencia.</p>
       </div>
 
+      <section className="mt-6 rounded-2xl bg-cyan-50 p-5"><h2 className="font-display text-xl font-bold">Mínimo de compra</h2><p>{minimumMessage}</p></section>
       <div className="mt-7 grid gap-4 lg:grid-cols-3">
         <PolicyCard icon={Truck} title="Costo de envío">
           <p>El envío a domicilio se calcula con el destino, el peso y las dimensiones del pedido. El valor confirmado se incorpora al total antes de habilitar el pago.</p>

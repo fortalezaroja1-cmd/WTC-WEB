@@ -5,7 +5,7 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Package, Plus, Search } from "lucide-react";
 import type { CartItem, CartRecommendation } from "@/components/store/CartProvider";
-import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
+import { quoteOnly, formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 type ProductVariant = CartRecommendation["variants"][number];
@@ -27,7 +27,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
   const matches = useMemo(() => {
     const words = normalize(search).split(/\s+/).filter(Boolean);
     return recommendations
-      .filter(product => (!isInventoryTracked(product.sku) || product.stock > 0) && product.price > 0)
+      .filter(product => !quoteOnly(product.sku) && (!isInventoryTracked(product.sku) || product.stock > 0) && product.price > 0)
       .filter(product => {
         if (!words.length) return true;
         const haystack = normalize([
@@ -64,7 +64,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
       content_ids: [sku],
       content_type: "product",
       content_name: name,
-      value: getPublicPrice(price),
+      value: getPublicPrice(price,product.sku),
       currency: "COP",
       num_items: 1,
     });
@@ -97,7 +97,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
               ?? null
             : null;
           const unitPrice = variant?.price ?? product.price;
-          const offer = getDiscountPricing(unitPrice);
+          const offer = getDiscountPricing(unitPrice,product.sku);
           const showOffer = hasMarketplaceOffer(variant?.sku ?? product.sku);
           const inCart = items
             .filter(item => item.productId === product.id && item.variantId === (variant?.id ?? null))
@@ -126,7 +126,7 @@ export function CartProductSearch({ items, recommendations, addItem, onNavigate 
                     ))}
                   </select>
                 )}
-                {showOffer && <p className="mt-1 text-xs text-muted"><span className="line-through">{formatCOP(offer.original)}</span> · <span className="font-bold text-green">-30%</span></p>}
+                {showOffer && <p className="mt-1 text-xs text-muted"><span className="line-through">{formatCOP(offer.original)}</span> · <span className="font-bold text-green">-{offer.discountPercent}% · Te ahorras {formatCOP(offer.savings)}</span></p>}
                 <p className="text-sm font-bold text-copper">{formatCOP(offer.current)} <span className="text-[10px] font-semibold text-slate-dark">IVA incluido</span></p>
                 <Link href={`/productos/${product.slug}`} onClick={onNavigate} className="mt-1 inline-flex min-h-8 items-center text-xs font-semibold text-copper underline">
                   Ver ficha del producto

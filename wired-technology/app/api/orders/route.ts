@@ -2,7 +2,7 @@ import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
-import { getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { MIN_PRODUCTS, missingMinimum, getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
       if (inventoryTracked && stock < qty) throw new Error("INSUFFICIENT_STOCK");
       const netPrice = Number(variant ? variant.price : product.price);
       if (!Number.isFinite(netPrice) || netPrice <= 0) throw new Error("INVALID_PRICE");
-      const price = getPublicPrice(netPrice);
+      const price = getPublicPrice(netPrice,product.sku);
       return {
         name: variant ? `${product.name} · ${variant.name}` : product.name,
         sku,
@@ -157,6 +157,7 @@ export async function POST(req: NextRequest) {
       };
     });
     const subtotal = validatedItems.reduce((sum, item) => sum + item.total, 0);
+    if (subtotal < MIN_PRODUCTS) return NextResponse.json({error:missingMinimum(subtotal)},{status:400});
     const stockValidated = validatedItems.every(item => item.inventoryTracked);
 
     const pickup = fulfillment === "PICKUP";

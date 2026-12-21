@@ -10,7 +10,7 @@ import { ProductGallery } from "@/components/store/ProductGallery";
 import { ProductViewTracker } from "@/components/store/ProductViewTracker";
 import { StoreRating } from "@/components/store/StoreRating";
 import { CustomerReviews } from "@/components/store/CustomerReviews";
-import { formatCOP, getCatalogStock, getDiscountPricing, getVariantStock, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { minimumMessage, formatCOP, getCatalogStock, getDiscountPricing, getVariantStock, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 
 function getBenefitFirstCopy(sku: string, variants: Array<{ name: string }>) {
   const match = sku.match(/^WT-AL-(10|12|14)$/);
@@ -83,6 +83,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   const mainImage = product.images[0]?.url || null;
   const viewPrice = product.variants.length > 0 ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
   const quoteUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero cotizar por volumen: ${product.name} (${product.sku}).`)}`;
+  const offer = getDiscountPricing(viewPrice,product.sku);
   const showOffer = hasMarketplaceOffer(product.sku);
   const benefitCopy = getBenefitFirstCopy(product.sku, product.variants);
   const suggestedProducts = relatedProducts.filter((related) => {
@@ -92,7 +93,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      <ProductViewTracker sku={product.sku} name={product.name} value={viewPrice} />
+      <ProductViewTracker sku={product.sku} name={product.name} value={offer.current} />
       <div className="mx-auto max-w-[1320px] px-4 py-5 sm:px-5 sm:py-7">
         <nav aria-label="Ruta del producto" className="mb-5 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-muted">
           <Link href="/" className="inline-flex shrink-0 items-center gap-1 hover:text-copper"><Home size={13} /> Inicio</Link>
@@ -137,7 +138,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                   {suggestedProducts.map((related) => {
                     const hasVariants = related.variants.length > 0;
                     const minPrice = hasVariants ? Math.min(...related.variants.map((variant) => Number(variant.price))) : Number(related.price) || 0;
-                    const pricing = getDiscountPricing(minPrice);
+                    const pricing = getDiscountPricing(minPrice,related.sku);
                     const relatedOffer = hasMarketplaceOffer(related.sku);
                     return (
                       <Link key={related.id} href={`/productos/${related.slug}`} className="group overflow-hidden rounded-xl border border-hair bg-paper/30 transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:bg-white hover:shadow-md">
@@ -147,7 +148,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                           ) : (
                             <span className="absolute inset-0 flex items-center justify-center bg-paper"><Package size={50} strokeWidth={0.9} className="text-copper/55" /></span>
                           )}
-                          {relatedOffer && <span className="absolute left-2 top-2 rounded bg-[#06141e] px-2 py-1 text-[9px] font-black uppercase text-white">Oferta -30%</span>}
+                          {relatedOffer && <span className="absolute left-2 top-2 rounded bg-[#06141e] px-2 py-1 text-[9px] font-black uppercase text-white">Oferta -{pricing.discountPercent}%</span>}
                         </div>
                         <div className="p-3.5">
                           <p className="truncate font-mono text-[9px] uppercase tracking-wide text-muted">Ref. {related.sku}</p>
@@ -157,7 +158,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                             <strong className="font-display text-lg text-[#006584]">{pricing.current?(rangePrice(related.sku)?"Desde ":"")+formatCOP(pricing.current):"Consultar"}</strong>
                           </div>
                           <p className="mt-0.5 text-[10px] text-muted">{hasVariants ? "Precio desde" : `Por ${related.unit}`} · IVA incluido</p>
-                          {isImported(related.sku) && <p className="text-xs text-green">Te ahorras $0</p>}{relatedOffer && <p className="mt-1 text-[11px] font-bold text-green">Ahorras {formatCOP(pricing.savings)}</p>}
+                          {isImported(related.sku) && !relatedOffer && <p className="text-xs text-green">Te ahorras $0</p>}{relatedOffer && <p className="mt-1 text-[11px] font-bold text-green">Te ahorras {formatCOP(pricing.savings)}</p>}
                           <span className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-ink bg-white text-xs font-bold text-ink transition-colors group-hover:border-copper group-hover:text-copper">Ver opciones <ArrowRight size={14} aria-hidden="true" /></span>
                         </div>
                       </Link>
@@ -170,7 +171,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
           <div className="lg:sticky lg:top-24">
             {showOffer ? <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#06141e] px-4 py-2.5 text-white shadow-sm">
-              <span className="text-xs font-black uppercase italic tracking-wide">Oferta -30%</span>
+              <span className="text-xs font-black uppercase italic tracking-wide">Oferta -{offer.discountPercent}%</span>
               <span className="text-xs font-bold">Compra asistida · IVA incluido</span>
             </div> : <div className="mb-4 rounded-md border border-hair bg-white px-4 py-2.5 text-xs font-bold text-slate-dark shadow-sm">{rangePrice(product.sku)?"Precio desde · IVA incluido":viewPrice?"Precio final · IVA incluido":"Precio por confirmar"}</div>}
 
@@ -182,12 +183,12 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
             <div className="mb-4"><StoreRating /></div>
 
             {quoteOnly(product.sku) ? <div className="rounded-2xl border border-hair bg-white p-5">
-              <p className="text-3xl font-bold text-copper">{viewPrice?(rangePrice(product.sku)?"Desde ":"")+formatCOP(getDiscountPricing(viewPrice).current):"Consultar precio"}</p>
-              <p className="mt-1 text-sm font-bold text-green">Te ahorras $0</p>
-              <p className="my-3 text-sm">Confirma la referencia, el precio y la disponibilidad antes de pagar.</p>
+              <p className="text-3xl font-bold text-copper">{viewPrice?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</p>
+              {showOffer && <div className="flex flex-wrap items-center gap-2"><del className="text-muted">{formatCOP(offer.original)}</del><strong className="text-green">Te ahorras {formatCOP(offer.savings)}</strong></div>}
+              <p className="mt-2 rounded-lg bg-cyan-50 p-3 text-sm">{minimumMessage}</p><p className="my-3 text-sm">{rangePrice(product.sku)?"Precio y ahorro de la presentación de menor valor. Confirma tu medida y disponibilidad por WhatsApp.":"Confirma la referencia, el precio y la disponibilidad antes de pagar."}</p>
               <a target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola Wired, me interesa "+product.name+" ("+product.sku+"). ¿Qué opciones y precios tienen disponibles?")}`} className="block rounded-lg bg-green px-4 py-4 text-center font-bold text-white">Consultar por WhatsApp</a>
             </div> : (
-            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: item.images[0]?.url || null }))} whatsapp={whatsapp} />
+            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.filter(item=>!quoteOnly(item.sku)).map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: item.images[0]?.url || null }))} whatsapp={whatsapp} />
             )}
 
             {benefitCopy ? (

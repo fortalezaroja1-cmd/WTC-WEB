@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
-import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { MIN_PRODUCTS, minimumMessage, formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 interface Variant {
@@ -60,7 +60,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
   const sel = hasVariants ? variants.find((v) => v.id === selId) : null;
   const curPrice = sel ? sel.price : (price || 0);
-  const offer = getDiscountPricing(curPrice);
+  const offer = getDiscountPricing(curPrice,productSku);
   const showOffer = hasMarketplaceOffer(productSku);
   const curStock = sel ? sel.stock : (stock || 0);
   const curSku = sel ? sel.sku : productSku;
@@ -72,10 +72,10 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const displayName = productName + (versions?" · Económico":"") + (sel ? ` · ${sel.name}` : "");
   const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
   const selectedBundleProducts = bundleProducts.filter((item) => selectedBundleIds.includes(item.id));
-  const bundleCurrent = getPublicPrice(curPrice) * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price), 0);
-  const bundleOriginal = (showOffer ? offer.original : getPublicPrice(curPrice)) * qty + selectedBundleProducts.reduce((sum, item) => {
-    const itemCurrent = getPublicPrice(item.price);
-    return sum + (hasMarketplaceOffer(item.sku) ? getDiscountPricing(item.price).original : itemCurrent);
+  const bundleCurrent = offer.current * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku), 0);
+  const bundleOriginal = (showOffer ? offer.original : offer.current) * qty + selectedBundleProducts.reduce((sum, item) => {
+    const itemCurrent = getPublicPrice(item.price,item.sku);
+    return sum + (hasMarketplaceOffer(item.sku) ? getDiscountPricing(item.price,item.sku).original : itemCurrent);
   }, 0);
   const bundleSavings = Math.max(0, bundleOriginal - bundleCurrent);
 
@@ -95,7 +95,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       content_ids: [curSku],
       content_type: "product",
       content_name: displayName,
-      value: getPublicPrice(curPrice) * qty,
+      value: offer.current * qty,
       currency: "COP",
       num_items: qty,
     });
@@ -173,16 +173,17 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
       <div className="p-4 sm:p-5">
         <div className="mb-4 border-b border-hair pb-4">
-          {isImported(productSku) && <p className="mb-2 text-sm font-bold text-green">Te ahorras $0</p>}
+          {isImported(productSku) && !showOffer && <p className="mb-2 text-sm font-bold text-green">Te ahorras $0</p>}
           {showOffer && <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>
-            <span className="rounded-sm border border-[#06141e] px-2 py-0.5 text-[11px] font-bold uppercase text-[#006584]">Ahorras {formatCOP(offer.savings)}</span>
+            <span className="rounded-sm border border-[#06141e] px-2 py-0.5 text-[11px] font-bold uppercase text-[#006584]">Te ahorras {formatCOP(offer.savings)}</span>
           </div>}
           <div className="flex flex-wrap items-end gap-x-2.5 gap-y-1">
             <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#006584] sm:text-[40px]">{formatCOP(offer.current)}</span>
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
           </div>
           <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
+          {offer.current<MIN_PRODUCTS && <p className="mt-2 rounded-lg bg-cyan-50 p-3 text-sm">{minimumMessage}</p>}
           <button type="button" onClick={handleAdd} disabled={!canOrder}
             className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#06141e] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#005f79] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
             <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al carrito"}
@@ -322,13 +323,13 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-snug text-ink">{displayName}</p>
-              <p className="mt-1 text-xs font-bold text-copper">{qty > 1 ? `${qty} × ` : ""}{formatCOP(getPublicPrice(curPrice))}</p>
+              <p className="mt-1 text-xs font-bold text-copper">{qty > 1 ? `${qty} × ` : ""}{formatCOP(offer.current)}</p>
             </div>
           </div>
 
           {bundleProducts.map((item) => {
             const checked = selectedBundleIds.includes(item.id);
-            const pricing = getDiscountPricing(item.price);
+            const pricing = getDiscountPricing(item.price,item.sku);
             const itemOffer = hasMarketplaceOffer(item.sku);
             return (
               <label key={item.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors ${checked ? "border-copper bg-white" : "border-hair bg-white/60"}`}>
@@ -340,7 +341,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
                   <span className="block text-sm font-bold leading-snug text-ink">{item.name}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                     {itemOffer && <span className="text-muted line-through">{formatCOP(pricing.original)}</span>}
-                    <strong className="text-copper">{formatCOP(pricing.current)}</strong>
+                    <strong className="text-copper">{formatCOP(pricing.current)}</strong>{itemOffer && <span className="text-green">Te ahorras {formatCOP(pricing.savings)}</span>}
                   </span>
                 </span>
               </label>

@@ -124,7 +124,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {picks.length>0 && <div className="border-y border-hair bg-white">
           <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
             <div className="py-2"><h2 className="text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2><a href="#videos" className="text-sm font-bold text-copper hover:underline">▶ Ver cómo empacamos</a></div>
-            {picks.map(p=><Link key={p.id} href={"/productos/"+p.slug} className="flex items-center justify-between gap-3 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><span>{p.name}</span><strong className="ml-auto text-base text-copper">{formatCOP(getPublicPrice(Number(p.price)))}</strong><ArrowRight size={16}/></Link>)}
+            {picks.map(p=><Link key={p.id} href={"/productos/"+p.slug} className="flex items-center justify-between gap-3 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><span>{p.name}</span><strong className="ml-auto text-base text-copper">{formatCOP(getPublicPrice(Number(p.price),p.sku))}</strong><ArrowRight size={16}/></Link>)}
           </div>
         </div>}
       </section>

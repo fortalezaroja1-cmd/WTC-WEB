@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { MIN_PRODUCTS, missingMinimum, orderSavings, formatCOP, getDiscountPricing, getPublicPrice, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
 export interface CartItem {
@@ -86,7 +86,10 @@ export function CartProvider({
           typeof item.name === "string" &&
           typeof item.qty === "number" && item.qty > 0 &&
           Number.isFinite(item.price) && item.price >= 0
-        ));
+        ).map((item:CartItem)=>{
+          const fresh=recommendations.find(p=>p.id===item.productId);
+          return fresh && isImported(fresh.sku) ? {...item,sku:fresh.sku,price:fresh.price} : item;
+        }));
       }
       const params = new URLSearchParams(window.location.search);
       const source = params.get("origen") || params.get("utm_source");
@@ -141,7 +144,8 @@ export function CartProvider({
 function CartDrawer() {
   const { items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [showProductSearch, setShowProductSearch] = useState(false);
-  const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price) * item.qty, 0);
+  const savings = orderSavings(items);
+  const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku) * item.qty, 0);
 
   const drawerRecommendations = useMemo(
     () => selectRecommendations(items, recommendations, items.at(-1)?.productId ?? null, 3),
@@ -176,7 +180,8 @@ function CartDrawer() {
                 <p className="font-semibold text-base leading-snug">{item.name}</p>
                 <p className="text-xs text-muted mt-1">Referencia: {item.sku}</p>
 
-                <p className="text-sm font-bold text-copper">{formatCOP(getPublicPrice(item.price) * item.qty)}</p>
+                {getDiscountPricing(item.price,item.sku).savings>0 && <div className="text-xs"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original*item.qty)}</del> <span className="font-semibold text-green">Te ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span></div>}
+                <p className="text-sm font-bold text-copper">{formatCOP(getPublicPrice(item.price,item.sku) * item.qty)}</p>
                 <p className="text-[11px] font-semibold text-slate-dark">IVA incluido</p>
                 <div className="flex gap-2 items-center mt-2">
                   <button type="button" aria-label={"Quitar una unidad de " + item.name} onClick={() => updateQty(index, -1)} className="h-11 w-11 border border-hair rounded-lg flex items-center justify-center"><Minus size={18}/></button>
@@ -200,13 +205,14 @@ function CartDrawer() {
         <footer className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-hair bg-white">
           {items.length > 0 && <>
 
+            {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
             <div className="flex justify-between text-base mb-1"><span>Subtotal</span><strong>{formatCOP(subtotal)}</strong></div>
 
             <p className="text-sm text-muted mb-3">IVA incluido. Envío por confirmar según destino.</p>
-            <Link href="/checkout" onClick={() => setOpen(false)}
+            {subtotal<MIN_PRODUCTS ? <div className="rounded-xl bg-cyan-50 p-3" role="status"><p className="text-sm font-semibold text-graphite">{missingMinimum(subtotal)}</p><progress aria-label="Avance al mínimo del pedido" className="mt-2 w-full accent-copper" max={MIN_PRODUCTS} value={subtotal}/><Link href="/productos" onClick={()=>setOpen(false)} className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-graphite font-bold text-neon">Completar mi pedido →</Link></div> : <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-copper text-white flex items-center justify-center text-base font-bold text-center px-4">
               Finalizar pedido →
-            </Link>
+            </Link>}
 
           </>}
           <button type="button" className="w-full min-h-12 mt-2 rounded-lg border border-hair font-semibold" onClick={() => setOpen(false)}>Seguir comprando</button>
@@ -218,7 +224,7 @@ function CartDrawer() {
 
 function RecommendationCard({ product, compact = false }: { product: CartRecommendation; compact?: boolean }) {
   const { addItem, setOpen } = useCart();
-  const offer = getDiscountPricing(product.price);
+  const offer = getDiscountPricing(product.price,product.sku);
   const addRecommendation = () => {
     addItem({
       productId: product.id,
@@ -239,10 +245,10 @@ function RecommendationCard({ product, compact = false }: { product: CartRecomme
       </div>
       <div className="min-w-0 flex-1">
         <p className={`${compact ? "text-xs" : "text-sm"} font-semibold leading-snug line-clamp-2`}>{product.name}</p>
-        {isImported(product.sku)?<p className="text-xs text-green">Te ahorras $0</p>:(<p className="mt-1 text-xs text-muted line-through">{formatCOP(offer.original)}</p>)}
-        <p className="text-xs font-bold text-copper">{product.hasVariants ? "Desde " : ""}{formatCOP(offer.current)} {!isImported(product.sku) && <span className="text-green">(-30%)</span>}</p>
+        {offer.savings>0 && <p className="text-xs"><del>{formatCOP(offer.original)}</del> <span className="text-green">Te ahorras {formatCOP(offer.savings)}</span></p>}
+        <p className="text-xs font-bold text-copper">{product.hasVariants ? "Desde " : ""}{formatCOP(offer.current)} {offer.savings>0 && <span className="text-green">(-{offer.discountPercent}%)</span>}</p>
       </div>
-      {product.hasVariants ? (
+      {product.hasVariants || quoteOnly(product.sku) ? (
         <Link href={`/productos/${product.slug}`} onClick={() => setOpen(false)} className="min-h-11 px-3 rounded-lg border border-copper text-copper text-xs font-bold flex items-center justify-center text-center">
           Elegir opción
         </Link>

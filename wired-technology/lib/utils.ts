@@ -1,3 +1,4 @@
+import { campaignRate } from "./wired-offers";
 import { clsx, type ClassValue } from "clsx";
 
 export function cn(...inputs: ClassValue[]) {
@@ -12,21 +13,16 @@ export const IVA_RATE = 0.19;
 
 // Los precios guardados en el catálogo son valores antes de IVA. Todo precio
 // público y todo cobro se calculan desde esta función para evitar diferencias.
-export function getPublicPrice(netPrice: number | string | null | undefined) {
-  const net = Math.max(0, Number(netPrice) || 0);
-  return Math.round(net * (1 + IVA_RATE));
+export function getPublicPrice(netPrice: number | string | null | undefined, sku?:string|null) {
+  const list = Math.round(Math.max(0,Number(netPrice)||0)*(1+IVA_RATE));
+  return Math.round(list*(100-campaignRate(sku))/100);
 }
 
-export function getDiscountPricing(currentPrice: number | string | null | undefined) {
-  const current = getPublicPrice(currentPrice);
-  const original = current > 0 ? Math.round(current / 0.7) : 0;
-
-  return {
-    current,
-    original,
-    savings: Math.max(0, original - current),
-    discountPercent: 30,
-  };
+export function getDiscountPricing(currentPrice: number | string | null | undefined,sku?:string|null) {
+  const current = getPublicPrice(currentPrice,sku);
+  const rate = campaignRate(sku);
+  const original = rate ? getPublicPrice(currentPrice) : hasMarketplaceOffer(sku) ? Math.round(current / 0.7) : current;
+  return {current,original,savings:original-current,discountPercent:rate || (hasMarketplaceOffer(sku)?30:0)};
 }
 
 // Los dúplex de aleación usan un precio final calculado desde la lista mayorista
@@ -34,6 +30,7 @@ export function getDiscountPricing(currentPrice: number | string | null | undefi
 // general del catálogo como si fuera una rebaja real.
 export function hasMarketplaceOffer(sku: string | null | undefined) {
   const normalizedSku = String(sku || "").toUpperCase();
+  if (campaignRate(sku)) return true;
   return !isImported(sku) && !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
 }
 
@@ -113,3 +110,13 @@ export const PAY_LABELS: Record<string, string> = {
 export function isImported(sku?:string|null){return /^WT-F[PV]-\d{4}/.test(sku||"")}
 export function rangePrice(sku?:string|null){return /^WT-FV-\d{4}/.test(sku||"")}
 export function quoteOnly(sku?:string|null){return rangePrice(sku)||sku==="WT-FP-0530"||sku==="WT-FP-0501"}
+
+export function orderSavings(items: Array<{price:number;sku:string;qty:number}>) {
+  return items.reduce((sum,item)=>sum+getDiscountPricing(item.price,item.sku).savings*item.qty,0);
+}
+
+export const MIN_PRODUCTS = 5000;
+export const minimumMessage = "Pedido mínimo de "+formatCOP(MIN_PRODUCTS)+" en productos después de descuentos, sin envío ni recargos. Puedes combinar referencias.";
+export function missingMinimum(subtotal:number) {
+  return "Te faltan "+formatCOP(MIN_PRODUCTS-subtotal)+" para el mínimo de "+formatCOP(MIN_PRODUCTS)+". Suma unidades o combina productos.";
+}

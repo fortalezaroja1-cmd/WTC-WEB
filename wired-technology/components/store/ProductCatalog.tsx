@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Download, LoaderCircle, Package, Plus, Search, SlidersHorizontal, ShoppingCart } from "lucide-react";
-import { formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { MIN_PRODUCTS, formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { useCart } from "@/components/store/CartProvider";
 import { trackMetaEvent } from "@/lib/meta-events";
 import { StoreRating } from "@/components/store/StoreRating";
@@ -130,7 +130,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
       content_ids: [product.sku],
       content_type: "product",
       content_name: product.name,
-      value: getPublicPrice(product.price),
+      value: getPublicPrice(product.price,product.sku),
       currency: "COP",
       num_items: 1,
     });
@@ -218,7 +218,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
         doc.setTextColor(198, 123, 66);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(13);
-        doc.text(product.price ? (rangePrice(product.sku)?"Desde ":"")+formatCOP(getPublicPrice(product.price)) : "Consultar", x + 6, y + cardHeight - 8);
+        doc.text(product.price ? (rangePrice(product.sku)?"Desde ":"")+formatCOP(getPublicPrice(product.price,product.sku)) : "Consultar", x + 6, y + cardHeight - 8);
         doc.setTextColor(107, 116, 128);
         doc.setFont("helvetica", "normal");
         doc.setFontSize(6.8);
@@ -276,7 +276,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.slice(0,shown).map((product) => {
-              const offer = getDiscountPricing(product.price);
+              const offer = getDiscountPricing(product.price,product.sku);
               const showOffer = hasMarketplaceOffer(product.sku);
               const inventoryTracked = isInventoryTracked(product.sku);
               const canOrder = !inventoryTracked || product.totalStock > 0;
@@ -290,7 +290,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center bg-[#f5f9fb]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
                     )}
-                    {showOffer && <span className="absolute left-0 top-0 bg-[#06141e] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-white shadow-sm">Oferta -{offer.discountPercent}%</span>}
+                    {showOffer && <span className="absolute left-0 top-0 bg-neon px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-graphite shadow-sm">Oferta -{offer.discountPercent}%</span>}
                     <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
 
                   </div>
@@ -308,7 +308,8 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                   </div>
                   <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`} · IVA incluido</div>
                   {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
-          {isImported(product.sku) && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}
+          {offer.current>0 && offer.current<MIN_PRODUCTS && <p className="mt-1 text-xs font-semibold text-copper">Combina productos · Mínimo {formatCOP(MIN_PRODUCTS)} por pedido</p>}
+          {isImported(product.sku) && !showOffer && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}
 
                   <div className="mt-3 border-t border-hair pt-3">
                     <div className={`text-[11px] font-bold uppercase tracking-wide ${canOrder ? (lowStock ? "text-[#006584]" : "text-green") : "text-alert"}`}>
