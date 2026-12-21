@@ -1,3 +1,4 @@
+import {QuoteAdd} from "@/components/store/RollCart";
 import {rolls} from "@/lib/rolls";
 import {RollDetails} from "@/components/store/RollDetails";
 import { brandLight } from "@/lib/brand-light";
@@ -195,7 +196,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               <p className="text-3xl font-bold text-copper">{viewPrice?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</p>
               {showOffer && <div className="flex flex-wrap items-center gap-2"><del className="text-muted">{formatCOP(offer.original)}</del><strong className="text-green">Te ahorras {formatCOP(offer.savings)}</strong></div>}
               <p className="mt-2 rounded-lg bg-cyan-50 p-3 text-sm">{minimumMessage}</p><p className="my-3 text-sm">{rangePrice(product.sku)?"Precio y ahorro de la presentación de menor valor. Confirma tu medida y disponibilidad por WhatsApp.":"Confirma la referencia, el precio y la disponibilidad antes de pagar."}</p>
-              <a target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola Wired, me interesa "+product.name+" ("+product.sku+"). ¿Qué opciones y precios tienen disponibles?")}`} className="block rounded-lg bg-green px-4 py-4 text-center font-bold text-white">Consultar por WhatsApp</a>
+              <QuoteAdd sku={product.sku}/>
+              <a target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola Wired, me interesa "+product.name+" ("+product.sku+"). ¿Qué opciones y precios tienen disponibles?")}`} className="block py-3 text-center text-sm font-semibold underline">Consultar por WhatsApp</a>
             </div> : (
             <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.filter(item=>!quoteOnly(item.sku)).map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: item.images[0]?.url || null }))} whatsapp={whatsapp} />
             )}

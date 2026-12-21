@@ -61,11 +61,13 @@ export function OutsideCheckout({ children, fallback = null }: { children: React
 export function CartProvider({
   children,
   recommendations,
+  quotes=[],
   whatsapp,
 }: {
   children: ReactNode;
   whatsapp: string;
   recommendations: CartRecommendation[];
+  quotes?: CartRecommendation[];
 }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [open, setOpen] = useState(false);
@@ -135,7 +137,7 @@ export function CartProvider({
 
 
   return (
-    <RollProvider show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}

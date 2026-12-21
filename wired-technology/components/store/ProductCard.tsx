@@ -1,3 +1,4 @@
+import {QuoteAdd} from "./RollCart";
 import { brandLight } from "@/lib/brand-light";
 import { galleryUrl } from "@/lib/gallery-url";
 import Link from "next/link";
@@ -25,9 +26,9 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
   const lowStock = totalStock > 0 && totalStock <= 10;
 
   return (
-    <Link style={brandLight(brand)}
+    <div className="flex h-full flex-col gap-2"><Link style={brandLight(brand)}
       href={`/productos/${slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
+      className="group flex flex-1 flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
     >
       <div className="relative aspect-square overflow-hidden rounded-[18px] bg-[#f6f9fc]">
         {image ? (
@@ -87,6 +88,8 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
         </div>
       </div>
     </Link>
+    {quoteOnly(sku)&&<QuoteAdd sku={sku}/>}
+    </div>
   );
 }
 

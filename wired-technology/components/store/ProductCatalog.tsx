@@ -1,4 +1,5 @@
 "use client";
+import {QuoteAdd} from "./RollCart";
 import {RollPicker} from "./RollCart";
 
 import {CatalogGallery} from "./ProductGallery";
@@ -339,8 +340,10 @@ export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
                   </div>
 
                   <div className="mt-auto pt-4">
-                  {["WT-AL-10","WT-AL-12","WT-AL-14","WT-C7H-12"].includes(product.sku) ? (<Link href={"/productos/"+product.slug} className="flex min-h-11 w-full items-center justify-center rounded-lg bg-graphite text-sm font-bold text-white">Elegir versión</Link>) : !canOrder || quoteOnly(product.sku) ? (
-                    <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-hair text-sm font-bold">Ver detalles</Link>
+                  {["WT-AL-10","WT-AL-12","WT-AL-14","WT-C7H-12"].includes(product.sku) ? (<Link href={"/productos/"+product.slug} className="flex min-h-11 w-full items-center justify-center rounded-lg bg-graphite text-sm font-bold text-white">Elegir versión</Link>) : quoteOnly(product.sku) ? (
+                    <QuoteAdd sku={product.sku}/>
+                  ) : !canOrder ? (
+                    <button type="button" disabled className="min-h-11 w-full rounded-lg bg-paper text-sm font-bold text-muted">Agotado</button>
                   ) : product.hasVariants ? (
                     <button type="button" onClick={()=>{select(product.id);choose("");quantity(1)}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white hover:bg-copper"><SlidersHorizontal size={18}/> Agregar al carrito</button>
                   ) : (

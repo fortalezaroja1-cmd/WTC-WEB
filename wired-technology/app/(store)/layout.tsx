@@ -43,7 +43,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const cfg: Record<string, string> = {};
   settings.forEach((s) => (cfg[s.key] = s.value));
 
-  const recommendations: CartRecommendation[] = recommendationProducts.filter(p=>!quoteOnly(p.sku)).map(product => {
+  const catalogItems: CartRecommendation[] = recommendationProducts.map(product => {
     const hasVariants = product.variants.length > 0;
     // El precio publicado ya tiene el 30 % aplicado. Todas las superficies de
     // compra deben usar el mismo valor para evitar discrepancias en el carrito.
@@ -118,7 +118,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <CartProvider whatsapp={whatsapp} recommendations={recommendations}>
+    <CartProvider whatsapp={whatsapp} recommendations={catalogItems.filter(p=>!quoteOnly(p.sku))} quotes={catalogItems.filter(p=>quoteOnly(p.sku))}>
       <MetaPixelConsent />
       <OutsideCheckout>
       {entryPromotion && (

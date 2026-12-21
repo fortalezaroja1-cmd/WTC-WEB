@@ -1,6 +1,9 @@
 "use client";
 
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react";
+import type {CartRecommendation} from "./CartProvider";
+import {galleryUrl} from "@/lib/gallery-url";
+import {rangePrice,getPublicPrice} from "@/lib/utils";
 import Link from "next/link";
 import {Trash2} from "lucide-react";
 import {rolls,rollImages,type Roll} from "@/lib/rolls";
@@ -15,14 +18,37 @@ const choices=rolls.flatMap(roll=>(roll.mode==="aluminio"?[...roll.colors,"Sin e
   roll,color,index,id:keyFor(roll,index),max:roll.amount?80:999
 }}));
 type Counts=Record<string,number>;
-type State={counts:Counts;count:number;ready:boolean;change:(id:string,n:number)=>void;show:()=>void;phone:string};
+type Requests=Record<string,{qty:number;note:string}>;
+const requestKey="wt_quote_cart_v1";
+type State={quotes:CartRecommendation[];requests:Requests;edit:(sku:string,delta:number,note?:string)=>void;counts:Counts;count:number;ready:boolean;change:(id:string,n:number)=>void;show:()=>void;phone:string};
 const Context=createContext<State|null>(null);
 export function useRollCart(){
  const state=useContext(Context);
  if(!state)throw new Error("Carrito de consultas no disponible");
  return state;
 }
-export function RollProvider({children,show,phone}:{children:ReactNode;show:()=>void;phone:string}){
+export function RollProvider({children,show,phone,quotes}:{quotes:CartRecommendation[];children:ReactNode;show:()=>void;phone:string}){
+ const [requests,save]=useState<Requests>({});
+ useEffect(()=>{
+   try{
+     const raw=JSON.parse(localStorage.getItem(requestKey)||"{}");
+     const cleaned:Requests={};
+     for(const {sku} of quotes){
+       const line=raw?.[sku];
+       if(Number.isInteger(line?.qty)&&line.qty>0)cleaned[sku]={qty:Math.min(999,line.qty),note:String(line.note||"").slice(0,120)};
+     }
+     save(cleaned);
+   }catch{}
+ },[]);
+ function edit(sku:string,delta:number,note?:string){
+   save(prev=>{
+     const next={...prev};
+     const qty=Math.min(999,(prev[sku]?.qty||0)+delta);
+     if(qty>0)next[sku]={qty,note:note??prev[sku]?.note??""};
+     else delete next[sku];
+     return next;
+   });
+ }
  const [counts,set]=useState<Counts>({});
  const [ready,start]=useState(false);
  useEffect(()=>{
@@ -35,6 +61,7 @@ export function RollProvider({children,show,phone}:{children:ReactNode;show:()=>
    start(true);
  },[]);
  useEffect(()=>{if(ready)try{localStorage.setItem(storageKey,JSON.stringify(counts))}catch{}},[ready,counts]);
+ useEffect(()=>{if(ready)try{localStorage.setItem(requestKey,JSON.stringify(requests))}catch{}},[ready,requests]);
  function change(id:string,n:number){
    const item=choices.find(c=>c.id===id);
    if(!item||!Number.isInteger(n))return;
@@ -45,7 +72,7 @@ export function RollProvider({children,show,phone}:{children:ReactNode;show:()=>
      return next;
    });
  }
- return <Context.Provider value={{ready,counts,change,show,phone,count:Object.values(counts).reduce((s,n)=>s+n,0)}}>{children}</Context.Provider>;
+ return <Context.Provider value={{quotes,requests,edit,ready,counts,change,show,phone,count:quotes.reduce((n,p)=>n+(requests[p.sku]?.qty||0),0)+Object.values(counts).reduce((s,n)=>s+n,0)}}>{children}</Context.Provider>;
 }
 
 export function RollPicker({roll,index,onView,compact=false}:{roll:Roll;index:number;onView:(index:number)=>void;compact?:boolean}){
@@ -82,14 +109,43 @@ export function RollPicker({roll,index,onView,compact=false}:{roll:Roll;index:nu
  </div>
 }
 
+export function QuoteAdd({sku}:{sku:string}){
+ const {edit,show,ready,requests}=useRollCart();
+ const max=(requests[sku]?.qty||0)>=999;
+ return <div className="space-y-1">
+   <button type="button" disabled={!ready} onClick={()=>{if(!max)edit(sku,1);show()}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite px-2 text-sm font-bold text-white hover:bg-copper disabled:opacity-60">
+     {max?"Ver carrito":"Agregar al carrito"}
+   </button>
+   <p className="text-center text-xs text-muted">Precio por confirmar en WhatsApp</p>
+ </div>
+}
+
 export function RollLines({close}:{close?:()=>void}){
- const {counts,change,count,phone}=useRollCart();
+ const {counts,change,count,phone,quotes,requests,edit}=useRollCart();
+ const pending=quotes.filter(p=>requests[p.sku]);
  if(!count)return null;
  const lines=choices.filter(c=>counts[c.id]);
- const message=["Hola Wired, quiero consultar estos rollos:",...lines.map(({roll,id,color})=>counts[id]+" × "+roll.name+" · "+color),"¿Me confirman disponibilidad, ficha técnica y precio final?"].join("\n");
+ const message=["Hola Wired, quiero consultar estos productos:",...pending.map(p=>requests[p.sku].qty+" × "+p.name+" ("+p.sku+")"+(requests[p.sku].note?" · "+requests[p.sku].note:"")),...lines.map(({roll,id,color})=>counts[id]+" × "+roll.name+" · "+color),"¿Me confirman disponibilidad, ficha técnica y precio final?"].join("\n");
  return <section className="my-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3">
-  <h3 className="font-bold">Rollos en consulta · {count}</h3>
+  <h3 className="font-bold">{pending.length?"Productos":"Rollos"} en consulta · {count}</h3>
   <p className="text-xs text-muted">Se consultan por separado. No se suman al cobro ni al mínimo del pedido.</p>
+  {pending.map(({sku,name,slug,image,price,variants})=>{
+    const {qty,note}=requests[sku];
+    return <div key={sku} className="space-y-2 border-b border-cyan-100 py-3 text-sm">
+      <Link href={"/productos/"+slug} onClick={close} className="flex items-center gap-3">
+        {image&&<img src={galleryUrl(image)} alt="" className="size-14 rounded-lg bg-white object-contain"/>}
+        <div><b>{name}</b><p>{price>0&&rangePrice(sku)?"Desde "+formatCOP(getPublicPrice(price,sku)):"Precio por confirmar"}</p></div>
+      </Link>
+      <input aria-label={"Medida o presentación de "+name} placeholder="Medida o presentación (opcional)" maxLength={120} value={note} list={"medidas-"+sku} onChange={e=>edit(sku,0,e.target.value)} className="min-h-11 w-full rounded-lg border bg-white px-2"/>
+      <datalist id={"medidas-"+sku}>{variants.map(v=><option key={v.id} value={v.name}/>)}</datalist>
+      <div className="flex items-center justify-between">
+        <button type="button" className="size-10 rounded-lg border bg-white" aria-label={"Restar "+name} disabled={qty<=1} onClick={()=>edit(sku,-1)}>−</button>
+        <b>{qty}</b>
+        <button type="button" className="size-10 rounded-lg border bg-white" aria-label={"Sumar "+name} disabled={qty>=999} onClick={()=>edit(sku,1)}>+</button>
+        <button type="button" className="grid size-10 place-items-center text-alert" aria-label={"Eliminar "+name} onClick={()=>edit(sku,-qty)}><Trash2 size={17}/></button>
+      </div>
+    </div>
+  })}
   {lines.map(({roll,id,color,index,max})=><div key={id} className="flex gap-3 border-b border-cyan-100 py-3">
     <Link href={"/productos/"+roll.slug+"?vista="+Math.max(0,index)} onClick={close}><img src={rollImages(roll)[index<0?3:index].url} alt={roll.name+" "+color} className="size-16 shrink-0 rounded-lg object-cover"/></Link>
     <div className="min-w-0 flex-1 text-sm"><p className="font-bold">{roll.amount?"9 hilos #12 · "+color:"Aluminio #12 · "+color}</p>
@@ -106,6 +162,6 @@ export function RollLines({close}:{close?:()=>void}){
      <button type="button" aria-label={"Eliminar "+roll.name+" "+color} className="grid size-10 place-items-center text-alert" onClick={()=>change(id,-counts[id])}><Trash2 size={17}/></button>
     </div></div>
   </div>)}
-  <a className="mt-3 block rounded-xl bg-graphite px-3 py-3 text-center text-sm font-bold text-neon" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar rollos por WhatsApp →</a>
+  <a className="mt-3 block rounded-xl bg-graphite px-3 py-3 text-center text-sm font-bold text-neon" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>
  </section>
 }
