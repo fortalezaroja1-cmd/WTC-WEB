@@ -453,4 +453,9 @@ const offers: Record<string,number> = {
   "WT-FV-0498": 50,
   "WT-FV-0499": 50,
 };
-export const campaignRate = (sku?:string|null) => offers[String(sku||"").toUpperCase()] ?? 0;
+export const featuredSkus=["WT-FP-0004","WT-FP-0383","WT-FP-0168","WT-FP-0006","WT-FP-0267"];
+export const featuredEnd=Date.parse("2027-01-01T00:00:00-05:00");
+export const campaignRate = (sku?:string|null) => {
+  const key=String(sku||"").toUpperCase();
+  return featuredSkus.includes(key)&&Date.now()>=featuredEnd ? 0 : offers[key]??0;
+};

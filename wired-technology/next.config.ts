@@ -1,8 +1,3 @@
-import {execFileSync} from "node:child_process";
-if(process.env.VERCEL && process.argv.includes("build") && !process.env.WIRED_AUDITED) {
-  process.env.WIRED_AUDITED="yes";
-  try {execFileSync(process.execPath,["scripts/check-gallery.mjs"],{stdio:"inherit",timeout:120000})} catch {console.warn("FOTOS_WIRED incomplete")}
-}
 import type { NextConfig } from "next";
 
 const securityHeaders = [

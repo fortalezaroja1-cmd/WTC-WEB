@@ -182,7 +182,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           </div>
         </footer>
 
-        <WiredAssistant audience="customer" />
+        <WiredAssistant phone={whatsapp} audience="customer" />
         </OutsideCheckout>
       </div>
     </CartProvider>

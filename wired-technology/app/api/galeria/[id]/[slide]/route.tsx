@@ -64,8 +64,12 @@ async function compose(id:string,i:number,url:string){
   if(!cutout){
     // Preserve opaque product details. Extend just the outside edges of real scenes.
     if(white>.78*perimeter){
-      return sharp({create:{width:960,height:960,channels:3,background:"#fff"}})
-        .composite([{input:item,left,top}]).jpeg({quality:94,chromaSubsampling:"4:4:4"}).toBuffer();
+      // Low-contrast photographic surface. Multiply continuously instead of
+      // removing white pixels, so white housings and fine wires stay intact.
+      const surface=await sharp(await panel("fondos",Number(id.replace(/\D/g,""))%4))
+        .modulate({saturation:0.2}).blur(5).linear(.14,218).png().toBuffer();
+      return sharp(surface).composite([{input:item,left,top,blend:"multiply"}])
+        .jpeg({quality:94,chromaSubsampling:"4:4:4"}).toBuffer();
     }
     const original=await sharp(item).flatten({background:"#fff"}).resize(960,960,{fit:"inside"}).png().toBuffer({resolveWithObject:true});
     const dx=960-original.info.width,dy=960-original.info.height;

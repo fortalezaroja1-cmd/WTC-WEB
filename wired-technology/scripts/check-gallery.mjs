@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import {readFile} from "node:fs/promises";
-if(true){
+if(process.argv.includes("--audit")){
 const sources=JSON.parse(await readFile("lib/ferreteria.json","utf8"));
 const root="https://yjnplqaqnagulrrkynas.supabase.co/storage/v1/object/public/neguar-imagenes/productos/";
 const list=Object.entries(sources).flatMap(([id,x])=>x.p.map(u=>[id,root+u]));

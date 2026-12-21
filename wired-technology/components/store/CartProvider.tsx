@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
-import { MIN_PRODUCTS, missingMinimum, orderSavings, formatCOP, getDiscountPricing, getPublicPrice, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { isInventoryTracked, MIN_PRODUCTS, missingMinimum, orderSavings, formatCOP, getDiscountPricing, getPublicPrice, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
 export interface CartItem {
@@ -294,7 +294,7 @@ function selectRecommendations(
   ];
   const match=rules.find(([test])=>test.test(clean(focusItem?.name||"")))?.[1];
   const gap=MIN_PRODUCTS-items.reduce((s,p)=>s+getPublicPrice(p.price,p.sku)*p.qty,0);
-  const ranked=catalog.filter(p=>!cartProductIds.has(p.id)&&!quoteOnly(p.sku)&&p.price>0&&(p.stock>0||isImported(p.sku)))
+  const ranked=catalog.filter(p=>!cartProductIds.has(p.id)&&!quoteOnly(p.sku)&&p.price>0&&(p.stock>0||!isInventoryTracked(p.sku)))
     .map(p=>{
       const price=getPublicPrice(p.price,p.sku);
       const related=match?.test(clean(p.name));
