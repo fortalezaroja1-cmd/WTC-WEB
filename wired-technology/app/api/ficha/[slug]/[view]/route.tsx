@@ -29,7 +29,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string;view
  if(!/^[0-4]$/.test(view))return new Response(null,{status:404});
  const i=Number(view),roll=rolls.find(r=>r.slug===slug);
  if(roll&&i<4){
-   const file=roll.amount?await readFile(path.join(process.cwd(),"public/ferreteria/roll-nine.jpg")):await readFile(path.join(process.cwd(),"public/ferreteria/roll-al.jpg"));
+   const file=roll.amount?await readFile(path.join(process.cwd(),"public/ferreteria/roll-nine.jpg")):await readFile(path.join(process.cwd(),"public/ferreteria/roll-al-colores.jpg"));
    const source=sharp(file),m=await source.metadata(),w=Math.floor(m.width!/2),h=Math.floor(m.height!/2);
    return jpg(await source.extract({left:(i%2)*w+3,top:Math.floor(i/2)*h+3,width:w-6,height:h-6}).jpeg({quality:94}).toBuffer());
  }
@@ -50,7 +50,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string;view
  const variants=p?.variants.map(v=>v.name)||[];
  const specs=p?.specs.map(s=>s.key+" · "+s.value).filter(t=>t.length<90)||[];
  const tag=roll?"FICHA DE REFERENCIA":["PRODUCTO","REFERENCIA","FICHA TÉCNICA",variants.length?"PRESENTACIONES":"DESCRIPCIÓN","ENTREGA"][i];
- const lines=roll?(roll.amount?["Calibre 12 · 9 hilos en aleación","100 metros por rollo","Verde, blanco, negro y rojo","Sin certificación RETIE · Venta pendiente"]:["Aluminio · Calibre 12","Presentación y precio por confirmar","Envío incluido"]):
+ const lines=roll?(roll.amount?["Calibre 12 · 9 hilos en aleación","100 metros por rollo","Verde, blanco, negro y rojo","Sin certificación RETIE · Venta pendiente"]:["Aluminio · Calibre 12","Rojo, blanco y negro","Presentación y precio por confirmar","Envío incluido"]):
  i===4?["Recoge en Wired sin flete ni recargo","Domicilio o retiro en oficina según cobertura","Contraentrega con 4 % de recargo fuera de Wired"]:
  i===3?(variants.length?variants:[p!.description?.trim().slice(0,245)||p!.category.name,"Venta por "+p!.unit]):
  i===2?(specs.length?specs:[p!.category.name,p!.brand.name,"Unidad de venta · "+p!.unit]):

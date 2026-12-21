@@ -16,8 +16,8 @@ function RollSelection({roll}:{roll:Roll}){
 }
 function RollView({roll,initial}:{roll:Roll;initial:number}){
  const [view,set]=useState(initial);
- const [color,pick]=useState(roll.amount&&initial<4?initial:0);
- function choose(i:number){set(i);if(roll.amount&&i<4)pick(i)}
+ const [color,pick]=useState(initial<roll.colors.length?initial:0);
+ function choose(i:number){set(i);if(i<roll.colors.length)pick(i)}
  return <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-8">
    <Link className="font-semibold text-copper" href="/categorias/cables-y-alambres">← Cables y Alambres</Link>
    <div className="mt-6 grid items-start gap-7 lg:grid-cols-[1.25fr_1fr]">
@@ -27,7 +27,7 @@ function RollView({roll,initial}:{roll:Roll;initial:number}){
        <strong className="block text-xl sm:text-3xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" por rollo":"Consultar precio"}</strong>
        <p className="text-sm">Envío incluido · Imágenes ilustrativas</p>
        <RollPicker roll={roll} index={color} onView={choose}/>
-       <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?"Precio previsto. Sin certificación RETIE. Venta pendiente de verificación técnica.":"Metraje, color y disponibilidad por confirmar."}</p>
+       <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?"Precio previsto. Sin certificación RETIE. Venta pendiente de verificación técnica.":"Metraje y disponibilidad por confirmar."}</p>
      </div>
    </div>
  </div>

@@ -6,13 +6,14 @@ import {Trash2} from "lucide-react";
 import {rolls,rollImages,type Roll} from "@/lib/rolls";
 import {formatCOP,waLink} from "@/lib/utils";
 
-const colors=["Verde","Blanco","Negro","Rojo"];
-const swatches=["#087847","#fff","#141414","#dc2626"];
+const swatches:Record<string,string>={Verde:"#087847",Blanco:"#fff",Negro:"#141414",Rojo:"#dc2626"};
 const storageKey="wired_roll_queries_v1";
-const keyFor=(roll:Roll,index:number)=>roll.sku+"-"+index;
-const choices=rolls.flatMap(roll=>(roll.amount?colors:["Por confirmar"]).map((color,index)=>({
+const keyFor=(roll:Roll,index:number)=>roll.sku+"-"+(roll.mode==="aluminio"&&index>=0?roll.colors[index]:Math.max(0,index));
+const choices=rolls.flatMap(roll=>(roll.mode==="aluminio"?[...roll.colors,"Sin elegir"]:roll.colors).map((color,i)=>{
+  const index=i<roll.colors.length?i:-1;
+  return {
   roll,color,index,id:keyFor(roll,index),max:roll.amount?80:999
-})));
+}}));
 type Counts=Record<string,number>;
 type State={counts:Counts;count:number;ready:boolean;change:(id:string,n:number)=>void;show:()=>void;phone:string};
 const Context=createContext<State|null>(null);
@@ -55,13 +56,14 @@ export function RollPicker({roll,index,onView,compact=false}:{roll:Roll;index:nu
  const room=(roll.amount?80:999)-existing;
  const qty=Number(input);
  const valid=Number.isInteger(qty)&&qty>0&&qty<=room;
- const name=roll.amount?colors[index]:"Aluminio #12";
+ const colors=roll.colors;
+ const name=colors[index];
  return <div className="space-y-3 text-graphite">
-   {roll.amount>0&&<div>
+   {colors.length>0&&<div>
      <p className="mb-2 text-sm">Color elegido · <b>{name}</b></p>
      <div className="flex flex-wrap gap-2">{colors.map((color,i)=><button key={color} type="button" title={color} aria-label={"Elegir "+color} aria-pressed={i===index} onClick={()=>onView(i)}
        className={"flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 text-sm font-bold "+(index===i?"border-cyan-600 bg-cyan-50 ring-1 ring-cyan-600":"border-hair bg-white")}>
-       <span className="grid size-6 place-items-center rounded-full border border-black/15" style={{background:swatches[i],color:i===1?"black":"white"}}>{index===i?"✓":""}</span>{!compact&&color}
+       <span className="grid size-6 place-items-center rounded-full border border-black/15" style={{background:swatches[color],color:color==="Blanco"?"black":"white"}}>{index===i?"✓":""}</span>{!compact&&color}
      </button>)}</div>
    </div>}
    <div className="flex flex-wrap items-center justify-between gap-2">
@@ -84,18 +86,18 @@ export function RollLines({close}:{close?:()=>void}){
  const {counts,change,count,phone}=useRollCart();
  if(!count)return null;
  const lines=choices.filter(c=>counts[c.id]);
- const message=["Hola Wired, quiero consultar estos rollos:",...lines.map(({roll,id,color})=>counts[id]+" × "+roll.name+(roll.amount?" · "+color:"")),"¿Me confirman disponibilidad, ficha técnica y precio final?"].join("\n");
+ const message=["Hola Wired, quiero consultar estos rollos:",...lines.map(({roll,id,color})=>counts[id]+" × "+roll.name+" · "+color),"¿Me confirman disponibilidad, ficha técnica y precio final?"].join("\n");
  return <section className="my-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3">
   <h3 className="font-bold">Rollos en consulta · {count}</h3>
   <p className="text-xs text-muted">Se consultan por separado. No se suman al cobro ni al mínimo del pedido.</p>
   {lines.map(({roll,id,color,index,max})=><div key={id} className="flex gap-3 border-b border-cyan-100 py-3">
-    <Link href={"/productos/"+roll.slug+"?vista="+index} onClick={close}><img src={rollImages(roll)[index].url} alt={roll.name+" "+color} className="size-16 shrink-0 rounded-lg object-cover"/></Link>
-    <div className="min-w-0 flex-1 text-sm"><p className="font-bold">{roll.amount?"9 hilos #12 · "+color:"Aluminio #12"}</p>
-    {roll.amount>0&&<select className="my-1 min-h-10 rounded-lg border bg-white px-2" aria-label={"Cambiar color "+color} value={index} onChange={e=>{
+    <Link href={"/productos/"+roll.slug+"?vista="+Math.max(0,index)} onClick={close}><img src={rollImages(roll)[index<0?3:index].url} alt={roll.name+" "+color} className="size-16 shrink-0 rounded-lg object-cover"/></Link>
+    <div className="min-w-0 flex-1 text-sm"><p className="font-bold">{roll.amount?"9 hilos #12 · "+color:"Aluminio #12 · "+color}</p>
+    {roll.colors.length>0&&<select className="my-1 min-h-10 rounded-lg border bg-white px-2" aria-label={"Cambiar color "+color+" de "+roll.name} value={index} onChange={e=>{
        const next=keyFor(roll,Number(e.target.value));
        if(next===id||(counts[next]||0)+counts[id]>max)return;
        change(next,counts[id]);change(id,-counts[id]);
-     }}>{colors.map((label,i)=><option key={label} value={i} disabled={i!==index&&(counts[keyFor(roll,i)]||0)+counts[id]>max}>{label}</option>)}</select>}
+     }}>{index<0&&<option value={-1} disabled>Elegir color</option>}{roll.colors.map((label,i)=><option key={label} value={i} disabled={i!==index&&(counts[keyFor(roll,i)]||0)+counts[id]>max}>{label}</option>)}</select>}
     <p>{roll.amount?formatCOP(counts[id]*roll.amount)+" estimado":"Precio por confirmar"}</p>
     <div className="mt-2 flex items-center justify-between">
      <button type="button" aria-label={"Restar "+color} className="size-10 rounded-lg border bg-white" disabled={counts[id]<=1} onClick={()=>change(id,-1)}>−</button>
