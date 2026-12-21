@@ -1,4 +1,3 @@
-import { RollFeature } from "@/components/store/RollFeature";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
@@ -8,7 +7,7 @@ import { IionPaymentMethods } from "@/components/store/IionPaymentMethods";
 import { StoreTrustTicker } from "@/components/store/StoreTrustTicker";
 import { customerReviews } from "@/lib/customer-reviews";
 import { cableCatalogHref } from "@/lib/storefront-navigation";
-import { getCatalogStock } from "@/lib/utils";
+import { getCatalogStock, formatCOP, getPublicPrice } from "@/lib/utils";
 import {
   ArrowRight,
   MessageCircle,
@@ -112,33 +111,37 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     }),
   ]);
 
+  const picks=await prisma.product.findMany({where:{status:"PUBLISHED",stock:{gt:0},price:{gt:0},sku:{in:["WT-BOMB-9W","WT-PAN-I12W","WT-BRK-20A"]}},orderBy:{price:"asc"}});
   const cableHref = cableCatalogHref(categories);
-  const whatsappUrl = `https://wa.me/573143506623?text=${encodeURIComponent(
-    "Hola Wired Technology, necesito ayuda para elegir una referencia y cotizar mi pedido.",
+  const contact = await prisma.siteSetting.findFirst({where:{key:"whatsapp"}});
+  const whatsappUrl = `https://wa.me/${contact?.value || "573143506623"}?text=${encodeURIComponent(
+    "Hola Wired, quiero enviarles mi lista de materiales para cotizar precios y envío.",
   )}`;
 
   return (
     <>
-      <RollFeature enabled={heroCopy.href === "/productos" || heroCopy.href === "/productos?q=cable"}>
-      <section className="overflow-hidden bg-[#f8e9dc]">
-        <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-5 py-10 sm:py-14 lg:min-h-[600px] lg:grid-cols-2 lg:gap-12">
-          <div className="mx-auto w-full max-w-[650px] lg:pl-8">
-            <span className="inline-flex rounded-full bg-white/80 px-4 py-2 text-xs font-bold uppercase tracking-wide text-copper">{heroCopy.eyebrow}</span>
-            <h1 className="mt-5 font-display text-[42px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-6xl xl:text-7xl">{heroCopy.title} <span className="text-copper">{heroCopy.accent}</span></h1>
-            <p className="mt-5 max-w-[560px] text-base leading-relaxed text-slate-dark sm:text-lg">{heroCopy.description}</p>
-            <Link href={heroCopy.href} className="mt-7 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-copper px-8 py-3 text-base font-bold text-white shadow-sm hover:bg-copper-bright sm:w-auto">{heroCopy.cta} <ArrowRight size={19}/></Link>
-            <p className="mt-3 text-sm text-slate-dark">Precios en COP · IVA incluido · Envío confirmado antes de pagar</p>
-          </div>
-          <div className="relative mx-auto w-full max-w-[650px]">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[30px] bg-white shadow-xl sm:rounded-[40px]">
-              <Image src="/hero/electricista-instalando-cable.webp" alt="Electricista instalando cable en un tablero residencial" fill priority unoptimized className="object-cover" sizes="(max-width:1024px) 100vw, 650px" />
+      <section className="bg-paper text-graphite">
+        <div className="mx-auto grid max-w-[1420px] items-center gap-6 px-5 py-7 sm:px-9 lg:grid-cols-[.95fr_1.05fr] lg:gap-12 lg:py-12 xl:px-14">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.12em] text-copper"><Zap size={18} fill="currentColor"/>{publishedCount} referencias · Envíos a toda Colombia</div>
+            <h1 className="mt-4 font-display text-[clamp(2.45rem,4.8vw,4.65rem)] font-extrabold leading-[1.04] tracking-[-.055em]">¿Ya tienes tu lista <br className="hidden xl:block"/>de materiales? <span className="block text-copper">Cotízala en un solo mensaje.</span></h1>
+            <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-slate-dark sm:text-lg">Envíanos una foto de tu lista por WhatsApp. Te confirmamos precios con IVA, disponibilidad y costo de envío antes de pagar.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-copper px-5 py-3 font-bold text-white hover:bg-copper-bright sm:w-auto"><MessageCircle size={19}/> Cotizar por WhatsApp</a>
+              <Link href={heroCopy.href} className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full border border-graphite px-5 py-3 font-bold hover:bg-white sm:w-auto">{heroCopy.href==="/productos"?"Ver catálogo":heroCopy.cta}<ArrowRight size={17}/></Link>
             </div>
-            <div className="absolute bottom-4 left-4 rounded-2xl bg-white/95 px-4 py-3 shadow-lg"><p className="text-xs font-semibold text-muted">Nuestro catálogo</p><p className="font-display text-lg font-bold">{publishedCount} referencias para tu proyecto</p></div>
+          </div>
+          <div className="relative aspect-[3/2] overflow-hidden rounded-[24px] bg-graphite">
+            <Image priority unoptimized fill src="/ferreteria/portada.jpg" alt="Rollo de cable naranja, panel LED, bombillo e interruptor automático" className="object-contain"/>
           </div>
         </div>
+        {picks.length>0 && <div className="border-y border-hair bg-white">
+          <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
+            <h2 className="py-2 text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2>
+            {picks.map(p=><Link key={p.id} href={"/productos/"+p.slug} className="flex items-center justify-between gap-3 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><span>{p.name}</span><strong className="ml-auto text-base text-copper">{formatCOP(getPublicPrice(Number(p.price)))}</strong><ArrowRight size={16}/></Link>)}
+          </div>
+        </div>}
       </section>
-
-      </RollFeature>
       <StoreTrustTicker />
 
       {/* Selección y ofertas: datos del catálogo, sin contadores inventados */}
