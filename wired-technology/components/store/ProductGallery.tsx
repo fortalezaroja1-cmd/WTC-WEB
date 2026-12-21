@@ -1,5 +1,6 @@
 "use client";
 
+import { brandLight } from "@/lib/brand-light";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -10,7 +11,7 @@ type GalleryImage = {
   alt?: string | null;
 };
 
-export function ProductGallery({ images, productName }: { images: GalleryImage[]; productName: string }) {
+export function ProductGallery({ images, productName, brand="" }: { brand?:string; images: GalleryImage[]; productName: string }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const start = useRef<number|null>(null);
   const active = images[activeIndex];
@@ -41,7 +42,7 @@ export function ProductGallery({ images, productName }: { images: GalleryImage[]
         </div>
       )}
 
-      <div onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null||images.length<2)return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>48)setActiveIndex((activeIndex+images.length+(dx<0?1:-1))%images.length);start.current=null}} className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-w-[610px] mx-auto w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
+      <div style={brandLight(brand)} onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null||images.length<2)return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>48)setActiveIndex((activeIndex+images.length+(dx<0?1:-1))%images.length);start.current=null}} className={`${images.length > 1 ? "order-1 md:order-2" : "md:col-span-2"} relative flex aspect-square max-w-[610px] mx-auto w-full items-center justify-center overflow-hidden rounded-2xl border border-hair bg-white shadow-sm`}>
         {active ? (
           <Image
             src={galleryUrl(active.url)} unoptimized={active.url.startsWith("/api/galeria/")}

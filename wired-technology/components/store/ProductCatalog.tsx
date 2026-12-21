@@ -1,5 +1,6 @@
 "use client";
 
+import { brandLight } from "@/lib/brand-light";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
@@ -282,9 +283,9 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
               const canOrder = !inventoryTracked || product.totalStock > 0;
               const lowStock = product.totalStock > 0 && product.totalStock <= 10;
               return (
-              <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
+              <article style={brandLight(product.brand)} key={product.id} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
                 <Link href={`/productos/${product.slug}`} className="block">
-                  <div className="relative aspect-square overflow-hidden border-b border-hair bg-white">
+                  <div className="relative aspect-square overflow-hidden rounded-[18px] bg-white">
                     {product.image ? (
                       <Image src={galleryUrl(product.image)} alt={product.name} fill unoptimized className={isImported(product.sku)?"object-contain":"object-contain p-2"} sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
                     ) : (

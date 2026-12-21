@@ -35,7 +35,7 @@ async function panel(name:string,k:number,size=960){
     name==="lateral"?await readFile(path.join(process.cwd(),"public/ferreteria/lateral.jpg")):
     await readFile(path.join(process.cwd(),"public/ferreteria/fondos.jpg"));
   const img=sharp(data),meta=await img.metadata(),w=Math.floor(meta.width!/2),h=Math.floor(meta.height!/2);
-  return img.extract({left:(k%2)*w+4,top:Math.floor(k/2)*h+4,width:w-8,height:h-8}).resize(size,size,{fit:"contain",background:"#f0f6fa"}).jpeg({quality:94}).toBuffer();
+  return img.extract({left:(k%2)*w+4,top:Math.floor(k/2)*h+4,width:w-8,height:h-8}).resize(size,size,{fit:name==="fondos"?"cover":"contain",background:"#ffffff"}).jpeg({quality:94}).toBuffer();
 }
 async function compose(id:string,i:number,url:string){
   const shot=shots[id];
@@ -44,10 +44,7 @@ async function compose(id:string,i:number,url:string){
     return sharp(photo).modulate({saturation:shot<4 ? 0.12 : 1,brightness:i===1?1.07:1}).jpeg({quality:94}).toBuffer();
   }
   if(boots[id]!=null)return panel(i%2?"lateral":"botas",boots[id]);
-  if(id==="wt-fp-0001"){
-    if(i!==1)return sharp(await readFile(path.join(process.cwd(),"public/ferreteria/combo.jpg"))).resize(960).jpeg({quality:94}).toBuffer();
-    return sharp(await panel("fondos",0)).composite(await Promise.all([0,1,2].map(async k=>({input:await panel("lateral",k,308),left:12+k*314,top:326})))).jpeg({quality:94}).toBuffer();
-  }
+  if(id==="wt-fp-0001")return sharp(await readFile(path.join(process.cwd(),"public/ferreteria/combo.jpg"))).resize(960,960,{fit:"contain",background:"#fff"}).jpeg({quality:94}).toBuffer();
   // Preserve light housings, thin conductors and the original antialiasing.
   // Only images with genuine transparency can be placed on a textured set.
   const src=await image(id,url);
@@ -65,15 +62,30 @@ async function compose(id:string,i:number,url:string){
   const cutout=transparent>.86*perimeter;
   const item=await sharp(data,{raw:{width:w,height:h,channels:4}}).png().toBuffer();
   if(!cutout){
-    const paper=white>.78*perimeter;
-    const frame=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="960">
-      <defs><radialGradient id="light" r="72%"><stop offset="0.60" stop-color="#ffffff"/><stop offset="1" stop-color="${paper?"#e4f0f5":"#cddfe8"}"/></radialGradient></defs>
-      <rect width="960" height="960" fill="url(#light)"/>
-      ${paper?"":`<rect x="${left-12}" y="${top-12}" width="${w+24}" height="${h+24}" rx="12" fill="white"/>`}
-    </svg>`);
-    return sharp(frame).composite([{input:item,left,top}]).jpeg({quality:94,chromaSubsampling:"4:4:4"}).toBuffer();
+    // Preserve opaque product details. Extend just the outside edges of real scenes.
+    if(white>.78*perimeter){
+      return sharp({create:{width:960,height:960,channels:3,background:"#fff"}})
+        .composite([{input:item,left,top}]).jpeg({quality:94,chromaSubsampling:"4:4:4"}).toBuffer();
+    }
+    const original=await sharp(item).flatten({background:"#fff"}).resize(960,960,{fit:"inside"}).png().toBuffer({resolveWithObject:true});
+    const dx=960-original.info.width,dy=960-original.info.height;
+    if(!dx&&!dy)return sharp(original.data).jpeg({quality:94}).toBuffer();
+    const x=Math.floor(dx/2),y=Math.floor(dy/2);
+    const extended=await sharp(original.data).extend({extendWith:"copy",left:x,right:dx-x,top:y,bottom:dy-y}).png().toBuffer();
+    const crisp=await sharp(extended).removeAlpha().raw().toBuffer();
+    const soft=await sharp(extended).blur(25).removeAlpha().raw().toBuffer();
+    for(let row=0;row<960;row++)for(let col=0;col<960;col++){
+      const distance=Math.max(x-col,y-row,col-x-original.info.width+1,row-y-original.info.height+1);
+      if(distance<=0)continue;
+      const a=Math.min(1,distance/45);
+      for(let ch=0;ch<3;ch++){
+        const offset=3*(960*row+col)+ch;
+        crisp[offset]=Math.round(crisp[offset]*(1-a)+soft[offset]*a);
+      }
+    }
+    return sharp(crisp,{raw:{width:960,height:960,channels:3}}).jpeg({quality:94}).toBuffer();
   }
-  const key=(Number(id.replace(/\D/g,""))+i)%4;
+  const key=Number(id.replace(/\D/g,""))%4;
   const bg=local[id]||mercury.has(id)?await sharp(await readFile(path.join(process.cwd(),"public/ferreteria/pizarra.jpg"))).resize(960,960).modulate({saturation:0.1}).jpeg().toBuffer():await panel("fondos",key);
   const alpha=Buffer.alloc((w+100)*(h+100));
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -91,26 +103,27 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:
   const x=products[id], i=Number(slide);
   const studio = local[id] || x.p[i] || x.p[0];
   try {
+    if(i<2 || x.p[i]) {
     const photo=await compose(id,i,studio).catch(async e=>{
       console.error("Fondo",id,String(e));
       return (await image(id,studio)).resize(960,960,{fit:"contain",background:"#f5f9fb"}).jpeg({quality:92}).toBuffer();
     });
-    if(i<2 || x.p[i]) return new Response(new Uint8Array(photo),{headers:{...headers,"Content-Type":"image/jpeg"}});
-    const data="data:image/jpeg;base64,"+photo.toString("base64");
+    return new Response(new Uint8Array(photo),{headers:{...headers,"Content-Type":"image/jpeg"}});
+    }
     const ref=id.toUpperCase();
     const dark=i===3;
     const title=i===2?x.n:i===3?(x.f?"Elige tu variante":x.d?"Qué incluye":"Tu referencia"): "Entrega y recogida";
     const info=i===2?[x.c,x.b,ref].filter(Boolean):i===3?(x.d?[x.d]:[x.n,x.f?"Confirma con Wired la opción y su precio antes de pedir.":"Usa el código "+ref+" para consultar disponibilidad."]):["Domicilio o retiro en oficina","Recogida en Wired sin flete","Confirma la cobertura para tu municipio."];
-    const design = new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#050910":"#f2f5f7",color:dark?"white":"#050910",padding:54,fontFamily:"sans-serif"}}>
-      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:68,fontSize:28}}><b style={{display:"flex",fontSize:52,letterSpacing:-3}}>wired<span style={{color:dark?"#35e5ff":"#006584"}}>.</span></b><span>{ref}</span></div>
-      <div style={{display:"flex",flex:1,flexDirection:i===2?"column":"row",alignItems:"center",justifyContent:"space-around"}}>
-        <img width={i===2?460:370} height={i===2?460:370} src={data} style={{borderRadius:32}}/>
-        <div style={{display:"flex",flexDirection:"column",width:i===2?830:440}}>
-          <div style={{display:"flex",width:72,height:9,background:dark?"#35e5ff":"#006584",marginBottom:24}}/>
-          <div style={{display:"flex",fontSize:title.length>58?39:50,fontWeight:700,lineHeight:1.1}}>{title}</div>
-          {info.map((line,k)=><div key={k} style={{display:"flex",fontSize:line.length>130?22:29,marginTop:18,lineHeight:1.22}}>{line}</div>)}
-        </div>
+    const measure=x.n.match(/\b\d+(?:[.,/]\d+)?(?:\s*(?:x|×)\s*\d+(?:[.,/]\d+)?)*\s*(?:mm|cm|metros?|mts?|m|pulgadas?|oz|kg|ml|litros?)\b/i)?.[0];
+    const design = new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#071421":"#edf6fa",color:dark?"white":"#071421",padding:65,fontFamily:"sans-serif"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:30}}><b style={{fontSize:51}}>wired.</b><span>{ref}</span></div>
+      <div style={{display:"flex",flex:1,flexDirection:"column",justifyContent:"center"}}>
+        <div style={{display:"flex",fontSize:26,letterSpacing:4,color:dark?"#35e5ff":"#006584",marginBottom:30}}>{i===2?"FICHA DE PRODUCTO":i===3?"DETALLES":"ENVÍOS"}</div>
+        <div style={{display:"flex",fontSize:title.length>58?44:62,fontWeight:700,lineHeight:1.09}}>{title}</div>
+        {i===2&&measure&&<div style={{display:"flex",marginTop:40,alignItems:"center",justifyContent:"center",borderLeft:"5px solid #007fa0",borderRight:"5px solid #007fa0",fontSize:48,color:"#006584"}}>— {measure} —</div>}
+        {info.filter(line=>line!==ref).map((line,k)=><div key={k} style={{display:"flex",fontSize:line.length>300?23:line.length>130?28:35,marginTop:26,lineHeight:1.18}}>{line}</div>)}
       </div>
+      <div style={{display:"flex",height:8,background:dark?"#35e5ff":"#006584"}}/>
     </div>,{width:960,height:960,headers});
     const card=await sharp(Buffer.from(await design.arrayBuffer())).webp({quality:91}).toBuffer();
     return new Response(new Uint8Array(card),{headers:{...headers,"Content-Type":"image/webp"}});

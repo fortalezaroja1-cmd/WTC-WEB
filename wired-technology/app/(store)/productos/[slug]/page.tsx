@@ -1,3 +1,4 @@
+import { brandLight } from "@/lib/brand-light";
 import { ComboSuggestion } from "@/components/store/ComboSuggestion";
 import { galleryUrl } from "@/lib/gallery-url";
 import { prisma } from "@/lib/db";
@@ -106,7 +107,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.08fr_.92fr] lg:gap-11">
           <div>
-            <ProductGallery productName={product.name} images={product.images.map((image) => ({ url: image.url, alt: image.alt }))} />
+            <ProductGallery brand={product.brand.name} productName={product.name} images={product.images.map((image) => ({ url: image.url, alt: image.alt }))} />
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hair bg-white px-4 py-3">
               <div>
@@ -142,7 +143,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                     const pricing = getDiscountPricing(minPrice,related.sku);
                     const relatedOffer = hasMarketplaceOffer(related.sku);
                     return (
-                      <Link key={related.id} href={`/productos/${related.slug}`} className="group overflow-hidden rounded-xl border border-hair bg-paper/30 transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:bg-white hover:shadow-md">
+                      <Link style={brandLight(related.brand.name)} key={related.id} href={`/productos/${related.slug}`} className="group overflow-hidden rounded-xl border border-hair bg-paper/30 transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:bg-white hover:shadow-md">
                         <div className="relative h-40 overflow-hidden border-b border-hair bg-white">
                           {related.images[0]?.url ? (
                             <Image unoptimized={isImported(related.sku)} src={galleryUrl(related.images[0].url)} alt={related.name} fill className="object-contain p-2.5" sizes="300px" />

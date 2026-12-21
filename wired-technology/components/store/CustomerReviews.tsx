@@ -28,7 +28,7 @@ export function CustomerReviews() {
         {[...reviews, ...reviews].map((review, index) => <article key={`${review.id}-${index}`} aria-hidden={index >= reviews.length} className="w-[min(83vw,330px)] shrink-0 overflow-hidden rounded-[26px] border border-white bg-white p-3 shadow-sm">
           <div className="overflow-hidden rounded-2xl bg-[#f7f5f2]"><img src={review.image} alt={`Reseña compartida por ${review.displayName}`} loading="lazy" className="block h-auto w-full" /></div>
           <div className="p-3">
-            <div className="flex items-center gap-1 text-copper" aria-label={`${review.rating} de 5 estrellas`}>{[1,2,3,4,5].map(star => <Star key={star} size={15} fill={star <= Math.floor(review.rating) ? "currentColor" : "none"}/>)}<span className="ml-1 text-xs font-semibold text-slate-dark">{review.rating.toLocaleString("es-CO")} de 5</span></div>
+            <div className="flex items-center gap-1 text-[#f6bf00]" aria-label={`${review.rating} de 5 estrellas`}>{[1,2,3,4,5].map(star => <Star key={star} size={15} fill={star <= Math.floor(review.rating) ? "currentColor" : "none"}/>)}<span className="ml-1 text-xs font-semibold text-slate-dark">{review.rating.toLocaleString("es-CO")} de 5</span></div>
             <p className="mt-3 text-sm font-semibold leading-relaxed text-graphite">“{review.comment}”</p>
             <p className="mt-2 text-xs text-muted">{review.displayName} · Cliente de Wired</p>
           </div>

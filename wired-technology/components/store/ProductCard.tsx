@@ -1,3 +1,4 @@
+import { brandLight } from "@/lib/brand-light";
 import { galleryUrl } from "@/lib/gallery-url";
 import Link from "next/link";
 import Image from "next/image";
@@ -24,7 +25,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
   const lowStock = totalStock > 0 && totalStock <= 10;
 
   return (
-    <Link
+    <Link style={brandLight(brand)}
       href={`/productos/${slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg"
     >

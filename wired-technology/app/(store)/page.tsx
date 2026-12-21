@@ -1,3 +1,4 @@
+import { WiredClock } from "@/components/store/WiredClock";
 import { galleryUrl } from "@/lib/gallery-url";
 import { WiredCampaigns } from "@/components/store/WiredCampaigns";
 import Image from "next/image";
@@ -120,6 +121,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <section className="bg-paper text-graphite">
+        <WiredClock />
         <WiredCampaigns phone={contact?.value||"573143506623"} price={picks.some(p=>p.sku==="WT-BOMB-9W")?formatCOP(getPublicPrice(Number(picks.find(p=>p.sku==="WT-BOMB-9W")?.price))):""} initial={heroCopy.href==="/productos?q=cable"?1:0}/>
         {picks.length>0 && <div className="border-y border-hair bg-white">
           <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
@@ -187,7 +189,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {customerReviews.filter((review) => review.publicationApproved && review.comment).slice(0, 3).map((review, index) => <article key={review.id} className="grid w-[min(82vw,400px)] shrink-0 snap-start overflow-hidden rounded-[26px] bg-white shadow-sm">
               <div className={`flex min-h-[280px] flex-col justify-between p-5 ${["bg-[#e6e9f4]", "bg-[#e6f2f4]", "bg-[#dcf6ff]"][index]}`}>
                 <div><p className="text-sm font-bold text-graphite">Opinión de {review.displayName}</p><p className="mt-3 text-sm leading-relaxed text-slate-dark">“{review.comment}”</p></div>
-                <div className="mt-5"><span className="text-copper" aria-label={`${review.rating} de 5 estrellas`}>★ {review.rating.toLocaleString("es-CO")} / 5</span><a href="#opiniones" className="mt-3 block text-xs font-bold underline underline-offset-4">Ver más opiniones</a></div>
+                <div className="mt-5"><span aria-label={`${review.rating} de 5 estrellas`}><span className="text-[#ffca08]">★</span> {review.rating.toLocaleString("es-CO")} / 5</span><a href="#opiniones" className="mt-3 block text-xs font-bold underline underline-offset-4">Ver más opiniones</a></div>
               </div>
 
             </article>)}

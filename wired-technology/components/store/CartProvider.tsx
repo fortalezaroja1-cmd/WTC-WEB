@@ -193,7 +193,7 @@ function CartDrawer() {
             </div>
           ))}
 
-          {items.length > 0 && drawerRecommendations.length > 0 && <details className="py-4"><summary className="cursor-pointer font-semibold text-sm">Productos relacionados</summary>{drawerRecommendations.map(product => <RecommendationCard key={product.id} product={product}/>)}</details>}
+          {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(product => <RecommendationCard compact key={product.id} product={product}/>)}</section>}
           <div className="border-b border-hair py-3">
             <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-copper bg-[#ecfaff] px-3 text-sm font-bold text-copper">
@@ -282,21 +282,30 @@ function selectRecommendations(
   // bloque vacío y seguir ofreciendo accesorios útiles.
   const addOnBudget = Math.max(15_000, Math.min(50_000, referencePrice * 0.25));
 
-  const isPreferredLowTicket = (product: CartRecommendation) => {
-    const name = product.name.toLocaleLowerCase("es");
-    return name.includes("bombillo") || name.includes("panel led") || name.includes("iluminacion");
-  };
-
-  return catalog
-    .filter(product => !cartProductIds.has(product.id) && product.stock > 0 && product.price > 0)
-    .sort((a, b) => {
-      const budgetScore = (product: CartRecommendation) => product.price <= addOnBudget ? 0 : 1;
-      const preferredScore = (product: CartRecommendation) => isPreferredLowTicket(product) ? 0 : 1;
-      return budgetScore(a) - budgetScore(b)
-        || preferredScore(a) - preferredScore(b)
-        || a.price - b.price
-        || Number(b.featured) - Number(a.featured)
-        || a.name.localeCompare(b.name, "es");
-    })
-    .slice(0, limit);
+  const focus=catalog.find(p=>p.id===focusProductId);
+  const clean=(name:string)=>name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const rules:[RegExp,RegExp][]=[
+    [/cable|alambre|duplex|encauchet|toma|interruptor|breaker|electri/,/cinta aislante|capuchon|amarras|probador de energia/],
+    [/pintura|brocha|rodillo|esmalte|aerosol|pintar/,/lija|brocha|rodillo|enmascarar|bandeja/],
+    [/sifon|llave de|grifo|lavaplat|ducha|tuberia|acople|manguera/,/teflon|silicona|acople/],
+    [/taladro|pulidora|martillo|bisturi|pinza|alicate|herramienta|corte/,/gafa|guante|flexometro|metro de|caja para herramientas/],
+    [/bota|casco|gafas|guante/,/gafa|guante|protector auditivo|tapaboca/],
+    [/bombillo|panel led|plafon|lampara/,/cinta aislante|interruptor|probador de energia/]
+  ];
+  const match=rules.find(([test])=>test.test(clean(focusItem?.name||"")))?.[1];
+  const gap=MIN_PRODUCTS-items.reduce((s,p)=>s+getPublicPrice(p.price,p.sku)*p.qty,0);
+  const ranked=catalog.filter(p=>!cartProductIds.has(p.id)&&!quoteOnly(p.sku)&&p.price>0&&(p.stock>0||isImported(p.sku)))
+    .map(p=>{
+      const price=getPublicPrice(p.price,p.sku);
+      const related=match?.test(clean(p.name));
+      const same=focus?.categoryId===p.categoryId;
+      const score=(related?20:same?7:0)+(gap>0&&price>=gap?6:0)+(p.hasVariants?0:2)+(p.featured?1:0);
+      return {p,score,price,related,same};
+    });
+  const picks=ranked.filter(r=>r.price<=addOnBudget&&(r.related||r.same||gap>0))
+    .sort((a,b)=>b.score-a.score||a.price-b.price).slice(0,limit-1);
+  const upgrade=ranked.filter(r=>r.same&&r.price>getPublicPrice(referencePrice,focus?.sku)&&r.price<=getPublicPrice(referencePrice,focus?.sku)*1.5&&clean(r.p.name).split(" ")[0]===clean(focus?.name||"").split(" ")[0])
+    .sort((a,b)=>a.price-b.price)[0];
+  if(upgrade&&!picks.includes(upgrade))picks.push(upgrade);
+  return picks.map(r=>r.p);
 }
