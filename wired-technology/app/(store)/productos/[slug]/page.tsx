@@ -1,3 +1,5 @@
+import {rolls} from "@/lib/rolls";
+import {RollDetails} from "@/components/store/RollDetails";
 import { brandLight } from "@/lib/brand-light";
 import { ComboSuggestion } from "@/components/store/ComboSuggestion";
 import { galleryUrl } from "@/lib/gallery-url";
@@ -53,7 +55,11 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
     },
   });
 
-  if (!product || product.status !== "PUBLISHED") notFound();
+  if (!product || product.status !== "PUBLISHED"){
+    const roll=rolls.find(r=>r.slug===slug);
+    if(roll)return <RollDetails roll={roll}/>;
+    notFound();
+  }
 
   const [settings, relatedProducts, bundleProducts] = await Promise.all([
     prisma.siteSetting.findMany(),
@@ -107,7 +113,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.08fr_.92fr] lg:gap-11">
           <div>
-            <ProductGallery brand={product.brand.name} productName={product.name} images={product.images.map((image) => ({ url: image.url, alt: image.alt }))} />
+            <ProductGallery key={slug} slug={slug} brand={product.brand.name} productName={product.name} images={[...product.images.map((image) => ({ url: image.url, alt: image.alt })),...product.variants.flatMap(v=>v.image?[{url:v.image,alt:v.name}]:[])]} />
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hair bg-white px-4 py-3">
               <div>

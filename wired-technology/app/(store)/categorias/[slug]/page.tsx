@@ -1,8 +1,10 @@
+import {rollCatalog} from "@/lib/rolls";
+import {ProductCatalog} from "@/components/store/ProductCatalog";
 import { prisma } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { ProductCard } from "@/components/store/ProductCard";
+
 import { getCatalogStock } from "@/lib/utils";
 
 export default async function CategoriaPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -18,44 +20,21 @@ export default async function CategoriaPage({ params }: { params: Promise<{ slug
 
   const products = await prisma.product.findMany({
     where: { categoryId: category.id, status: "PUBLISHED" },
-    include: { brand: true, variants: true, images: { orderBy: { order: "asc" }, take: 1 } },
+    include: { brand: true, variants: {where:{active:true}}, images: { orderBy: { order: "asc" } } },
     orderBy: [{ featured: "desc" }, { name: "asc" }],
   });
 
-  return (
-    <div className="max-w-[1380px] mx-auto px-5 py-7">
-      <Link href="/" className="font-mono text-xs text-copper font-semibold inline-flex items-center gap-1 mb-3 hover:underline">
-        <ArrowLeft size={13} /> INICIO
-      </Link>
-      <h1 className="font-display text-2xl font-bold mb-1">{category.name}</h1>
-      <p className="font-mono text-xs text-muted mb-5">{products.length} productos</p>
-
-      {/* Subcategorías como chips */}
-      {category.subcategories.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-6">
-          {category.subcategories.map((sub: { id: string | number; name: string }) => (
-            <span key={sub.id} className="font-mono text-xs bg-card border border-hair px-3 py-1.5 rounded-lg">
-              {sub.name}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {products.length === 0 && (
-          <div className="col-span-full text-center py-16 text-muted">No hay productos en esta categoría.</div>
-        )}
-        {products.map((p) => {
-          const hasVars = p.variants.length > 0;
-          const minPrice = hasVars ? Math.min(...p.variants.map((v) => Number(v.price))) : Number(p.price) || 0;
-          const totalStock = getCatalogStock(p.stock, p.variants);
-          return (
-            <ProductCard key={p.id} slug={p.slug} name={p.name} sku={p.sku} brand={p.brand.name}
-              image={p.images[0]?.url || null} price={minPrice} hasVariants={hasVars}
-              unit={p.unit} totalStock={totalStock} />
-          );
-        })}
-      </div>
+  const cards=products.map(p=>({
+    id:p.id,name:p.name,category:category.name,slug:p.slug,brand:p.brand.name,sku:p.sku,
+    price:p.variants.length?Math.min(...p.variants.map(v=>Number(v.price))):Number(p.price)||0,
+    description:p.description||"",unit:p.unit,hasVariants:!!p.variants.length,totalStock:getCatalogStock(p.stock,p.variants),
+    image:p.images[0]?.url||null,images:[...p.images.map(i=>i.url),...p.variants.flatMap(v=>v.image?[v.image]:[])]
+  }));
+  const extras=slug==="cables-y-alambres"?rollCatalog.filter(r=>!cards.some(p=>p.slug===r.slug)):[];
+  return <>
+    <div className="mx-auto max-w-[1380px] px-5 py-3">
+      <Link href="/" className="inline-flex items-center gap-1 text-sm font-semibold text-copper"><ArrowLeft size={14}/>Inicio</Link>
     </div>
-  );
+    <ProductCatalog title={category.name} products={[...extras,...cards]} />
+  </>;
 }

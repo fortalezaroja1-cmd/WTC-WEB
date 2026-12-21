@@ -1,3 +1,4 @@
+import {rollCatalog} from "@/lib/rolls";
 import { prisma } from "@/lib/db";
 import { ProductCatalog } from "@/components/store/ProductCatalog";
 import { getCatalogStock } from "@/lib/utils";
@@ -13,8 +14,8 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
     include: {
       brand: true,
       category: true,
-      variants: true,
-      images: { orderBy: { order: "asc" }, take: 1 },
+      variants: {where:{active:true}},
+      images: { orderBy: { order: "asc" } },
     },
     orderBy: [{ featured: "desc" }, { name: "asc" }],
   });
@@ -34,6 +35,7 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
       brand: product.brand.name,
       category: product.category.name,
       description: product.description || "",
+      images: [...product.images.map(i=>i.url),...product.variants.flatMap(v=>v.image?[v.image]:[])],
       image: product.images[0]?.url || null,
       price: minPrice,
       hasVariants,
@@ -42,5 +44,5 @@ export default async function ProductosPage({ searchParams }: { searchParams: Pr
     };
   });
 
-  return <ProductCatalog products={catalogProducts} initialQuery={q} />;
+  return <ProductCatalog products={[...rollCatalog.filter(r=>!catalogProducts.some(p=>p.slug===r.slug)),...catalogProducts]} initialQuery={q} />;
 }

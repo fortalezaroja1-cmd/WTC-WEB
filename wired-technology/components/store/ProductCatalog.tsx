@@ -1,5 +1,7 @@
 "use client";
 
+import {CatalogGallery} from "./ProductGallery";
+import {rolls} from "@/lib/rolls";
 import { brandLight } from "@/lib/brand-light";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
@@ -20,6 +22,7 @@ export interface CatalogProduct {
   category: string;
   description: string;
   image: string | null;
+  images?:string[];
   price: number;
   hasVariants: boolean;
   unit: string;
@@ -29,10 +32,11 @@ export interface CatalogProduct {
 interface Props {
   products: CatalogProduct[];
   initialQuery?: string;
+  title?:string;
 }
 
 async function loadImageAsJpeg(url: string) {
-  const proxyUrl = url.startsWith("/api/galeria/") ? url : `/api/catalog-image?url=${encodeURIComponent(url)}`;
+  const proxyUrl = url.startsWith("/api/") ? url : `/api/catalog-image?url=${encodeURIComponent(url)}`;
   const optimizedUrl = `/_next/image?url=${encodeURIComponent(url)}&w=900&q=78`;
   let response = await fetch(proxyUrl, { cache: "no-store" });
   if (!response.ok) response = await fetch(optimizedUrl, { cache: "no-store" });
@@ -77,7 +81,8 @@ function normalizeSearch(value: string) {
     .trim();
 }
 
-export function ProductCatalog({ products, initialQuery = "" }: Props) {
+const shownPrice=(p:CatalogProduct)=>rolls.find(r=>r.sku===p.sku)?.amount??getPublicPrice(p.price,p.sku);
+export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
   const { addItem, recommendations } = useCart();
   const [selected, select] = useState("");
   const [option, choose] = useState("");
@@ -86,12 +91,13 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
   const variant = chosen?.variants.find(v=>v.id === option);
   const limit = variant && isInventoryTracked(variant.sku) ? Math.min(999,variant.stock) : 999;
   const [shown, show] = useState(36);
+  const [cap,budget]=useState<number|null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState("Todos");
 
   // La búsqueda del encabezado también funciona cuando ya estamos en /productos.
   useEffect(() => {
-    setQuery(initialQuery);
+    setQuery(initialQuery);budget(null);
     setActiveCategory("Todos");
   }, [initialQuery]);
   const [generating, setGenerating] = useState(false);
@@ -103,18 +109,22 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
     return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "es"));
   }, [products]);
 
-  useEffect(()=>show(36),[query,activeCategory]);
-  const filteredProducts = useMemo(() => {
+  useEffect(()=>show(36),[query,activeCategory,cap]);
+  const matched = useMemo(() => {
     const needle = normalizeSearch(query);
     return products.filter((product) => {
       if (activeCategory !== "Todos" && product.category !== activeCategory) return false;
       if (!needle) return true;
-      return normalizeSearch(
+      const haystack=normalizeSearch(
         [product.name, product.sku, product.brand, product.category, product.description].join(" "),
-      ).includes(needle);
+      );
+      return haystack.includes(needle)||needle.split(" ").every(word=>haystack.split(" ").includes(word));
     });
   }, [products, query, activeCategory]);
 
+  const ceiling=Math.max(1,...matched.map(shownPrice));
+  const maximum=Math.min(cap??ceiling,ceiling);
+  const filteredProducts=cap===null?matched:matched.filter(p=>shownPrice(p)>0&&shownPrice(p)<=maximum);
   const quickAdd = (product: CatalogProduct) => {
     if ((isInventoryTracked(product.sku) && product.totalStock <= 0) || product.hasVariants) return;
     addItem({
@@ -243,7 +253,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
           <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:justify-between mb-5">
             <div>
               <div className="font-mono text-[11px] tracking-[.16em] uppercase text-neon font-semibold mb-2">Catálogo Wired Technology</div>
-              <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">Productos</h1>
+              <h1 className="font-display text-3xl md:text-4xl font-bold tracking-tight">{title||"Productos"}</h1>
               <p className="text-base text-white/80 mt-2">Busca, elige y agrega los productos que necesitas. Hay {products.length} referencias en el catálogo.</p>
             </div>
             <button type="button" onClick={downloadCatalog} disabled={generating || products.length === 0} className="inline-flex items-center justify-center gap-2 rounded-lg bg-copper px-5 py-3 font-semibold text-sm text-white hover:bg-copper-bright transition-colors disabled:opacity-60 disabled:cursor-wait">
@@ -254,22 +264,28 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
 
           <div className="relative mb-4">
             <Search size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-graphite" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar producto, calibre, referencia o marca..." aria-label="Buscar por producto, calibre, referencia o marca" type="search" className="w-full rounded-xl border border-slate-dark bg-white pl-12 pr-4 min-h-14 text-base text-ink placeholder:text-muted focus:outline-none focus:border-copper" />
+            <input value={query} onChange={(event) => {budget(null);setQuery(event.target.value)}} placeholder="Buscar producto, calibre, referencia o marca..." aria-label="Buscar por producto, calibre, referencia o marca" type="search" className="w-full rounded-xl border border-slate-dark bg-white pl-12 pr-4 min-h-14 text-base text-ink placeholder:text-muted focus:outline-none focus:border-copper" />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            <button type="button" onClick={() => setActiveCategory("Todos")} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === "Todos" ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-slate-200 hover:border-copper hover:text-white"}`}>Todos ({products.length})</button>
+          {!title&&<div className="flex gap-2 overflow-x-auto pb-1">
+            <button type="button" onClick={() => {budget(null);setActiveCategory("Todos")}} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === "Todos" ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-slate-200 hover:border-copper hover:text-white"}`}>Todos ({products.length})</button>
             {categoryCounts.map(([category, count]) => (
-              <button type="button" key={category} onClick={() => setActiveCategory(category)} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === category ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-slate-200 hover:border-copper hover:text-white"}`}>{category} ({count})</button>
+              <button type="button" key={category} onClick={() => {budget(null);setActiveCategory(category)}} className={`shrink-0 min-h-12 rounded-full border px-4 py-2 font-semibold text-sm transition-colors ${activeCategory === category ? "border-copper bg-copper text-white" : "border-slate-dark bg-graphite-2 text-slate-200 hover:border-copper hover:text-white"}`}>{category} ({count})</button>
             ))}
-          </div>
+          </div>}
         </div>
       </section>
 
       <section className="max-w-[1380px] mx-auto px-4 sm:px-5 py-6">
+        {ceiling>1&&<div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-hair bg-white px-5 py-3">
+          <label htmlFor="wired-budget" className="font-bold text-graphite">Precio máximo</label>
+          <input type="range" id="wired-budget" aria-valuetext={formatCOP(maximum)} className="h-8 w-full min-w-[150px] flex-1 cursor-pointer accent-[#007f9b]" min={0} max={ceiling} step={1} value={maximum} onChange={e=>budget(Number(e.target.value)===ceiling?null:Number(e.target.value))}/>
+          <label className="inline-flex items-center gap-2 text-sm font-bold text-[#006584]">$ <input aria-label="Presupuesto en pesos" inputMode="numeric" className="w-32 rounded-lg border border-hair p-2 text-base" value={maximum.toLocaleString("es-CO")} onChange={e=>{const n=Number(e.target.value.replace(/\D/g,""));budget(n>=ceiling?null:n)}}/></label>
+          <button type="button" className="text-sm font-semibold underline" onClick={()=>budget(null)}>Sin límite</button>
+        </div>}
         <div className="flex items-center justify-between gap-4 mb-5">
           <p className="font-mono text-xs text-muted">Mostrando {Math.min(shown,filteredProducts.length)} de {filteredProducts.length} productos</p>
-          {(query || activeCategory !== "Todos") && <button type="button" onClick={() => { setQuery(""); setActiveCategory("Todos"); }} className="font-mono text-xs text-copper font-semibold hover:underline">Limpiar filtros</button>}
+          {(cap!==null || query || activeCategory !== "Todos") && <button type="button" onClick={() => { budget(null);setQuery(""); setActiveCategory("Todos"); }} className="font-mono text-xs text-copper font-semibold hover:underline">Limpiar filtros</button>}
         </div>
 
         {filteredProducts.length === 0 ? (
@@ -277,32 +293,29 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.slice(0,shown).map((product) => {
+              const roll=rolls.find(r=>r.sku===product.sku);
               const offer = getDiscountPricing(product.price,product.sku);
-              const showOffer = hasMarketplaceOffer(product.sku);
+              const showOffer = !roll&&hasMarketplaceOffer(product.sku);
               const inventoryTracked = isInventoryTracked(product.sku);
               const canOrder = !inventoryTracked || product.totalStock > 0;
               const lowStock = product.totalStock > 0 && product.totalStock <= 10;
               return (
               <article style={brandLight(product.brand)} key={product.id} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
-                <Link href={`/productos/${product.slug}`} className="block">
                   <div className="relative aspect-square overflow-hidden rounded-[18px] bg-white">
-                    {product.image ? (
-                      <Image src={galleryUrl(product.image)} alt={product.name} fill unoptimized className={isImported(product.sku)?"object-contain":"object-contain p-2"} sizes="(max-width:640px) 100vw, (max-width:1024px) 50vw, (max-width:1280px) 33vw, 25vw" />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center bg-[#f5f9fb]"><Package size={88} strokeWidth={0.8} className="text-copper/60" /></div>
-                    )}
-                    {showOffer && <span className="absolute left-0 top-0 bg-neon px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-graphite shadow-sm">Oferta -{offer.discountPercent}%</span>}
-                    <span className="absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
+                    <CatalogGallery slug={product.slug} urls={product.images??(product.image?[product.image]:[])} name={product.name}/>
+                    {showOffer && <span className="pointer-events-none absolute left-0 top-0 bg-neon px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-graphite shadow-sm">Oferta -{offer.discountPercent}%</span>}
+                    <span className="pointer-events-none absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
 
                   </div>
 
+                <Link href={"/productos/"+product.slug} className="block">
                   <div className="px-3.5 pt-3.5 sm:px-4 sm:pt-4">
                     <div className="mb-1.5 truncate font-mono text-[10px] uppercase tracking-wide text-muted">Ref. {product.sku}</div>
                     <h2 className="line-clamp-2 min-h-[42px] font-display text-base font-bold leading-snug text-ink sm:text-lg">{product.name}</h2>
                   </div>
                 </Link>
 
-                <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" · Precio previsto":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"100 m · 4 colores · Venta pendiente":"Calibre 12 · Disponibilidad por confirmar"}</p><p className="text-sm font-bold text-green">Envío incluido</p><Link className="block rounded-lg bg-graphite p-3 text-center font-bold text-white" href={"/productos/"+roll.slug}>Ver producto →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
@@ -330,7 +343,7 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                     </button>
                   )}
                   </div>
-                </div>
+                </div>}
               </article>
               );
             })}
