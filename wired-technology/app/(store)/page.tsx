@@ -169,9 +169,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">Así preparamos tu pedido</h2>
           <div className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-3">
             {[
-              ["seleccion","De la bodega a la caja","Colocamos las primeras referencias en la caja."],
-              ["acomodo","Cada pieza en su lugar","Acomodamos la última fila de productos."],
-              ["proteccion","Protección para el viaje","Envolvemos la caja con película protectora."],
+              ["estante","Selección en bodega","Buscamos las referencias del pedido en la estantería."],
+              ["rollos","Alistamos los rollos","Reunimos los rollos de alambre en la mesa de empaque."],
+              ["envoltura","Protección para el viaje","Envolvemos los rollos con película protectora."],
             ].map(([file,title,desc],i) => <figure key={file} className="w-[78vw] shrink-0 snap-start overflow-hidden rounded-2xl bg-graphite-2 sm:w-auto">
               <video aria-label={desc} controls playsInline muted loop preload="none" width="480" height="600" className="aspect-[4/5] w-full bg-graphite" poster={`/videos/${file}.jpg`} src={`/videos/${file}.mp4`} />
               <figcaption className="flex items-center gap-3 p-4 font-display text-xl font-bold"><span className="font-mono text-xs text-neon">0{i+1}</span>{title}</figcaption>
@@ -209,7 +209,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <Link href={cableHref} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 text-sm font-bold text-white hover:bg-copper-bright">Ver cables y complementos <ArrowRight size={17}/></Link>
           </div>
           <figure className="flex items-center justify-center bg-graphite">
-            <video aria-label="Sellado final del paquete en la bodega de Wired" controls playsInline muted loop preload="none" width="480" height="600" className="w-full max-w-[440px]" poster="/videos/sellado.jpg" src="/videos/sellado.mp4" />
+            <video aria-label="Sellado final del paquete en la bodega de Wired" controls playsInline muted loop preload="none" width="480" height="600" className="w-full max-w-[440px]" poster="/videos/cierre.jpg" src="/videos/cierre.mp4" />
           </figure>
         </div>
       </section>
@@ -240,8 +240,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 font-bold text-white hover:bg-copper-bright"><MessageCircle size={19}/> Hablar con un asesor</a>
           </div>
           <figure className="overflow-hidden rounded-[30px] bg-[#f2f8fb]">
-            <video controls playsInline muted loop preload="none" width="540" height="480" aria-label="Muestra de alambre forrado en rojo" className="w-full" poster="/videos/forrado.jpg" src="/videos/forrado.mp4" />
-            <figcaption className="p-4 text-center font-bold">Alambre forrado · Detalle del conductor</figcaption>
+            <video controls playsInline muted loop preload="none" width="480" height="600" aria-label="Empaque de varios rollos de alambre en la bodega" className="mx-auto w-full max-w-[420px]" poster="/videos/bolsa.jpg" src="/videos/bolsa.mp4" />
+            <figcaption className="p-4 text-center font-bold">Así empacamos los rollos de tu pedido</figcaption>
           </figure>
         </div>
       </section>
