@@ -1,4 +1,5 @@
 "use client";
+import {useRollCart} from "./RollCart";
 
 import { MIN_PRODUCTS, formatCOP as minimumCOP } from "@/lib/utils";
 import Link from "next/link";
@@ -21,7 +22,7 @@ export function StoreHeader({ categories, tagline, whatsapp }: { categories: Cat
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
-  const count = items.reduce((sum, item) => sum + item.qty, 0);
+  const {count:rollCount}=useRollCart();const count=rollCount+items.reduce((sum, item) => sum + item.qty, 0);
   const whatsappUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola Wired Technology, necesito cotizar una referencia.")}`;
 
   const handleSearch = (event: React.FormEvent) => {

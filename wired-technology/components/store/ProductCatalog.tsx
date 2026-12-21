@@ -1,4 +1,5 @@
 "use client";
+import {RollPicker} from "./RollCart";
 
 import {CatalogGallery} from "./ProductGallery";
 import {rolls} from "@/lib/rolls";
@@ -90,6 +91,7 @@ export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
   const chosen = recommendations.find(p=>p.id === selected);
   const variant = chosen?.variants.find(v=>v.id === option);
   const limit = variant && isInventoryTracked(variant.sku) ? Math.min(999,variant.stock) : 999;
+  const [views,setViews]=useState<Record<string,{view:number;color:number}>>({});
   const [shown, show] = useState(36);
   const [cap,budget]=useState<number|null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -294,6 +296,10 @@ export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredProducts.slice(0,shown).map((product) => {
               const roll=rolls.find(r=>r.sku===product.sku);
+              const selectedView=views[product.slug]||{view:0,color:0};
+              function chooseView(view:number){
+                setViews(prev=>({...prev,[product.slug]:{view,color:roll?.amount&&view<4?view:selectedView.color}}));
+              }
               const offer = getDiscountPricing(product.price,product.sku);
               const showOffer = !roll&&hasMarketplaceOffer(product.sku);
               const inventoryTracked = isInventoryTracked(product.sku);
@@ -302,7 +308,7 @@ export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
               return (
               <article style={brandLight(product.brand)} key={product.id} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-hair bg-white p-2 shadow-sm transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:shadow-lg">
                   <div className="relative aspect-square overflow-hidden rounded-[18px] bg-white">
-                    <CatalogGallery slug={product.slug} urls={product.images??(product.image?[product.image]:[])} name={product.name}/>
+                    <CatalogGallery current={roll?selectedView.view:undefined} onView={roll?chooseView:undefined} slug={product.slug} urls={product.images??(product.image?[product.image]:[])} name={product.name}/>
                     {showOffer && <span className="pointer-events-none absolute left-0 top-0 bg-neon px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-graphite shadow-sm">Oferta -{offer.discountPercent}%</span>}
                     <span className="pointer-events-none absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
 
@@ -315,7 +321,7 @@ export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
                   </div>
                 </Link>
 
-                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" · Precio previsto":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"100 m · 4 colores · Venta pendiente":"Calibre 12 · Disponibilidad por confirmar"}</p><p className="text-sm font-bold text-green">Envío incluido</p><Link className="block rounded-lg bg-graphite p-3 text-center font-bold text-white" href={"/productos/"+roll.slug}>Ver producto →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" · Precio previsto":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"100 m · 4 colores · Venta pendiente":"Calibre 12 · Disponibilidad por confirmar"}</p><p className="text-sm font-bold text-green">Envío incluido</p><RollPicker compact roll={roll} index={selectedView.color} onView={chooseView}/><Link className="block py-2 text-center text-sm underline" href={"/productos/"+roll.slug+"?vista="+selectedView.view}>Ver las 5 imágenes →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>

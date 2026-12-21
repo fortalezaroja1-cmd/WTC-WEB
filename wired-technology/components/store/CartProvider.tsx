@@ -1,5 +1,6 @@
 "use client";
 
+import {RollProvider,useRollCart,RollLines} from "./RollCart";
 import { galleryUrl } from "@/lib/gallery-url";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -134,15 +135,16 @@ export function CartProvider({
 
 
   return (
-    <Ctx.Provider value={{ hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <RollProvider show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}
-    </Ctx.Provider>
+    </Ctx.Provider></RollProvider>
   );
 }
 
 function CartDrawer() {
+  const {count:rollCount}=useRollCart();
   const { items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [showProductSearch, setShowProductSearch] = useState(false);
   const savings = orderSavings(items);
@@ -167,7 +169,8 @@ function CartDrawer() {
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-2">
 
-          {items.length === 0 && <div className="text-center py-16">
+          <RollLines close={()=>setOpen(false)}/>
+          {items.length === 0 && !rollCount && <div className="text-center py-16">
             <ShoppingCart size={44} className="mx-auto mb-4 text-copper" />
             <p className="font-semibold text-base">Todavía no has agregado productos.</p>
             <button type="button" onClick={() => setOpen(false)} className="mt-4 text-copper underline font-semibold min-h-12">Explorar productos</button>
@@ -207,7 +210,7 @@ function CartDrawer() {
           {items.length > 0 && <>
 
             {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
-            <div className="flex justify-between text-base mb-1"><span>Subtotal</span><strong>{formatCOP(subtotal)}</strong></div>
+            <div className="flex justify-between text-base mb-1"><span>{rollCount?"Subtotal para pago":"Subtotal"}</span><strong>{formatCOP(subtotal)}</strong></div>
 
             <p className="text-sm text-muted mb-3">IVA incluido. Envío por confirmar según destino.</p>
             {subtotal<MIN_PRODUCTS ? <div className="rounded-xl bg-cyan-50 p-3" role="status"><p className="text-sm font-semibold text-graphite">{missingMinimum(subtotal)}</p><progress aria-label="Avance al mínimo del pedido" className="mt-2 w-full accent-copper" max={MIN_PRODUCTS} value={subtotal}/><Link href="/productos" onClick={()=>setOpen(false)} className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-graphite font-bold text-neon">Completar mi pedido →</Link></div> : <Link href="/checkout" onClick={() => setOpen(false)}

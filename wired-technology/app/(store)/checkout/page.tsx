@@ -1,6 +1,8 @@
 "use client";
 
-import {useSearchParams} from "next/navigation";
+import {RollLines,useRollCart} from "@/components/store/RollCart";
+import {rolls} from "@/lib/rolls";
+import {useRouter,useSearchParams} from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { checkoutTerms } from "@/lib/checkout-terms";
 import { UserRound, Building2, Banknote, Landmark, CreditCard, ReceiptText } from "lucide-react";
@@ -44,36 +46,15 @@ export default function CheckoutPage(){
 
 function CheckoutMode(){
   const query=useSearchParams().get("consulta");
-  if(query==="9-hilos"||query==="aluminio")return <RollInquiry key={query} nine={query==="9-hilos"}/>;
+  const router=useRouter();
+  const roll=rolls.find(r=>r.mode===query);
+  useEffect(()=>{if(roll)router.replace("/productos/"+roll.slug)},[roll,router]);
+  if(roll)return <Link href={"/productos/"+roll.slug}>{roll.name}</Link>;
   return <OrderCheckout/>;
 }
 
-function RollInquiry({nine}:{nine:boolean}){
-  const {whatsapp,items}=useCart();
-  const [qty,setQty]=useState(1);
-  const [color,setColor]=useState("Blanco");
-  const title=nine?"Cable #12 de 9 hilos en aleación · 100 m":"Alambre de aluminio #12";
-  const message="Hola Wired, me interesa "+title+". Cantidad de rollos: "+qty+"."+(nine?" Color: "+color+". ¿Ya tienen la ficha técnica y la verificación para venderlo?":" ¿Me confirman precio, colores, metraje y disponibilidad con envío incluido?");
-  return <main className="mx-auto max-w-lg px-4 py-8">
-    <Link href="/" className="text-sm underline">Volver a la tienda</Link>
-    <section className="mt-5 space-y-5 rounded-2xl border border-hair bg-white p-5">
-      <p className="text-sm font-semibold text-copper">Consulta sin cobro</p>
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="text-sm">{nine?"Precio previsto de $160.000 por rollo con envío incluido. Sin certificación RETIE. La venta está pendiente de verificación técnica.":"Envío incluido. Confirma el precio y la disponibilidad con Wired antes de pagar."}</p>
-      {nine&&<label className="block font-semibold">Color<select value={color} onChange={e=>setColor(e.target.value)} className={INPUT}>{["Blanco","Negro","Verde","Rojo"].map(x=><option key={x}>{x}</option>)}</select></label>}
-      <div className="flex items-center justify-between"><strong>Rollos</strong><div className="flex items-center gap-4">
-        <button className="h-11 w-11 rounded-lg border" aria-label="Quitar rollo" disabled={qty<=1} onClick={()=>setQty(q=>q-1)}>−</button>
-        <b>{qty}</b><button className="h-11 w-11 rounded-lg border" aria-label="Añadir rollo" disabled={qty>=999} onClick={()=>setQty(q=>q+1)}>+</button>
-      </div></div>
-      {nine&&<p>Total estimado <strong>{formatCOP(qty*160000)}</strong></p>}
-      <a className="block rounded-xl bg-graphite px-4 py-4 text-center font-bold text-white" href={waLink(whatsapp,message)}>Consultar por WhatsApp →</a>
-      <p className="text-xs text-muted">Esta consulta no modifica tu carrito ni genera un pedido.</p>
-      {!!items.length&&<Link href="/checkout" className="block text-center underline">Pagar los productos de mi carrito</Link>}
-    </section>
-  </main>
-}
-
 function OrderCheckout() {
+  const {count:rollCount}=useRollCart();
   const { items, updateQty, removeItem, clearCart, whatsapp } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -256,7 +237,7 @@ function OrderCheckout() {
     setForm(current => ({ ...current, [field]: value }));
   };
   if (checking) return <div role="status" className="p-10 text-center">Consultando tu pedido…</div>;
-  if (!items.length && !result) return <EmptyCart />;
+  if (!items.length && !result) return rollCount?<div className="mx-auto max-w-lg p-5"><Link href="/categorias/cables-y-alambres">← Seguir comprando</Link><RollLines/></div>:<EmptyCart />;
   if (result) return <CheckoutResult result={result} whatsapp={whatsapp} busy={busy} error={error}
     onPay={async () => { setBusy(true); setError(""); try { await openPayment(result.orderId, result.requestId); } catch (payError) { setError(payError instanceof Error ? payError.message : "No pudimos abrir el pago."); } finally { setBusy(false); } }}
     onNewOrder={() => { localStorage.removeItem("wt_checkout_result"); localStorage.removeItem("wt_checkout_request_id"); const fresh = crypto.randomUUID(); localStorage.setItem("wt_checkout_request_id", fresh); setRequestId(fresh); setAttempted(false); setError(""); if (!result.cartKey || result.cartKey === cartSignature(items)) clearCart(); setResult(null); }} />;
@@ -269,6 +250,7 @@ function OrderCheckout() {
       </div>
       <h1 className="mb-5 font-display text-2xl font-bold text-graphite sm:text-3xl">Finalizar pedido</h1>
       <p className="mb-4 text-sm text-slate-dark">{minimumMessage}</p>
+      <RollLines/>
       <form autoComplete="on" noValidate onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="min-w-0 space-y-4">
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">

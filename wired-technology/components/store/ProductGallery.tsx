@@ -18,9 +18,9 @@ export function completeGallery(slug:string,urls:string[]){
   return distinct;
 }
 
-export function CatalogGallery({slug,urls,name}:{slug:string;urls:string[];name:string}){
+export function CatalogGallery({slug,urls,name,current,onView}:{current?:number;onView?:(n:number)=>void;slug:string;urls:string[];name:string}){
  const views=completeGallery(slug,urls);
- const [index,set]=useState(0);
+ const [local,setLocal]=useState(0);const index=current??local;const set=(n:number)=>{setLocal(n);onView?.(n)};
  const pos=index%views.length;
  const touch=useRef<number|null>(null);
  return <div className="absolute inset-0" onTouchStart={e=>touch.current=e.touches[0].clientX} onTouchEnd={e=>{
@@ -28,14 +28,14 @@ export function CatalogGallery({slug,urls,name}:{slug:string;urls:string[];name:
    const d=e.changedTouches[0].clientX-touch.current;touch.current=null;
    if(Math.abs(d)>45)set((pos+views.length+(d<0?1:-1))%views.length)
  }}>
-   <Link href={"/productos/"+slug} aria-label={"Ver "+name} className="absolute inset-0"><Image unoptimized src={galleryUrl(views[pos])} alt={name+" · "+(pos+1)} fill className="object-contain"/></Link>
+   <Link href={"/productos/"+slug+(onView?"?vista="+pos:"")} aria-label={"Ver "+name} className="absolute inset-0"><Image unoptimized src={galleryUrl(views[pos])} alt={name+" · "+(pos+1)} fill className="object-contain"/></Link>
    {[-1,1].map(dir=><button key={dir} type="button" aria-label={(dir<0?"Imagen anterior de ":"Imagen siguiente de ")+name} className={"absolute top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-graphite shadow-sm transition hover:bg-neon "+(dir<0?"left-1":"right-1")} onClick={()=>set((pos+dir+views.length)%views.length)}>{dir<0?<ChevronLeft size={18}/>:<ChevronRight size={18}/>}</button>)}
    <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-graphite/85 px-2 py-1 text-[11px] font-semibold text-white">{pos+1} / {views.length}</span>
  </div>
 }
-export function ProductGallery({ images:source,slug,productName, brand="" }: { slug?:string; brand?:string; images: GalleryImage[]; productName: string }) {
+export function ProductGallery({ images:source,slug,productName, brand="",current,onView }: { current?:number;onView?:(n:number)=>void;slug?:string; brand?:string; images: GalleryImage[]; productName: string }) {
   const images=slug?completeGallery(slug,source.map(i=>i.url)).map((url,i)=>({url,alt:source.find(s=>s.url===url)?.alt||productName+" · Vista "+(i+1)})):source;
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [localIndex,setLocal]=useState(0); const activeIndex=current??localIndex;const setActiveIndex=(n:number)=>{setLocal(n);onView?.(n)};
   const start = useRef<number|null>(null);
   const active = images[activeIndex];
 
@@ -48,7 +48,7 @@ export function ProductGallery({ images:source,slug,productName, brand="" }: { s
               type="button"
               key={`${image.url}-${index}`}
               onClick={() => setActiveIndex(index)}
-              className={`relative aspect-square w-[68px] shrink-0 overflow-hidden rounded-lg border bg-white transition-all md:w-full ${
+              className={`relative aspect-square w-[calc((100%_-_2rem)/5)] max-w-[68px] md:max-w-none shrink-0 overflow-hidden rounded-lg border bg-white transition-all md:w-full ${
                 index === activeIndex ? "border-copper ring-2 ring-copper/20" : "border-hair hover:border-copper/60"
               }`}
               aria-label={`Ver imagen ${index + 1} de ${productName}`}
