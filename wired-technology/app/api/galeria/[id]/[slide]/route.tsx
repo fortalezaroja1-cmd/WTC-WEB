@@ -42,9 +42,9 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:
     const dark=i===3;
     const title=i===2?x.n:i===3?(x.f?"Elige tu variante":x.d?"Qué incluye":"Tu referencia"): "Entrega y recogida";
     const info=i===2?[x.c,x.b,ref].filter(Boolean):i===3?(x.d?[x.d]:[x.n,x.f?"Confirma con Wired la opción y su precio antes de pedir.":"Usa el código "+ref+" para consultar disponibilidad."]):["Domicilio o retiro en oficina","Recogida en Wired sin flete","Confirma la cobertura para tu municipio."];
-    return new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#182635":"#f2f5f7",color:dark?"white":"#182635",padding:54,fontFamily:"sans-serif"}}>
+    const design = new ImageResponse(<div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:dark?"#182635":"#f2f5f7",color:dark?"white":"#182635",padding:54,fontFamily:"sans-serif"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",height:68,fontSize:28}}><b style={{display:"flex",fontSize:52,letterSpacing:-3}}>wired<span style={{color:"#fa6412"}}>.</span></b><span>{ref}</span></div>
-      <div style={{display:"flex",flex:1,flexDirection:i===2?"column":dark?"row-reverse":"row",alignItems:"center",justifyContent:"space-evenly"}}>
+      <div style={{display:"flex",flex:1,flexDirection:i===2?"column":"row",alignItems:"center",justifyContent:"space-around"}}>
         <img width={i===2?460:370} height={i===2?460:370} src={data} style={{borderRadius:32}}/>
         <div style={{display:"flex",flexDirection:"column",width:i===2?830:440}}>
           <div style={{display:"flex",width:72,height:9,background:"#fa6412",marginBottom:24}}/>
@@ -53,5 +53,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string;slide:
         </div>
       </div>
     </div>,{width:960,height:960,headers});
-  } catch {return new Response("Imagen no disponible",{status:502,headers:{"Cache-Control":"no-store"}})}
+    const card=await sharp(Buffer.from(await design.arrayBuffer())).webp({quality:91}).toBuffer();
+    return new Response(new Uint8Array(card),{headers:{...headers,"Content-Type":"image/webp"}});
+  } catch (err) {console.error("Galería",id,slide,String(err));return new Response("Imagen no disponible",{status:502,headers:{"Cache-Control":"no-store"}})}
 }
