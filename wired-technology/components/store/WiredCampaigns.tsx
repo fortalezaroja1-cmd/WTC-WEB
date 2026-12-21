@@ -6,36 +6,37 @@ import {ChevronLeft,ChevronRight,ArrowRight,Pause,Play} from "lucide-react";
 export function WiredCampaigns({phone,price,initial=0}:{phone:string;price:string;initial?:number}){
  const wa=(s:string)=>"https://wa.me/"+phone+"?text="+encodeURIComponent(s);
  const slides=[
- {label:"Mercury",file:"mercurio",tag:"Mercury · Iluminación y accesorios",title:"Renueva tu iluminación",accent:"con Mercury.",body:"¿Panel de incrustar o de sobreponer? Compara modelos, potencias y precios. Completa tu pedido con tomas e interruptores.",cta:"Ver productos Mercury",href:"/productos?q=mercury",alt:"Dos paneles LED y un controlador"},
- {label:"9 hilos",file:"nueve",tag:"Próximamente · Calibre 12 en aleación",title:"Cable de 9 hilos",accent:"Envío gratis",body:"Precio previsto de $160.000 por rollo de 100 m. Blanco, negro, verde o rojo. Sin certificación RETIE. Venta pendiente de verificación técnica.",cta:"Consultar ficha técnica",href:wa("Hola Wired, ¿cuándo estará disponible la ficha técnica del cable en aleación de 9 hilos #12?"),alt:"Rollos verde, negro, blanco y rojo"},
- {label:"Aluminio",file:"aluminio",tag:"Alambre aislado · Calibre 12",title:"Alambre de aluminio",accent:"Envío gratis",body:"Envíanos tu ciudad y la cantidad de rollos. Te confirmamos el precio y la disponibilidad. El envío gratis aplica a esta referencia.",cta:"Cotizar aluminio #12",href:wa("Hola Wired, quiero cotizar alambre de aluminio #12 con envío gratis. Mi ciudad y cantidad son "),alt:"Detalle del conductor de aluminio sobre una caja de envío"},
- {label:"Ofertas",file:"materiales",tag:"Ofertas web · Material eléctrico",title:"Completa tu lista",accent:price?"desde "+price+".":"con Wired.",body:price?"Bombillo LED de 9 W a "+price+" con IVA incluido. Revisa también los precios de tomas, breakers y paneles LED.":"Pregunta por las ofertas de bombillos, tomas, breakers y paneles disponibles para tu proyecto.",cta:price?"Ver bombillo LED":"Consultar ofertas",href:price?"/productos/bombillo-led-9w":wa("Hola Wired, ¿qué materiales tienen en promoción?"),alt:"Bombillo, interruptor automático, tomacorriente y cinta aislante"}
+ {label:"Mercury",file:"interruptor",tag:"Mercury  /  Línea de lujo",title:"Enciende tu",accent:"estilo",body:"Interruptores, tomas y paneles LED para renovar tu espacio.",cta:"Explorar Mercury",href:"/productos?q=mercury",alt:"Interruptor doble negro en una sala con paneles LED"},
+ {label:"9 hilos",file:"bodega",tag:"Próximamente  /  #12 en aleación",title:"Cable 9 hilos",accent:"Envío gratis",body:"100 m · $160.000 previstos por rollo. Sin certificación RETIE. Venta pendiente de verificación técnica.",cta:"Consultar ficha técnica",href:wa("Hola Wired, ¿cuándo estará disponible la ficha técnica del cable de 9 hilos #12 en aleación?"),alt:"Rollos blanco, negro, verde y rojo en el mostrador"},
+ {label:"Aluminio",file:"despacho",tag:"Alambre de aluminio  /  Calibre 12",title:"Aluminio #12",accent:"Envío gratis",body:"Cotiza tus rollos por WhatsApp. Envío incluido para esta referencia.",cta:"Cotizar aluminio",href:wa("Hola Wired, quiero cotizar alambre de aluminio #12 con envío gratis."),alt:"Detalle de un conductor de aluminio en el área de despacho"},
+ {label:"Ofertas",file:"mostrador",tag:"Ofertas web  /  Iluminación",title:"Bombillo LED",accent:price?"9 W · "+price:"9 W",body:price?"Precio por unidad con IVA incluido.":"Consulta el precio y la disponibilidad.",cta:price?"Ver bombillo":"Consultar precio",href:price?"/productos/bombillo-led-9w":wa("Hola Wired, quiero consultar por el bombillo de 9 W."),alt:"Bombillo LED en mano frente al estante de iluminación"}
  ];
- const [idx,set]=useState(initial),[pause,stop]=useState(false),[over,hover]=useState(false);
+ const [idx,set]=useState(initial),[pause,stop]=useState(false);
  const start=useRef<number|null>(null);
  useEffect(()=>{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)stop(true)},[]);
- useEffect(()=>{if(pause||over)return;const t=setInterval(()=>{if(!document.hidden)set(n=>(n+1)%4)},8000);return()=>clearInterval(t)},[pause,over]);
- function go(n:number){set((n+4)%4);stop(true)}
+ useEffect(()=>{if(pause)return;const t=setTimeout(()=>set(n=>(n+1)%4),3000);return()=>clearTimeout(t)},[pause,idx]);
+ function go(n:number){set((n+4)%4)}
  const s=slides[idx];
- return <div aria-label="Campañas de Wired" aria-roledescription="carrusel" role="region" className="mx-auto max-w-[1420px] px-4 py-5 sm:px-9 lg:py-9 xl:px-14"
- onMouseEnter={()=>hover(true)} onMouseLeave={()=>hover(false)}
+ return <section aria-label="Campañas de Wired" aria-roledescription="carrusel" className="relative isolate overflow-hidden bg-[#161515] text-paper"
  onKeyDown={e=>{if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1)}}
  onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{if(start.current!==null){const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>55)go(idx+(dx<0?1:-1));start.current=null}}}>
- <div className="grid items-center gap-5 lg:grid-cols-[.92fr_1.08fr] lg:gap-10">
- <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-graphite lg:order-2 lg:rounded-[26px]">
- <Image key={s.file} src={"/ferreteria/"+s.file+".jpg"} alt={s.alt} priority unoptimized fill className="object-contain"/>
- <span className="absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1 text-[11px] text-white">Imagen ilustrativa</span>
- <button type="button" aria-label={pause?"Reproducir carrusel":"Pausar carrusel"} onClick={()=>stop(!pause)} className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full bg-black/65 text-white">{pause?<Play size={16}/>:<Pause size={16}/>}</button>
+ <div className="absolute inset-x-0 top-0 -z-20 h-[56%] md:h-full">
+ {slides.map((v,k)=><Image key={v.file} src={"/ferreteria/"+v.file+".jpg"} alt={v.alt} aria-hidden={idx!==k} priority={k===initial} loading={k===initial?undefined:"eager"} unoptimized fill className={"object-cover object-[75%_45%] transition-opacity duration-500 motion-reduce:transition-none md:object-center "+(idx===k?"opacity-100":"opacity-0")}/>)}
  </div>
- <div aria-live={pause?"polite":"off"} className="lg:order-1">
- <p className="text-xs font-extrabold uppercase tracking-[.12em] text-copper">{s.tag}</p>
- <h1 className="mt-3 font-display text-[clamp(2rem,4.35vw,4rem)] font-extrabold leading-[1.04] tracking-[-.05em]">{s.title} <span className="block text-copper">{s.accent}</span></h1>
- <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-dark sm:text-lg">{s.body}</p>
- <div className="mt-5 flex flex-wrap items-center gap-3"><a href={s.href} onFocus={()=>stop(true)} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-5 text-sm font-bold text-white hover:bg-copper-bright">{s.cta}<ArrowRight size={16}/></a><a href="/productos" className="text-sm font-bold underline underline-offset-4">Catálogo</a></div>
+ <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#161515_44%,transparent_69%)] md:bg-[linear-gradient(90deg,rgba(12,13,16,.94),rgba(12,13,16,.62)_35%,transparent_66%),linear-gradient(0deg,rgba(10,10,12,.7),transparent_22%)]"/>
+ <div className="mx-auto flex h-[600px] max-w-[1536px] flex-col justify-end px-5 pb-3 sm:px-10 md:h-[clamp(520px,47vw,810px)] md:px-[6vw] md:pb-6">
+ <div className="flex h-[305px] flex-col justify-center md:h-auto md:flex-1 md:pt-6">
+ <div aria-live={pause?"polite":"off"}>
+ <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.15em] text-paper sm:text-sm"><span className="h-[3px] w-8 bg-[#ff782e]"/>{s.tag}</p>
+ <h1 className="mt-3 font-display text-[clamp(2.25rem,11vw,3.2rem)] font-bold uppercase leading-[1.07] tracking-[-.025em] md:text-[clamp(3rem,5.8vw,6.7rem)]">{s.title}<span className="block text-[#ff782e]">{s.accent}</span></h1>
+ <p className="mt-3 max-w-md text-base leading-tight text-paper md:mt-5 md:max-w-[38vw] md:text-lg">{s.body}</p>
+ <div className="mt-5 flex items-center gap-5"><a href={s.href} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))stop(true)}} className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#ff782e] px-4 font-bold text-graphite hover:bg-paper sm:px-6">{s.cta}<ArrowRight size={18}/></a><a href="/productos" className="font-semibold underline underline-offset-4">Catálogo</a></div>
  </div></div>
- <div className="mt-5 flex items-center justify-center gap-1 sm:gap-3">
- <button aria-label="Campaña anterior" onClick={()=>go(idx-1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-hair bg-white"><ChevronLeft size={18}/></button>
- {slides.map((v,k)=><button key={v.file} aria-pressed={idx===k} onClick={()=>go(k)} className={"min-h-11 border-b-2 px-1 text-[11px] font-bold sm:px-4 sm:text-sm "+(idx===k?"border-copper text-copper":"border-transparent text-slate-dark")}>{v.label}</button>)}
- <button aria-label="Campaña siguiente" onClick={()=>go(idx+1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-hair bg-white"><ChevronRight size={18}/></button>
- </div></div>
+ <div className="flex items-center gap-2 border-t border-white/30 pt-2 sm:gap-5">
+ <button aria-label="Campaña anterior" onClick={()=>go(idx-1)} className="grid size-8 place-items-center"><ChevronLeft size={20}/></button>
+ {slides.map((v,k)=><button key={v.file} aria-pressed={idx===k} onClick={()=>go(k)} className={"min-h-11 text-xs font-bold sm:text-base "+(idx===k?"text-[#ff914f] underline underline-offset-4":"text-paper")}>{v.label}</button>)}
+ <button aria-label="Campaña siguiente" onClick={()=>go(idx+1)} className="grid size-8 place-items-center"><ChevronRight size={20}/></button>
+ <span className="ml-auto hidden text-xs text-white/85 sm:block">Imagen ilustrativa</span>
+ <button type="button" aria-label={pause?"Reproducir carrusel":"Pausar carrusel"} onClick={()=>stop(!pause)} className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-white/60 sm:ml-0">{pause?<Play size={15}/>:<Pause size={15}/>}</button>
+ </div></div></section>
 }

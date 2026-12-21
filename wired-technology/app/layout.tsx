@@ -1,12 +1,12 @@
 import { siteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
-import { Manrope, Inter, IBM_Plex_Mono } from "next/font/google";
+import { Oswald, Source_Sans_3, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const display = Manrope({
-  variable: "--wired-display", subsets: ["latin"], weight: ["600", "700", "800"], display: "swap",
+const display = Oswald({
+  variable: "--wired-display", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap",
 });
-const body = Inter({ variable: "--wired-body", subsets: ["latin"], display: "swap" });
+const body = Source_Sans_3({ variable: "--wired-body", subsets: ["latin"], display: "swap" });
 const mono = IBM_Plex_Mono({
   variable: "--wired-mono", subsets: ["latin"], weight: ["400", "600"], display: "swap", preload: false,
 });
