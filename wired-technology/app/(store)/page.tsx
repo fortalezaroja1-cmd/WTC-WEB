@@ -12,9 +12,6 @@ import { getCatalogStock, formatCOP, getPublicPrice } from "@/lib/utils";
 import {
   ArrowRight,
   MessageCircle,
-  Truck,
-  Zap,
-  PackageOpen,
 } from "lucide-react";
 
 export const revalidate = 60;
@@ -125,7 +122,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <WiredCampaigns phone={contact?.value||"573143506623"} price={picks.some(p=>p.sku==="WT-BOMB-9W")?formatCOP(getPublicPrice(Number(picks.find(p=>p.sku==="WT-BOMB-9W")?.price))):""} initial={heroCopy.href==="/productos?q=cable"?1:0}/>
         {picks.length>0 && <div className="border-y border-hair bg-white">
           <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
-            <h2 className="py-2 text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2>
+            <div className="py-2"><h2 className="text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2><a href="#videos" className="text-sm font-bold text-copper hover:underline">▶ Ver cómo empacamos</a></div>
             {picks.map(p=><Link key={p.id} href={"/productos/"+p.slug} className="flex items-center justify-between gap-3 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><span>{p.name}</span><strong className="ml-auto text-base text-copper">{formatCOP(getPublicPrice(Number(p.price)))}</strong><ArrowRight size={16}/></Link>)}
           </div>
         </div>}
@@ -165,19 +162,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      {/* Lugares para contenido propio: se identifican claramente como pendientes */}
-      <section className="bg-[#fff3c9] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1320px] px-5">
-          <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Conoce Wired de cerca</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">Así preparamos tus pedidos</h2><p className="mx-auto mt-3 max-w-xl text-sm text-slate-dark">Aquí compartiremos imágenes y videos reales de nuestros productos, pedidos y entregas.</p></div>
-          <div className="mt-9 grid gap-4 sm:grid-cols-3">
+      <section id="videos" className="scroll-mt-36 bg-[#fff3c9] py-12 sm:py-16">
+        <div className="mx-auto max-w-[1120px] px-5">
+          <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Videos de bodega · Wired</p>
+          <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">Así preparamos tu pedido</h2>
+          <div className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-3">
             {[
-              {title:"El producto de cerca", text:"Espacio para una foto clara del cable, calibre y empaque.", icon:Zap},
-              {title:"Tu pedido preparado", text:"Espacio para un video corto mostrando el empaque antes del envío.", icon:PackageOpen},
-              {title:"La entrega", text:"Espacio para una foto o video de un cliente recibiendo su pedido, con su autorización.", icon:Truck},
-            ].map(({title,text,icon:Icon}) => <article key={title} className="rounded-[26px] bg-white p-3 shadow-sm">
-              <div className="flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-copper/30 bg-[#faf6f1] px-5 text-center"><Icon size={38} className="text-copper/70"/><span className="mt-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-copper">Imagen o video por agregar</span><p className="mt-3 text-sm leading-relaxed text-slate-dark">{text}</p></div>
-              <h3 className="px-2 pb-2 pt-4 font-display text-lg font-bold">{title}</h3>
-            </article>)}
+              ["seleccion","De la bodega a la caja","Colocamos las primeras referencias en la caja."],
+              ["acomodo","Cada pieza en su lugar","Acomodamos la última fila de productos."],
+              ["proteccion","Protección para el viaje","Envolvemos la caja con película protectora."],
+            ].map(([file,title,desc],i) => <figure key={file} className="w-[78vw] shrink-0 snap-start overflow-hidden rounded-2xl bg-white sm:w-auto">
+              <video aria-label={desc} controls playsInline muted loop preload="none" width="480" height="600" className="aspect-[4/5] w-full bg-graphite" poster={`/videos/${file}.jpg`} src={`/videos/${file}.mp4`} />
+              <figcaption className="flex items-center gap-3 p-4 font-display text-xl font-bold"><span className="font-mono text-xs text-copper">0{i+1}</span>{title}</figcaption>
+            </figure>)}
           </div>
         </div>
       </section>
@@ -186,12 +183,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="mx-auto max-w-[1320px] px-5">
           <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Historias de la comunidad</p><h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-5xl">La experiencia de comprar en Wired</h2></div>
           <div className="mt-9 flex snap-x gap-4 overflow-x-auto pb-3">
-            {customerReviews.filter((review) => review.publicationApproved && review.comment).slice(0, 3).map((review, index) => <article key={review.id} className="grid w-[min(88vw,570px)] shrink-0 snap-start grid-cols-2 overflow-hidden rounded-[26px] bg-white shadow-sm">
+            {customerReviews.filter((review) => review.publicationApproved && review.comment).slice(0, 3).map((review, index) => <article key={review.id} className="grid w-[min(82vw,400px)] shrink-0 snap-start overflow-hidden rounded-[26px] bg-white shadow-sm">
               <div className={`flex min-h-[280px] flex-col justify-between p-5 ${["bg-[#e6e9f4]", "bg-[#e6f2f4]", "bg-[#ffefdd]"][index]}`}>
                 <div><p className="text-sm font-bold text-graphite">Opinión de {review.displayName}</p><p className="mt-3 text-sm leading-relaxed text-slate-dark">“{review.comment}”</p></div>
                 <div className="mt-5"><span className="text-copper" aria-label={`${review.rating} de 5 estrellas`}>★ {review.rating.toLocaleString("es-CO")} / 5</span><a href="#opiniones" className="mt-3 block text-xs font-bold underline underline-offset-4">Ver más opiniones</a></div>
               </div>
-              <div className="flex min-h-[280px] flex-col items-center justify-center border-2 border-dashed border-copper/25 bg-[#faf7f2] p-4 text-center"><MessageCircle size={30} className="text-copper/70"/><p className="mt-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-copper">Video por agregar</p><p className="mt-3 text-xs leading-relaxed text-slate-dark">Espacio para un video real de un cliente o de su pedido, con autorización.</p></div>
+
             </article>)}
           </div>
         </div>
@@ -210,7 +207,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </div>
             <Link href={cableHref} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 text-sm font-bold text-white hover:bg-copper-bright">Ver cables y complementos <ArrowRight size={17}/></Link>
           </div>
-          <div className="relative min-h-[300px] bg-white"><Image src="/hero/electricista-instalando-cable.webp" alt="Material eléctrico en una instalación" fill unoptimized className="object-cover" sizes="(max-width:1024px) 100vw, 650px"/></div>
+          <figure className="flex items-center justify-center bg-graphite">
+            <video aria-label="Sellado final del paquete en la bodega de Wired" controls playsInline muted loop preload="none" width="480" height="600" className="w-full max-w-[440px]" poster="/videos/sellado.jpg" src="/videos/sellado.mp4" />
+          </figure>
         </div>
       </section>
 
@@ -239,9 +238,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <p className="mt-4 leading-relaxed text-slate-dark">Cuéntanos qué estás buscando y te ayudamos a revisar el calibre, la presentación y la disponibilidad.</p>
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 font-bold text-white hover:bg-copper-bright"><MessageCircle size={19}/> Hablar con un asesor</a>
           </div>
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[30px] border-2 border-dashed border-copper/30 bg-[#faf6f1] p-8 text-center">
-            <MessageCircle size={38} className="text-copper/70"/><p className="mt-4 rounded-full bg-white px-4 py-2 text-xs font-bold text-copper">Video por agregar</p><p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-dark">Video del equipo de Wired presentándose y mostrando cómo asesora a los clientes.</p>
-          </div>
+          <figure className="overflow-hidden rounded-[30px] bg-[#faf6f1]">
+            <video controls playsInline muted loop preload="none" width="540" height="480" aria-label="Muestra de alambre forrado en rojo" className="w-full" poster="/videos/forrado.jpg" src="/videos/forrado.mp4" />
+            <figcaption className="p-4 text-center font-bold">Alambre forrado · Detalle del conductor</figcaption>
+          </figure>
         </div>
       </section>
 

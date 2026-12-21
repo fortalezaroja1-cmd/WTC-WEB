@@ -259,6 +259,17 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
         </div>
       </div>
 
+      {benefitCopy && <section id="video-alambre" className="mx-auto max-w-[1060px] scroll-mt-36 px-5 py-8">
+        <div className="grid items-center overflow-hidden rounded-3xl bg-[#fff3c9] md:grid-cols-2">
+          <div className="p-7 sm:p-10">
+            <p className="text-xs font-bold uppercase tracking-[.14em] text-copper">Video de producto</p>
+            <h2 className="mt-3 font-display text-4xl font-bold">Alambre forrado de cerca</h2>
+            <p className="mt-4 text-slate-dark">Mira el conductor y el recubrimiento de una muestra en rojo. El color y el calibre de tu pedido dependen de la referencia que elijas.</p>
+            <Link href="/#videos" className="mt-5 inline-block font-bold underline underline-offset-4">Ver cómo empacamos</Link>
+          </div>
+          <video controls playsInline muted loop preload="none" width="540" height="480" aria-label="Detalle del recubrimiento rojo y la punta del alambre" className="w-full" poster="/videos/forrado.jpg" src="/videos/forrado.mp4" />
+        </div>
+      </section>}
       <CustomerReviews />
 
       {suggestedProducts.length > 0 && (
