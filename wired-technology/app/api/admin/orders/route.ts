@@ -1,3 +1,4 @@
+import { depositPaid } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
@@ -5,6 +6,7 @@ import { writeAudit } from "@/lib/audit";
 import { isInventoryTracked, usesSharedProductInventory } from "@/lib/utils";
 
 type OrderMeta = {
+  fee?: number; deposit?:number;
   requestId: string;
   origin: string;
   assignedSellerId: string | null;
@@ -198,6 +200,7 @@ export async function PUT(req: NextRequest) {
 
         const parsed = parseNotes(current.notes);
         const meta = parsed.meta;
+        if (meta.deposit && (current.paymentProvider !== depositPaid || !meta.shippingQuoted)) throw new Error("DEPOSIT_PENDING");
         const availability = getAvailability(current);
         const shortages = availability.filter((x: any) => !x.ok);
 
@@ -328,6 +331,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    if (meta.deposit && (paymentStatus === "APPROVED" || ["READY","PREPARING","SHIPPED","DELIVERED"].includes(shipStatus)) && (current.paymentProvider !== depositPaid || !meta.shippingQuoted)) return NextResponse.json({error:"Verifica anticipo y flete primero."},{status:409});
     if (paymentStatus) {
       data.paymentStatus = paymentStatus;
       historyEntries.push(`Pago: ${paymentStatus}`);
@@ -357,7 +361,7 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: "Valor de envío inválido" }, { status: 400 });
       }
       data.shipping = quotedShipping;
-      data.total = Number(current.subtotal) + quotedShipping;
+      data.total = Number(current.subtotal) + Number(meta.fee || 0) + quotedShipping;
       meta.shippingQuoted = true;
       historyEntries.push(`Envío cotizado: $${Math.round(quotedShipping).toLocaleString("es-CO")}`);
     }
@@ -476,6 +480,7 @@ export async function PUT(req: NextRequest) {
         { error: "Pedido no encontrado" },
         { status: 404 },
       );
+    if (error?.message === "DEPOSIT_PENDING") return NextResponse.json({error:"Confirma el anticipo y cotiza el envío antes del despacho."},{status:409});
     if (error?.message === "STOCK_SHORTAGE")
       return NextResponse.json(
         { error: "Stock insuficiente", shortages: error.shortages || [] },

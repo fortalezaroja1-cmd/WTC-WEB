@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { formatCOP, getDiscountPricing, getPublicPrice } from "@/lib/utils";
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
@@ -66,13 +66,13 @@ export function CartProvider({
 }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState<{ name: string; productId: string } | null>(null);
+
   const [hydrated, setHydrated] = useState(false);
   const checkout = usePathname() === "/checkout";
   useEffect(() => {
     if (checkout) {
       setOpen(false);
-      setNotice(null);
+
     }
   }, [checkout]);
 
@@ -102,11 +102,7 @@ export function CartProvider({
     try { localStorage.setItem("wt_cart", JSON.stringify(items)); } catch {}
   }, [hydrated, items]);
 
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(null), 10000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
+
 
   const addItem = (item: CartItem) => {
     if (!Number.isFinite(item.qty) || item.qty < 1) return;
@@ -119,9 +115,7 @@ export function CartProvider({
         i === index ? { ...existing, qty: existing.qty + item.qty } : existing
       );
     });
-    // No abrimos el carrito: mostramos venta cruzada sin sacar al cliente del catálogo.
-    if (open) setNotice(null);
-    else setNotice({ name: item.name, productId: item.productId });
+    setOpen(true);
   };
   const removeItem = (idx: number) => setItems(previous => previous.filter((_, i) => i !== idx));
   const updateQty = (idx: number, delta: number) => {
@@ -132,45 +126,12 @@ export function CartProvider({
   };
   const clearCart = () => setItems([]);
 
-  const noticeRecommendations = useMemo(
-    () => selectRecommendations(items, recommendations, notice?.productId ?? null, 2),
-    [items, recommendations, notice]
-  );
+
 
   return (
     <Ctx.Provider value={{ items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
-      {!checkout && notice && (
-        <div role="status" aria-live="polite" className="fixed top-[126px] sm:top-[76px] left-3 right-3 sm:left-auto sm:right-6 z-[65] sm:w-[410px] max-h-[calc(100dvh-140px)] overflow-y-auto bg-white border-2 border-green rounded-2xl p-3 shadow-2xl">
-          <div className="flex gap-2.5 items-start">
-            <CheckCircle2 className="text-green shrink-0 mt-0.5" size={25} aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-bold text-ink">¡Producto agregado!</p>
-              <p className="text-sm text-slate-dark line-clamp-2 mt-0.5">{notice.name}</p>
-            </div>
-            <button type="button" onClick={() => setNotice(null)} aria-label="Cerrar aviso" className="min-w-11 min-h-11 flex items-center justify-center rounded-lg"><X size={20}/></button>
-          </div>
 
-          {noticeRecommendations.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-hair">
-              <p className="font-bold text-sm text-ink">¿Quieres agregar algo más?</p>
-              <p className="text-xs text-muted mt-0.5 mb-2">Completa tu pedido antes de continuar.</p>
-              <div className="space-y-2">
-                {noticeRecommendations.map(product => (
-                  <RecommendationCard key={product.id} product={product} compact />
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 mt-3">
-            <button type="button" onClick={() => setNotice(null)} className="min-h-12 rounded-lg border border-hair font-semibold text-sm">
-              Seguir comprando
-            </button>
-            <Link href="/checkout" onClick={() => setNotice(null)} className="flex min-h-12 items-center justify-center rounded-lg bg-copper text-sm font-semibold text-white">Finalizar compra</Link>
-          </div>
-        </div>
-      )}
       {!checkout && open && <CartDrawer />}
     </Ctx.Provider>
   );
@@ -193,19 +154,13 @@ function CartDrawer() {
         onClick={event => event.stopPropagation()}>
         <header className="flex items-center justify-between px-4 py-4 border-b border-hair">
           <div>
-            <h2 id="cart-title" className="font-display font-bold text-xl">Mi pedido</h2>
+            <h2 id="cart-title" className="font-display font-bold text-xl">Tu carrito</h2>
             <p className="text-sm text-muted">Revisa tus productos antes de continuar.</p>
           </div>
           <button type="button" className="min-w-12 min-h-12 rounded-lg flex items-center justify-center" aria-label="Cerrar mi pedido" onClick={() => setOpen(false)}><X size={23}/></button>
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-2">
-          <div className="border-b border-hair py-3">
-            <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-copper bg-[#FFF9F3] px-3 text-sm font-bold text-copper">
-              <Plus size={19} aria-hidden="true" /> {showProductSearch ? "Ocultar búsqueda" : "Agregar más productos al pedido"}
-            </button>
-            {showProductSearch && <div className="mt-3"><CartProductSearch items={items} recommendations={recommendations} addItem={addItem} onNavigate={() => setOpen(false)} /></div>}
-          </div>
+
           {items.length === 0 && <div className="text-center py-16">
             <ShoppingCart size={44} className="mx-auto mb-4 text-copper" />
             <p className="font-semibold text-base">Todavía no has agregado productos.</p>
@@ -232,27 +187,24 @@ function CartDrawer() {
             </div>
           ))}
 
-          {items.length > 0 && drawerRecommendations.length > 0 && (
-            <section className="py-4" aria-labelledby="cart-recommendations-title">
-              <h3 id="cart-recommendations-title" className="font-display font-bold text-lg">Agrega algo más a tu pedido</h3>
-              <p className="text-sm text-muted mt-1 mb-3">Productos disponibles relacionados con tu compra.</p>
-              <div className="space-y-2">
-                {drawerRecommendations.map(product => (
-                  <RecommendationCard key={product.id} product={product} />
-                ))}
-              </div>
-            </section>
-          )}
+          {items.length > 0 && drawerRecommendations.length > 0 && <details className="py-4"><summary className="cursor-pointer font-semibold text-sm">Productos relacionados</summary>{drawerRecommendations.map(product => <RecommendationCard key={product.id} product={product}/>)}</details>}
+          <div className="border-b border-hair py-3">
+            <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-copper bg-[#FFF9F3] px-3 text-sm font-bold text-copper">
+              <Plus size={19} aria-hidden="true" /> {showProductSearch ? "Ocultar búsqueda" : "Agregar más productos al pedido"}
+            </button>
+            {showProductSearch && <div className="mt-3"><CartProductSearch items={items} recommendations={recommendations} addItem={addItem} onNavigate={() => setOpen(false)} /></div>}
+          </div>
         </div>
         <footer className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-hair bg-white">
           {items.length > 0 && <>
 
-            <div className="flex justify-between text-base mb-1"><span>Total de productos</span><strong>{formatCOP(subtotal)}</strong></div>
+            <div className="flex justify-between text-base mb-1"><span>Subtotal</span><strong>{formatCOP(subtotal)}</strong></div>
 
             <p className="text-sm text-muted mb-3">IVA incluido. Envío por confirmar según destino.</p>
             <Link href="/checkout" onClick={() => setOpen(false)}
-              className="w-full min-h-14 rounded-xl bg-green text-white flex items-center justify-center text-base font-bold text-center px-4">
-              Finalizar compra
+              className="w-full min-h-14 rounded-xl bg-copper text-white flex items-center justify-center text-base font-bold text-center px-4">
+              Finalizar pedido →
             </Link>
 
           </>}

@@ -1,4 +1,5 @@
 "use client";
+import { depositPaid, depositReview } from "@/lib/checkout-terms";
 import { useEffect, useMemo, useState } from "react";
 import { formatCOP, PAY_LABELS, SHIP_LABELS, SHIP_STATUSES, waLink } from "@/lib/utils";
 import { X, MessageCircle, PackageCheck, CheckCircle2, AlertTriangle, UserRound, Tag, CreditCard, Copy } from "lucide-react";
@@ -52,7 +53,7 @@ export default function PedidosAdmin() {
     setActionError("");
     setAvailability(null);
     setPaymentLink(order.iionCollectUrl || "");
-    if (order.shipStatus === "PENDING_PAYMENT") {
+    if (!order.workflow?.office && order.shipStatus === "PENDING_PAYMENT") {
       try { await requestUpdate(order.id, { shipStatus: "READY" }); } catch {}
     }
   };
@@ -158,7 +159,7 @@ export default function PedidosAdmin() {
                 </td>
                 <td className="px-4 py-3"><span className="text-xs px-2 py-1 rounded-full bg-paper">{o.workflow?.origin || "Web"}</span></td>
                 <td className="px-4 py-3">
-                  <div className="font-display font-semibold">{formatCOP(Number(shippingPending(o) ? o.subtotal : o.total))}</div>
+                  <div className="font-display font-semibold">{formatCOP(Number(o.total))}</div>
                   {shippingPending(o) && <div className="text-[9px] font-semibold text-copper mt-0.5">+ envío por cotizar</div>}
                 </td>
                 <td className="px-4 py-3"><span className="text-xs font-semibold px-2 py-1 rounded-full bg-paper text-slate-dark">{SHIP_LABELS[o.shipStatus] || o.shipStatus}</span></td>
@@ -255,6 +256,9 @@ export default function PedidosAdmin() {
                 })}
                 <div className="space-y-1.5 pt-3 text-sm">
                   <div className="flex justify-between"><span className="text-muted">Subtotal productos</span><span>{formatCOP(Number(cur.subtotal))}</span></div>
+                  <p className="font-semibold">{cur.paymentMethod}</p>
+                  {cur.workflow?.fee > 0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(cur.workflow.fee)}</span></div>}
+                  {cur.workflow?.office && <p className="rounded-lg bg-orange-50 p-3 font-bold">Oficina Interrapidísimo · {cur.paymentProvider === depositPaid ? <>Abono de $25.000 recibido. {cur.paymentStatus === "APPROVED" ? "Pagado" : <>Saldo {formatCOP(Number(cur.total)-cur.workflow.deposit)} {shippingPending(cur) && "+ flete"}</>}</> : cur.paymentProvider === depositReview ? "Revisar anticipo antes de despachar" : "Anticipo pendiente de $25.000"}</p>}
                   <div className="flex justify-between"><span className="text-muted">Envío</span><span className={shippingPending(cur) ? "font-semibold text-copper" : ""}>{shippingPending(cur) ? "Por cotizar" : formatCOP(Number(cur.shipping))}</span></div>
                   <div className="flex justify-between font-bold pt-2 border-t border-hair"><span>{shippingPending(cur) ? "Total final" : "Total"}</span><span className="font-display text-copper">{shippingPending(cur) ? "Por confirmar" : formatCOP(Number(cur.total))}</span></div>
                 </div>
@@ -349,6 +353,7 @@ export default function PedidosAdmin() {
                 </div>
               </section>
 
+              {(!cur.workflow?.paymentChoice || cur.workflow.paymentChoice === "IION") && <>
               <section className="rounded-xl border border-hair p-4">
                 <div className="font-mono text-[11px] tracking-[.16em] uppercase text-copper font-semibold mb-2">Cobro con iion pay</div>
                 <p className="text-xs text-muted mb-3">Genera el enlace únicamente después de confirmar stock y valor del envío.</p>
@@ -370,6 +375,7 @@ export default function PedidosAdmin() {
                   </div>
                 )}
               </section>
+              </>}
 
               <section>
                 <div className="font-mono text-[11px] tracking-[.16em] uppercase text-copper font-semibold mb-2">Historial</div>

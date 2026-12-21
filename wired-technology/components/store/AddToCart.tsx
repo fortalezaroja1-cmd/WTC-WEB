@@ -166,7 +166,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
           <button type="button" onClick={handleAdd} disabled={!canOrder}
             className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF6A00] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#E85F00] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
-            <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al pedido"}
+            <ShoppingCart size={19} aria-hidden="true" /> {!canOrder ? "Agotado" : "Agregar al carrito"}
           </button>
         </div>
 
@@ -174,7 +174,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <p className="text-sm font-black text-slate-dark">Protecciones de tu compra</p>
           <div className="mt-3 grid grid-cols-3 gap-2" aria-label="Sellos de confianza">
             {[
-              { icon: CreditCard, title: "Pago seguro", text: "PSE o transferencia" },
+              { icon: CreditCard, title: "Pago seguro", text: "Contraentrega, transferencia o pago en línea" },
               { icon: Truck, title: "Envío claro", text: "Valor antes de pagar" },
               { icon: ShieldCheck, title: "Garantía y devolución", text: "Pedido + evidencia" },
             ].map(({ icon: Icon, title, text }) => (
@@ -268,7 +268,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-colors ${
               !canOrder ? "cursor-not-allowed bg-paper text-muted" : "border-2 border-ink bg-white text-ink hover:border-copper hover:text-copper"
             }`}>
-            <ShoppingCart size={17} /> {!canOrder ? "Agotado" : "Agregar al pedido"}
+            <ShoppingCart size={17} /> {!canOrder ? "Agotado" : "Agregar al carrito"}
           </button>
         </div>
 
@@ -347,7 +347,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       aria-label={!canOrder ? "Producto agotado" : `Agregar ${displayName} al pedido`}>
       <ShoppingCart size={20} className="shrink-0" aria-hidden="true" />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-black uppercase">{!canOrder ? "Agotado" : "Agregar al pedido"}</span>
+        <span className="block truncate text-sm font-black uppercase">{!canOrder ? "Agotado" : "Agregar al carrito"}</span>
         <span className="block truncate text-[11px] font-semibold text-white/90">{formatCOP(offer.current)}{sel ? ` · ${sel.name}` : ""}</span>
       </span>
     </button>

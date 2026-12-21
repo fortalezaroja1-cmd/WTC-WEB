@@ -76,7 +76,13 @@ function normalizeSearch(value: string) {
 }
 
 export function ProductCatalog({ products, initialQuery = "" }: Props) {
-  const { addItem } = useCart();
+  const { addItem, recommendations } = useCart();
+  const [selected, select] = useState("");
+  const [option, choose] = useState("");
+  const [units, quantity] = useState(1);
+  const chosen = recommendations.find(p=>p.id === selected);
+  const variant = chosen?.variants.find(v=>v.id === option);
+  const limit = variant && isInventoryTracked(variant.sku) ? Math.min(999,variant.stock) : 999;
   const [query, setQuery] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState("Todos");
 
@@ -311,12 +317,10 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
                   {!canOrder ? (
                     <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-hair text-sm font-bold">Ver detalles</Link>
                   ) : product.hasVariants ? (
-                    <Link href={`/productos/${product.slug}`} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white transition-colors hover:bg-copper">
-                      <SlidersHorizontal size={19} aria-hidden="true" /> Elegir opción
-                    </Link>
+                    <button type="button" onClick={()=>{select(product.id);choose("");quantity(1)}} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white hover:bg-copper"><SlidersHorizontal size={18}/> Agregar al carrito</button>
                   ) : (
                     <button type="button" onClick={() => quickAdd(product)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-graphite text-sm font-bold text-white transition-colors hover:bg-copper active:scale-[0.98]">
-                      <ShoppingCart size={18} aria-hidden="true" /> Agregar al pedido
+                      <ShoppingCart size={18} aria-hidden="true" /> Agregar al carrito
                     </button>
                   )}
                   </div>
@@ -327,6 +331,20 @@ export function ProductCatalog({ products, initialQuery = "" }: Props) {
           </div>
         )}
       </section>
+      {chosen && <dialog ref={el=>{if(el && !el.open)el.showModal()}} onClose={()=>select("")} aria-label="Elegir variante" className="m-auto w-[94vw] max-w-md rounded-2xl p-5 backdrop:bg-black/50">
+        <div className="flex items-start justify-between gap-2"><h2 className="text-xl font-bold">{chosen.name}</h2><button onClick={()=>select("")} aria-label="Cerrar" className="px-3 py-1 text-xl">×</button></div>
+        {(variant?.image || chosen.image) && <img src={variant?.image || chosen.image || ""} alt="" className="my-3 h-36 w-full object-contain"/>}
+        <p className="mb-3 font-bold">{variant ? formatCOP(getPublicPrice(variant.price)*units) : "Selecciona una variante"}</p>
+        <div className="flex flex-wrap gap-2">{chosen.variants.map(v=><button key={v.id} aria-pressed={option===v.id} disabled={isInventoryTracked(v.sku)&&v.stock<=0} className="min-h-11 rounded-lg border px-3 text-sm aria-pressed:border-copper aria-pressed:bg-orange-50 disabled:opacity-40" onClick={()=>{choose(v.id);quantity(1)}}>{v.name}</button>)}</div>
+        <div className="my-4 flex items-center gap-4">Cantidad <button aria-label="Reducir" className="h-11 w-11 rounded-lg border" onClick={()=>quantity(Math.max(1,units-1))}>−</button>{units}<button aria-label="Aumentar" className="h-11 w-11 rounded-lg border" onClick={()=>quantity(Math.min(limit,units+1))}>+</button></div>
+        <button disabled={!variant || units>limit} className="min-h-12 w-full rounded-xl bg-copper font-bold text-white disabled:opacity-50" onClick={()=>{
+          if(!variant)return;
+          addItem({productId:chosen.id,variantId:variant.id,name:chosen.name+" · "+variant.name,sku:variant.sku,price:variant.price,qty:units,image:variant.image||chosen.image,slug:chosen.slug});
+          trackMetaEvent("AddToCart",{content_ids:[variant.sku],content_type:"product",value:getPublicPrice(variant.price)*units,currency:"COP",num_items:units});
+          select("");
+        }}>Agregar al carrito</button>
+        <Link className="mt-4 block text-center text-sm underline" href={"/productos/"+chosen.slug}>Ver detalles</Link>
+      </dialog>}
     </>
   );
 }

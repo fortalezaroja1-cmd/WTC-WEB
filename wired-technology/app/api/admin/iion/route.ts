@@ -16,7 +16,8 @@ export async function POST(req: NextRequest) {
     const { orderId } = await req.json();
     const order = await prisma.order.findUnique({ where: { id: String(orderId || "") }, include: { customer: true } });
     if (!order) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
-    const meta = orderMeta(order.notes) as { shippingQuoted?: boolean; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string };
+    const meta = orderMeta(order.notes) as { paymentChoice?:string; deposit?:number; payerEmail?:string|null; shippingQuoted?: boolean; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string };
+    if (meta.deposit || (meta.paymentChoice && meta.paymentChoice !== "IION") || order.shipStatus === "CANCELLED") return NextResponse.json({error:"Este pedido no admite un cobro completo por Iion Pay."},{status:409});
     if (!meta.shippingQuoted) return NextResponse.json({ error: "Primero registra el valor final del envío" }, { status: 409 });
     if (order.paymentStatus === "APPROVED") return NextResponse.json({ error: "Este pedido ya está pagado" }, { status: 409 });
     if (order.iionCollectUrl && order.iionExpiresAt && order.iionExpiresAt > new Date()) {
@@ -31,9 +32,9 @@ export async function POST(req: NextRequest) {
       amount,
       description: `Pedido ${order.number} - Wired Technology`,
       customerName: order.customer?.name,
-      customerEmail: order.customer?.email,
-      customerDocType: meta.payerDocumentType,
-      customerDocNumber: meta.payerDocumentNumber,
+      customerEmail: meta.payerEmail === undefined ? order.customer?.email : meta.payerEmail,
+      customerDocType: meta.payerDocumentNumber ? meta.payerDocumentType : undefined,
+      customerDocNumber: meta.payerDocumentNumber || undefined,
       metadata: { system: "catalog", orderId: order.id, orderNumber: order.number },
     });
     await prisma.order.update({

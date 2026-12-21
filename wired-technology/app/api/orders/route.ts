@@ -1,3 +1,4 @@
+import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
@@ -22,6 +23,9 @@ type OrderMeta = {
   payerDocumentType: "CC" | "CE" | "NIT" | "PP";
   payerDocumentNumber: string;
   vatRate: number;
+  office: boolean;
+  fee: number;
+  deposit: number;
 };
 
 function buildNotes(meta: OrderMeta, visibleNotes: string) {
@@ -75,11 +79,18 @@ export async function POST(req: NextRequest) {
       ? body.paymentChoice as OrderMeta["paymentChoice"]
       : "WHATSAPP";
 
-    const quick = paymentChoice === "IION" && body.quickCheckout === true;
+    const quick = body.quickCheckout === true;
+    const office = quick && body.office === true;
+    const other = quick && customer?.other === true;
+    const recipient = String(customer?.recipient || "").trim().slice(0,100);
+    const mobile = colombianMobile(customer?.mobile);
+    if (quick && !/^[A-Za-z0-9-]{20,100}$/.test(requestId)) return NextResponse.json({ error: "Actualiza la página e intenta de nuevo." }, {status:400});
+    if (office && (fulfillment !== "DELIVERY" || paymentChoice !== "PAY_LATER")) return NextResponse.json({error:"Selecciona contraentrega para reclamar en oficina."},{status:400});
+    if (other && (recipient.length < 2 || !/^3\d{9}$/.test(mobile))) return NextResponse.json({error:"Revisa los datos de quien recibe."},{status:400});
     const city = String(customer?.city || "").trim();
     if (
       typeof customer?.name !== "string" || customer.name.trim().length < 2 || ((!quick || fulfillment === "DELIVERY") && city.length < 2) || !Array.isArray(items) || !items.length ||
-      (fulfillment === "DELIVERY" && (String(customer.address || "").trim().length < 4 || String(customer.barrio || "").trim().length < 2))
+      (!office && fulfillment === "DELIVERY" && (String(customer.address || "").trim().length < 4 || String(customer.barrio || "").trim().length < 2))
     ) {
       return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
     }
@@ -152,19 +163,23 @@ export async function POST(req: NextRequest) {
     // peso y dimensiones reales. Recoger en tienda sí queda listo para pagar.
     const shippingQuoted = pickup;
     const shipping = 0;
-    const total = subtotal + shipping;
+    const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER");
+    if (office && balance < 0) return NextResponse.json({error:"El pedido no cubre el anticipo de oficina."},{status:400});
+    if (quick && body.expectedTotal !== undefined && body.expectedTotal !== total) return NextResponse.json({error:"El precio cambió. Actualiza tu carrito antes de confirmar."},{status:409});
+    const address = office ? "Reclamo en oficina de Interrapidísimo" : customer.address;
+    const mode = office ? "Modalidad: Reclamar en oficina de Interrapidísimo" : pickup ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio";
 
     // Idempotencia: si el navegador reintenta exactamente la misma solicitud, devolvemos la orden ya creada.
     if (requestId) {
       const existingOrder = await prisma.order.findFirst({
-        where: { notes: { contains: requestId } },
+        where: { notes: { contains: JSON.stringify({requestId}).slice(1,-1) } },
         select: { id: true, number: true },
       });
       if (existingOrder) {
         const duplicate = await prisma.order.findUnique({ where: { id: existingOrder.id } });
         const duplicateMeta = duplicate?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
-        let duplicateShippingQuoted = false;
-        try { duplicateShippingQuoted = JSON.parse(duplicateMeta || "{}").shippingQuoted === true; } catch {}
+        const prior = JSON.parse(duplicateMeta || "{}");
+        if (!duplicate || prior.requestId !== requestId || (quick && (prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
         return NextResponse.json({
           orderNumber: existingOrder.number,
           orderId: existingOrder.id,
@@ -172,16 +187,20 @@ export async function POST(req: NextRequest) {
           subtotal: Number(duplicate?.subtotal || subtotal),
           shipping: Number(duplicate?.shipping || 0),
           total: Number(duplicate?.total || subtotal),
-          paymentReady: duplicateShippingQuoted && stockValidated,
+          shippingQuoted: prior.shippingQuoted, fee: prior.fee, deposit: prior.deposit, paymentReady: onlineAllowed(prior) && duplicate.paymentStatus === "PENDING",
         });
       }
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      if (quick) {
+        await tx.$executeRawUnsafe("SELECT pg_advisory_xact_lock(57392026)");
+        if(await tx.order.findFirst({where:{notes:{contains:JSON.stringify({requestId}).slice(1,-1)}},select:{id:true}})) throw new Error("RETRY");
+      }
       const phoneCandidates = [...new Set([String(customer.phone || "").trim(), customerPhone, `57${customerPhone}`, `+57${customerPhone}`])];
       let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
       const customerNotes = [
-        fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
+        mode,
         fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia: ${customer.reference}` : null,
@@ -193,7 +212,7 @@ export async function POST(req: NextRequest) {
             name: customer.name,
             phone: customerPhone,
             email: customerEmail || undefined,
-            address: fulfillment === "DELIVERY" ? customer.address : null,
+            address: fulfillment === "DELIVERY" ? address : null,
             city: city || undefined,
             notes: customerNotes || null,
           },
@@ -205,7 +224,7 @@ export async function POST(req: NextRequest) {
             name: customer.name,
             phone: customerPhone,
             email: customerEmail || undefined,
-            address: fulfillment === "DELIVERY" ? customer.address : dbCustomer.address,
+            address: fulfillment === "DELIVERY" ? address : dbCustomer.address,
             city: city || undefined,
             notes: customerNotes || dbCustomer.notes,
           },
@@ -214,10 +233,15 @@ export async function POST(req: NextRequest) {
 
       const orderNumber = await nextOrderNumber(tx);
       const visibleNotes = [
-        fulfillment === "PICKUP" ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio",
+        mode,
         fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia de entrega: ${customer.reference}` : null,
+        !pickup ? `Destino: ${city} · ${address}` : null,
+        other ? `Recibe: ${recipient} · ${mobile}` : null,
+        quick && paymentChoice === "WHATSAPP" ? "Transferencia · verificar comprobante por WhatsApp" : null,
+        fee ? `Recargo contraentrega 4%: ${fee}` : null,
+        office ? "Anticipo requerido $25.000 · verificar abono antes de despachar y descontarlo del saldo." : null,
         customer.notes ? `Observaciones del cliente: ${customer.notes}` : null,
         "Precios de productos con IVA (19%) incluido",
         invoiceRequested ? "Factura electrónica solicitada: Sí" : "Factura electrónica solicitada: No",
@@ -233,7 +257,7 @@ export async function POST(req: NextRequest) {
         assignedSellerName: null,
         internalNote: "",
         stockValidated,
-        inventoryApplied: false,
+        inventoryApplied: false, office, fee, deposit,
         shippingQuoted,
         fulfillment,
         paymentChoice,
@@ -251,7 +275,7 @@ export async function POST(req: NextRequest) {
         ? "iion pay — pendiente de enlace de pago"
         : paymentChoice === "PAY_LATER"
           ? "Pago al recibir — sujeto a confirmación"
-          : "Por confirmar con asesor";
+          : quick ? "Transferencia · comprobante por WhatsApp" : "Por confirmar con asesor";
 
       const order = await tx.order.create({
         data: {
@@ -300,7 +324,7 @@ export async function POST(req: NextRequest) {
       orderNumber: result.number,
       orderId: result.id,
       shippingQuoted,
-      paymentReady: shippingQuoted && stockValidated,
+      fee, deposit, paymentReady: onlineAllowed({shippingQuoted, stockValidated, deposit, paymentChoice}),
       subtotal,
       shipping,
       total,
@@ -308,6 +332,7 @@ export async function POST(req: NextRequest) {
       vatRate: IVA_RATE,
     });
   } catch (error: any) {
+    if (error?.message === "RETRY") return NextResponse.json({error:"Pedido en proceso. Espera un momento y vuelve a consultar."},{status:409});
     if (error?.message === "INSUFFICIENT_STOCK") {
       return NextResponse.json({ error: "La disponibilidad cambió. Revisa las cantidades e inténtalo de nuevo." }, { status: 409 });
     }

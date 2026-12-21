@@ -26,6 +26,7 @@ export async function createIionCollect(input: {
   idempotencyKey: string;
   amount: number;
   description: string;
+  feeMode?: "MERCHANT_PAYS";
   customerName?: string | null;
   customerEmail?: string | null;
   customerDocType?: "CC" | "CE" | "NIT" | "PP" | null;
@@ -46,6 +47,7 @@ export async function createIionCollect(input: {
     body: JSON.stringify({
       reference: input.reference,
       amount: input.amount,
+      feeMode: input.feeMode,
       currency: "COP",
       country: "CO",
       description: input.description,
