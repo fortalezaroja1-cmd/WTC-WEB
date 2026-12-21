@@ -1,22 +1,51 @@
 "use client";
+import {useRouter} from "next/navigation";
+import {useCart} from "./CartProvider";
+import {getPublicPrice,formatCOP,MIN_PRODUCTS} from "@/lib/utils";
 import Image from "next/image";
 import {useEffect,useRef,useState} from "react";
 import {ChevronLeft,ChevronRight,ArrowRight,Pause,Play} from "lucide-react";
 
+export function CampaignBuy({sku,compact=false}:{sku:string;compact?:boolean}){
+ const {items,addItem,recommendations,hydrated}=useCart();
+ const router=useRouter();
+ const [busy,setBusy]=useState(false);
+ const product=recommendations.find(p=>p.sku===sku);
+ if(!product||product.hasVariants||!product.price||!product.stock)return null;
+ const unit=getPublicPrice(product.price,sku);
+ if(unit<=0)return null;
+ const current=items.find(i=>i.productId===product.id);
+ const subtotal=items.reduce((sum,i)=>sum+getPublicPrice(i.price,i.sku)*i.qty,0);
+ const qty=Math.max(current?0:1,Math.ceil((MIN_PRODUCTS-subtotal)/unit));
+ const count=(current?.qty||0)+qty;
+ const label=qty===0?"Ir al pago":qty>1?"Comprar "+qty+" por "+formatCOP(qty*unit):current?"Sumar 1 e ir al pago":"Comprar ahora";
+ const style=compact?"inline-flex min-h-10 items-center gap-1 rounded-lg bg-graphite px-3 text-xs font-bold text-white":"inline-flex min-h-12 items-center gap-2 rounded-md bg-[#35e5ff] px-4 font-bold text-graphite hover:bg-paper sm:px-6";
+ if(count>product.stock)return <a className={style} href={"/productos/"+product.slug}>Ver disponibilidad</a>;
+ return <button type="button" disabled={!hydrated||busy} className={style} onClick={()=>{
+   if(busy||!hydrated)return;
+   setBusy(true);
+   if(qty>0)addItem({productId:product.id,variantId:null,name:product.name,sku,price:product.price,qty,image:product.image,slug:product.slug},false);
+   router.push("/checkout");
+ }}>{busy?"Abriendo…":label}<ArrowRight size={16}/></button>
+}
+
 export function WiredCampaigns({phone,price,initial=0}:{phone:string;price:string;initial?:number}){
  const wa=(s:string)=>"https://wa.me/"+phone+"?text="+encodeURIComponent(s);
+ const {recommendations}=useCart();
+ const mercury=recommendations.find(p=>p.sku==="WT-INT-2"&&!p.hasVariants&&p.price>0&&p.stock>0);
  const slides=[
- {label:"Mercury",file:"interruptor",tag:"Mercury  /  Línea de lujo",title:"Enciende tu",accent:"estilo",body:"Interruptores, tomas y paneles LED para renovar tu espacio.",cta:"Explorar Mercury",href:"/productos?q=mercury",alt:"Interruptor doble negro en una sala con paneles LED"},
- {label:"9 hilos",file:"bodega",tag:"Próximamente  /  #12 en aleación",title:"Cable 9 hilos",accent:"Envío gratis",body:"100 m · $160.000 previstos por rollo. Sin certificación RETIE. Venta pendiente de verificación técnica.",cta:"Consultar ficha técnica",href:wa("Hola Wired, ¿cuándo estará disponible la ficha técnica del cable de 9 hilos #12 en aleación?"),alt:"Rollos blanco, negro, verde y rojo en el mostrador"},
- {label:"Aluminio",file:"despacho",tag:"Alambre de aluminio  /  Calibre 12",title:"Aluminio #12",accent:"Envío gratis",body:"Cotiza tus rollos por WhatsApp. Envío incluido para esta referencia.",cta:"Cotizar aluminio",href:wa("Hola Wired, quiero cotizar alambre de aluminio #12 con envío gratis."),alt:"Detalle de un conductor de aluminio en el área de despacho"},
- {label:"Ofertas",file:"mostrador",tag:"Ofertas web  /  Iluminación",title:"Bombillo LED",accent:price?"9 W · "+price:"9 W",body:price?"Precio por unidad con IVA incluido.":"Consulta el precio y la disponibilidad.",cta:price?"Ver bombillo":"Consultar precio",href:price?"/productos/bombillo-led-9w":wa("Hola Wired, quiero consultar por el bombillo de 9 W."),alt:"Bombillo LED en mano frente al estante de iluminación"}
+ {label:"Mercury",file:"interruptor",tag:"Mercury  /  Línea de lujo",title:"Enciende tu",accent:"estilo",body:mercury?mercury.name+" · "+formatCOP(getPublicPrice(mercury.price,mercury.sku))+" con IVA incluido.":"Interruptores, tomas y paneles LED para renovar tu espacio.",cta:"Explorar Mercury",href:"/productos?q=mercury",alt:"Interruptor doble negro en una sala con paneles LED"},
+ {label:"9 hilos",file:"bodega",tag:"Próximamente  /  #12 en aleación",title:"Cable 9 hilos",accent:"Envío gratis",body:"100 m · $160.000 previstos por rollo. Sin certificación RETIE. Venta pendiente de verificación técnica.",cta:"Consultar 9 hilos",href:"/checkout?consulta=9-hilos",alt:"Rollos blanco, negro, verde y rojo en el mostrador"},
+ {label:"Aluminio",file:"despacho",tag:"Alambre de aluminio  /  Calibre 12",title:"Aluminio #12",accent:"Envío gratis",body:"Elige cuántos rollos necesitas y confirma el precio con Wired.",cta:"Solicitar precio",href:"/checkout?consulta=aluminio",alt:"Detalle de un conductor de aluminio en el área de despacho"},
+ {label:"Ofertas",file:"mostrador",tag:"Ofertas web  /  Iluminación",title:"Bombillo LED",accent:price?"9 W · "+price:"9 W",body:price?"Precio por unidad · Pedido mínimo de $5.000 combinando productos.":"Consulta el precio y la disponibilidad.",cta:price?"Ver bombillo":"Consultar precio",href:price?"/productos/bombillo-led-9w":wa("Hola Wired, quiero consultar por el bombillo de 9 W."),alt:"Bombillo LED en mano frente al estante de iluminación"}
  ];
  const [idx,set]=useState(initial),[pause,stop]=useState(false);
  const start=useRef<number|null>(null);
  useEffect(()=>{if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)stop(true)},[]);
  useEffect(()=>{if(pause)return;const t=setTimeout(()=>set(n=>(n+1)%4),3000);return()=>clearTimeout(t)},[pause,idx]);
- function go(n:number){set((n+4)%4)}
+ function go(n:number){stop(true);set((n+4)%4)}
  const s=slides[idx];
+ const direct=idx===0&&mercury?mercury.sku:idx===3&&price?"WT-BOMB-9W":null;
  return <section aria-label="Campañas de Wired" aria-roledescription="carrusel" className="relative isolate overflow-hidden bg-[#050910] text-paper"
  onKeyDown={e=>{if(e.key==="ArrowLeft")go(idx-1);if(e.key==="ArrowRight")go(idx+1)}}
  onTouchStart={e=>start.current=e.touches[0].clientX} onTouchEnd={e=>{if(start.current!==null){const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>55)go(idx+(dx<0?1:-1));start.current=null}}}>
@@ -30,7 +59,7 @@ export function WiredCampaigns({phone,price,initial=0}:{phone:string;price:strin
  <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[.15em] text-paper sm:text-sm"><span className="h-[3px] w-8 bg-[#35e5ff]"/>{s.tag}</p>
  <h1 className="mt-3 font-display text-[clamp(2.25rem,11vw,3.2rem)] font-bold uppercase leading-[1.07] tracking-[-.025em] md:text-[clamp(3rem,5.8vw,6.7rem)]">{s.title}<span className="block text-[#35e5ff]">{s.accent}</span></h1>
  <p className="mt-3 max-w-md text-base leading-tight text-paper md:mt-5 md:max-w-[38vw] md:text-lg">{s.body}</p>
- <div className="mt-5 flex items-center gap-5"><a href={s.href} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))stop(true)}} className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#35e5ff] px-4 font-bold text-graphite hover:bg-paper sm:px-6">{s.cta}<ArrowRight size={18}/></a><a href="/productos" className="font-semibold underline underline-offset-4">Catálogo</a></div>
+ <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:gap-x-5 sm:text-base" onPointerDown={()=>stop(true)} onFocus={()=>stop(true)}>{direct?<CampaignBuy key={direct} sku={direct}/>:<a href={s.href} onFocus={e=>{if(e.currentTarget.matches(":focus-visible"))stop(true)}} className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#35e5ff] px-4 font-bold text-graphite hover:bg-paper sm:px-6">{s.cta}<ArrowRight size={18}/></a>}<a href={direct?s.href:"/productos"} className="font-semibold underline underline-offset-4">{direct?(idx===0?"Ver Mercury":"Ver ficha"):"Catálogo"}</a></div>
  </div></div>
  <div className="flex items-center gap-2 border-t border-white/30 pt-2 sm:gap-5">
  <button aria-label="Campaña anterior" onClick={()=>go(idx-1)} className="grid size-8 place-items-center"><ChevronLeft size={20}/></button>

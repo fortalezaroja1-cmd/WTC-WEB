@@ -1,6 +1,6 @@
 import { WiredClock } from "@/components/store/WiredClock";
 import { galleryUrl } from "@/lib/gallery-url";
-import { WiredCampaigns } from "@/components/store/WiredCampaigns";
+import { WiredCampaigns, CampaignBuy } from "@/components/store/WiredCampaigns";
 import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
@@ -126,7 +126,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {picks.length>0 && <div className="border-y border-hair bg-white">
           <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
             <div className="py-2"><h2 className="text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2><a href="#videos" className="text-sm font-bold text-copper hover:underline">▶ Ver cómo empacamos</a></div>
-            {picks.map(p=><Link key={p.id} href={"/productos/"+p.slug} className="flex items-center justify-between gap-3 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><span>{p.name}</span><strong className="ml-auto text-base text-copper">{formatCOP(getPublicPrice(Number(p.price),p.sku))}</strong><ArrowRight size={16}/></Link>)}
+            {picks.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><Link href={"/productos/"+p.slug} className="hover:underline">{p.name}</Link><strong className="text-base text-copper">{formatCOP(getPublicPrice(Number(p.price),p.sku))}</strong><CampaignBuy compact sku={p.sku}/></div>)}
           </div>
         </div>}
       </section>

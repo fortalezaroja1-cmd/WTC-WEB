@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {useSearchParams} from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { checkoutTerms } from "@/lib/checkout-terms";
 import { UserRound, Building2, Banknote, Landmark, CreditCard, ReceiptText } from "lucide-react";
 import Link from "next/link";
@@ -37,7 +38,42 @@ const EMPTY_FORM: FormState = {
   invoiceName: "", invoiceDocument: "", invoiceEmail: "",
 };
 
-export default function CheckoutPage() {
+export default function CheckoutPage(){
+  return <Suspense fallback={<p className="p-8">Preparando tu pedido…</p>}><CheckoutMode/></Suspense>;
+}
+
+function CheckoutMode(){
+  const query=useSearchParams().get("consulta");
+  if(query==="9-hilos"||query==="aluminio")return <RollInquiry key={query} nine={query==="9-hilos"}/>;
+  return <OrderCheckout/>;
+}
+
+function RollInquiry({nine}:{nine:boolean}){
+  const {whatsapp,items}=useCart();
+  const [qty,setQty]=useState(1);
+  const [color,setColor]=useState("Blanco");
+  const title=nine?"Cable #12 de 9 hilos en aleación · 100 m":"Alambre de aluminio #12";
+  const message="Hola Wired, me interesa "+title+". Cantidad de rollos: "+qty+"."+(nine?" Color: "+color+". ¿Ya tienen la ficha técnica y la verificación para venderlo?":" ¿Me confirman precio, colores, metraje y disponibilidad con envío incluido?");
+  return <main className="mx-auto max-w-lg px-4 py-8">
+    <Link href="/" className="text-sm underline">Volver a la tienda</Link>
+    <section className="mt-5 space-y-5 rounded-2xl border border-hair bg-white p-5">
+      <p className="text-sm font-semibold text-copper">Consulta sin cobro</p>
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <p className="text-sm">{nine?"Precio previsto de $160.000 por rollo con envío incluido. Sin certificación RETIE. La venta está pendiente de verificación técnica.":"Envío incluido. Confirma el precio y la disponibilidad con Wired antes de pagar."}</p>
+      {nine&&<label className="block font-semibold">Color<select value={color} onChange={e=>setColor(e.target.value)} className={INPUT}>{["Blanco","Negro","Verde","Rojo"].map(x=><option key={x}>{x}</option>)}</select></label>}
+      <div className="flex items-center justify-between"><strong>Rollos</strong><div className="flex items-center gap-4">
+        <button className="h-11 w-11 rounded-lg border" aria-label="Quitar rollo" disabled={qty<=1} onClick={()=>setQty(q=>q-1)}>−</button>
+        <b>{qty}</b><button className="h-11 w-11 rounded-lg border" aria-label="Añadir rollo" disabled={qty>=999} onClick={()=>setQty(q=>q+1)}>+</button>
+      </div></div>
+      {nine&&<p>Total estimado <strong>{formatCOP(qty*160000)}</strong></p>}
+      <a className="block rounded-xl bg-graphite px-4 py-4 text-center font-bold text-white" href={waLink(whatsapp,message)}>Consultar por WhatsApp →</a>
+      <p className="text-xs text-muted">Esta consulta no modifica tu carrito ni genera un pedido.</p>
+      {!!items.length&&<Link href="/checkout" className="block text-center underline">Pagar los productos de mi carrito</Link>}
+    </section>
+  </main>
+}
+
+function OrderCheckout() {
   const { items, updateQty, removeItem, clearCart, whatsapp } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);

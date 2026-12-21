@@ -35,7 +35,8 @@ export interface CartRecommendation {
 
 interface CartCtx {
   items: CartItem[];
-  addItem: (item: CartItem) => void;
+  hydrated:boolean;
+  addItem: (item: CartItem, showDrawer?:boolean) => void;
   removeItem: (idx: number) => void;
   updateQty: (idx: number, delta: number) => void;
   clearCart: () => void;
@@ -108,7 +109,7 @@ export function CartProvider({
 
 
 
-  const addItem = (item: CartItem) => {
+  const addItem = (item: CartItem, showDrawer=true) => {
     if (!Number.isFinite(item.qty) || item.qty < 1) return;
     setItems(previous => {
       const index = previous.findIndex(existing =>
@@ -119,7 +120,7 @@ export function CartProvider({
         i === index ? { ...existing, qty: existing.qty + item.qty } : existing
       );
     });
-    setOpen(true);
+    setOpen(showDrawer);
   };
   const removeItem = (idx: number) => setItems(previous => previous.filter((_, i) => i !== idx));
   const updateQty = (idx: number, delta: number) => {
@@ -133,7 +134,7 @@ export function CartProvider({
 
 
   return (
-    <Ctx.Provider value={{ items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <Ctx.Provider value={{ hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}
