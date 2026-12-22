@@ -34,6 +34,7 @@ type ResultState = {
   paid?: boolean; cartKey?: string;
   orderNumber: string; orderId: string; requestId: string; subtotal: number;
   shipping: number; total: number; paymentReady: boolean; customer: FormState;
+  rewardLabel?:string;
   orderedItems: { name: string; qty: number }[];
 };
 const EMPTY_FORM: FormState = {
@@ -58,7 +59,7 @@ function CheckoutMode(){
 
 function OrderCheckout() {
   const {count:rollCount}=useRollCart();
-  const { items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
+  const { benefit,panel,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [requestId, setRequestId] = useState("");
@@ -70,8 +71,8 @@ function OrderCheckout() {
   const [checking, setChecking] = useState(true);
   const [attempted, setAttempted] = useState(false);
   const checkoutTracked = useRef(false);
-  const savings = orderSavings(items);
-  const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku) * item.qty, 0);
+  const savings = orderSavings(items)+benefit.discount;
+  const subtotal = benefit.net;
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
 
   useEffect(() => {
@@ -228,7 +229,7 @@ function OrderCheckout() {
       const response = await fetch("/api/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
+          reward:benefit.id, requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
           customer: {
             name: form.name.trim(), phone: form.phone, notes: form.notes, needsInvoice: form.needsInvoice,
             ...(form.other && {other:true, recipient:form.recipient,mobile:form.mobile}),
@@ -243,7 +244,7 @@ function OrderCheckout() {
       if (!response.ok) throw new Error(order.error || "No pudimos registrar el pedido.");
       const nextResult: ResultState = {
         orderNumber: order.orderNumber, orderId: order.orderId, requestId,
-        cartKey: cartSignature(items),
+        rewardLabel:benefit.label, cartKey: cartSignature(items),
         subtotal: Number(order.subtotal || subtotal), shipping: Number(order.shipping || 0),
         total: Number(order.total || subtotal), paymentReady: order.paymentReady === true,
         fee:order.fee, deposit:order.deposit, shippingQuoted:order.shippingQuoted,
@@ -371,7 +372,9 @@ function OrderCheckout() {
             </div>
 
           </div>
+          <fieldset disabled={busy}>{panel}</fieldset>
           <div aria-live="polite" className="space-y-2 text-sm">
+            {benefit.label&&<p className="mb-1 text-sm font-bold">{benefit.label}</p>}
             {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
             <div className="flex justify-between"><span>Subtotal · IVA incluido</span><strong>{formatCOP(subtotal)}</strong></div>
             <div className="flex justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Envío estimado":"Envío"}</span><span>{freightCost.estimate?formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</span></div>
@@ -435,6 +438,7 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
     <h1 className="mt-4 font-display text-3xl font-bold">{result.paid ? "Pago aprobado" : result.depositPaid ? "Anticipo recibido" : result.review ? "Anticipo en revisión" : result.paymentReady ? "Pedido listo para pagar" : transfer || (cod&&!result.deposit) ? "Pedido registrado" : "Pendiente de confirmación"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
     <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit && !result.paymentReady ? "Al confirmar disponibilidad podrás abonar en esta página." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Estamos confirmando disponibilidad y envío. Aquí aparecerán el total final y el botón de pago. Puedes volver a esta página desde este dispositivo."}</p>
     <div className="mt-5 space-y-2 rounded-xl bg-paper p-4 text-left text-sm">
+      {result.rewardLabel&&<p className="font-bold">{result.rewardLabel}</p>}
       <div className="flex justify-between">Productos<strong>{formatCOP(result.subtotal)}</strong></div>
       {!!result.fee && <div className="flex justify-between">Contraentrega (4%)<strong>{formatCOP(result.fee)}</strong></div>}
       <div className="flex justify-between">Envío<strong>{priced?formatCOP(result.shipping):"Por cotizar"}</strong></div>

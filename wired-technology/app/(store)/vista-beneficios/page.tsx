@@ -1,0 +1,22 @@
+"use client";
+import {useState} from "react";
+import {Rewards} from "@/components/store/Rewards";
+import {gifts,rewardFor} from "@/lib/rewards";
+import {formatCOP as cop} from "@/lib/utils";
+
+export default function Preview(){
+ const [amount,set]=useState(225000);
+ const [id,choose]=useState("");
+ const cheapest=Math.min(amount,50000);
+ const r=rewardFor(amount,cheapest,id);
+ return <main className="mx-auto max-w-lg px-5 py-8">
+ <meta name="robots" content="noindex,nofollow"/>
+ <p className="text-xs font-bold uppercase tracking-widest">Simulación · Sin canjes reales</p>
+ <h1 className="my-3 text-2xl font-bold">Beneficios del carrito</h1>
+ <label className="block">Productos <strong className="float-right">{cop(amount)}</strong>
+ <input className="my-3 w-full" style={{accentColor:"#009ac7"}} type="range" min={50000} max={600000} step={5000} value={amount} onChange={e=>{const v=Number(e.target.value);set(v);choose(rewardFor(v,cheapest,id).id)}}/></label>
+ <p className="text-sm">Ajusta el subtotal para probar las metas. La unidad más económica cuesta {cop(cheapest)}.</p>
+ <Rewards amount={amount} cheapest={cheapest} choice={r.id} choose={choose} available={gifts.map(g=>g.id)}/>
+ <div className="flex justify-between font-bold"><span>Total sin envío ni recaudo</span><span>{cop(r.net)}</span></div>
+ </main>
+}

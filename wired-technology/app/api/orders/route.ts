@@ -1,3 +1,4 @@
+import {campaign,activeRewards,rewardFor} from "@/lib/rewards";
 import {freight} from "@/lib/shipping-zones";
 import {componentsFor} from "@/lib/combos";
 import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
@@ -16,7 +17,7 @@ type OrderMeta = {
   inventoryApplied: boolean;
   shippingQuoted: boolean;
   destinationKey?:string;
-  shippingEstimate?:number;
+  shippingEstimate?:number; rewardKey?:string; rewardLabel?:string; rewardDiscount?:number;
   fulfillment: "DELIVERY" | "PICKUP";
   paymentChoice: "IION" | "WHATSAPP" | "PAY_LATER";
   invoiceRequested: boolean;
@@ -160,7 +161,12 @@ export async function POST(req: NextRequest) {
         variantId: variant?.id || null,
       };
     });
-    const subtotal = validatedItems.reduce((sum, item) => sum + item.total, 0);
+    const gross = validatedItems.reduce((sum, item) => sum + item.total, 0);
+    const requested=body.reward||"";
+    const promo=rewardFor(gross,Math.min(...validatedItems.map(i=>i.price)),requested);
+    if(requested&&(!quick||!activeRewards()||promo.id!==requested))return NextResponse.json({error:"Beneficio no disponible. Actualiza el carrito."},{status:409});
+    const rewardKey=promo.id?campaign+"-"+promo.id:"";
+    const subtotal=promo.net;
     if (subtotal < MIN_PRODUCTS) return NextResponse.json({error:missingMinimum(subtotal)},{status:400});
     const stockValidated = validatedItems.every(item => item.inventoryTracked);
 
@@ -185,7 +191,7 @@ export async function POST(req: NextRequest) {
         const duplicate = await prisma.order.findUnique({ where: { id: existingOrder.id } });
         const duplicateMeta = duplicate?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
         const prior = JSON.parse(duplicateMeta || "{}");
-        if (!duplicate || prior.requestId !== requestId || (quick && (prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
+        if (!duplicate || prior.requestId !== requestId || (quick && ((prior.rewardKey||"")!==rewardKey || prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
         return NextResponse.json({
           orderNumber: existingOrder.number,
           orderId: existingOrder.id,
@@ -203,6 +209,7 @@ export async function POST(req: NextRequest) {
         await tx.$executeRawUnsafe("SELECT pg_advisory_xact_lock(57392026)");
         if(await tx.order.findFirst({where:{notes:{contains:JSON.stringify({requestId}).slice(1,-1)}},select:{id:true}})) throw new Error("RETRY");
       }
+      if(promo.gift&&await tx.order.count({where:{notes:{contains:JSON.stringify({rewardKey}).slice(1,-1)}}})>=promo.gift.stock)throw new Error("NO_GIFT");
       const phoneCandidates = [...new Set([String(customer.phone || "").trim(), customerPhone, `57${customerPhone}`, `+57${customerPhone}`])];
       let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
       const customerNotes = [
@@ -239,6 +246,7 @@ export async function POST(req: NextRequest) {
 
       const orderNumber = await nextOrderNumber(tx);
       const visibleNotes = [
+        promo.label||null,
         ...validatedItems.flatMap((it:{sku:string;qty:number;name:string})=>componentsFor(it.sku,it.qty).map(part=>it.name+" · "+part.qty+" × "+part.name)),
         mode,
         fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
@@ -266,6 +274,7 @@ export async function POST(req: NextRequest) {
         stockValidated,
         inventoryApplied: false, office, fee, deposit,
         shippingQuoted,
+        rewardKey,rewardLabel:promo.label,rewardDiscount:promo.discount,
         destinationKey:JSON.stringify([city,body.rural===true,office]),shippingEstimate:quote.estimate,
         fulfillment,
         paymentChoice,
@@ -340,6 +349,7 @@ export async function POST(req: NextRequest) {
       vatRate: IVA_RATE,
     });
   } catch (error: any) {
+    if(error?.message==="NO_GIFT")return NextResponse.json({error:"Se agotó este regalo. Elige otro beneficio o quita el regalo."},{status:409});
     if(error?.message==="QUOTE_ONLY") return NextResponse.json({error:"Confirma esta presentación con Wired antes del pago."},{status:409});
     if (error?.message === "RETRY") return NextResponse.json({error:"Pedido en proceso. Espera un momento y vuelve a consultar."},{status:409});
     if (error?.message === "INSUFFICIENT_STOCK") {

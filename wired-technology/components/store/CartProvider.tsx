@@ -1,4 +1,6 @@
 "use client";
+import {activeRewards,rewardFor} from "@/lib/rewards";
+import {Rewards} from "./Rewards";
 import {freight,shippingTowns} from "@/lib/shipping-zones";
 import {kitCover,kitFor,componentsFor} from "@/lib/combos";
 import {KitLines} from "./KitLines";
@@ -39,6 +41,8 @@ export interface CartRecommendation {
 }
 
 interface CartCtx {
+  benefit: ReturnType<typeof rewardFor>;
+  panel: ReactNode;
   items: CartItem[];
   hydrated:boolean;
   addItem: (item: CartItem, showDrawer?:boolean) => void;
@@ -137,12 +141,26 @@ export function CartProvider({
       : item
     ));
   };
-  const clearCart = () => setItems([]);
+  const [choice,select]=useState("");
+  const [available,setAvailable]=useState<string[]>([]);
+  const amount=items.reduce((s,i)=>s+getPublicPrice(i.price,i.sku)*i.qty,0);
+  const cheapest=Math.min(amount,...items.map(i=>getPublicPrice(i.price,i.sku)));
+  const enabled=hydrated&&amount>0&&activeRewards();
+  useEffect(()=>{
+    if(!enabled)return;
+    let alive=true;
+    fetch("/api/rewards",{cache:"no-store"}).then(r=>r.json()).then(a=>{if(alive&&Array.isArray(a))setAvailable(a)}).catch(()=>{});
+    return ()=>{alive=false};
+  },[enabled,open]);
+  const benefit=rewardFor(amount,cheapest,enabled&&(choice==="bonus"||available.includes(choice))?choice:"");
+  useEffect(()=>{if(choice&&!benefit.id)select("")},[choice,benefit.id]);
+  const panel=enabled?<Rewards amount={amount} cheapest={cheapest} available={available} choice={benefit.id} choose={select}/>:null;
+  const clearCart = () => {select("");setItems([])};
 
 
 
   return (
-    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ benefit,panel,hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}
@@ -152,13 +170,13 @@ export function CartProvider({
 
 function CartDrawer() {
   const {count:rollCount}=useRollCart();
-  const { items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
+  const { benefit,panel,items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [destination,setDestination]=useState("");
   useEffect(()=>{try{setDestination(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
   const deliveryRate=freight({pickup:false,office:false,city:destination},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
   const [showProductSearch, setShowProductSearch] = useState(false);
-  const savings = orderSavings(items);
-  const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku) * item.qty, 0);
+  const savings = orderSavings(items)+benefit.discount;
+  const subtotal = benefit.net;
 
   const drawerRecommendations = useMemo(
     () => selectRecommendations(items, recommendations, items.at(-1)?.productId ?? null, 3),
@@ -177,7 +195,7 @@ function CartDrawer() {
           </div>
           <button type="button" className="min-w-12 min-h-12 rounded-lg flex items-center justify-center" aria-label="Cerrar mi pedido" onClick={() => setOpen(false)}><X size={23}/></button>
         </header>
-        <div className="flex-1 overflow-y-auto px-4 py-2">
+        <div className="flex-1 overflow-y-auto px-4 py-2">{panel}
 
           {!items.length && <RollLines close={()=>setOpen(false)}/>}
           {items.length === 0 && !rollCount && <div className="text-center py-16">
@@ -234,6 +252,7 @@ function CartDrawer() {
         <footer className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-hair bg-white">
           {items.length > 0 && <>
 
+            {benefit.label&&<p className="mb-1 text-sm font-bold">{benefit.label}</p>}
             {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
             <div className="flex justify-between text-base mb-1"><span>{rollCount?"Subtotal para pago":"Subtotal"}</span><strong>{formatCOP(subtotal)}</strong></div>
 

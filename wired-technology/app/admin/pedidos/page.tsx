@@ -255,7 +255,7 @@ export default function PedidosAdmin() {
                   );
                 })}
                 <div className="space-y-1.5 pt-3 text-sm">
-                  <div className="flex justify-between"><span className="text-muted">Subtotal productos</span><span>{formatCOP(Number(cur.subtotal))}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">Subtotal productos{cur.workflow?.rewardLabel&&<strong className="block text-sm text-green">{cur.workflow.rewardLabel}</strong>}</span><span>{formatCOP(Number(cur.subtotal))}</span></div>
                   <p className="font-semibold">{cur.paymentMethod}</p>
                   {cur.workflow?.fee > 0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(cur.workflow.fee)}</span></div>}
                   {cur.workflow?.office && <p className="rounded-lg bg-orange-50 p-3 font-bold">Oficina Interrapidísimo · {cur.paymentProvider === depositPaid ? <>Abono de $25.000 recibido. {cur.paymentStatus === "APPROVED" ? "Pagado" : <>Saldo {formatCOP(Number(cur.total)-cur.workflow.deposit)} {shippingPending(cur) && "+ flete"}</>}</> : cur.paymentProvider === depositReview ? "Revisar anticipo antes de despachar" : "Anticipo pendiente de $25.000"}</p>}
