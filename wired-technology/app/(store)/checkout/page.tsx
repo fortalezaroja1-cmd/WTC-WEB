@@ -61,7 +61,7 @@ function CheckoutMode(){
 
 function OrderCheckout() {
   const {count:rollCount}=useRollCart();
-  const { gameProof,benefit,panel,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
+  const { gameProof,benefit,panel,giftChoices,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [requestId, setRequestId] = useState("");
@@ -391,6 +391,7 @@ function OrderCheckout() {
 
           </div>
 
+          <div className="mb-3">{giftChoices}</div>
           <div aria-live="polite" className="space-y-2 text-sm">
             <PriceLines net={subtotal} catalog={savings-benefit.discount} discount={benefit.discount} rate={benefit.rate} target={benefit.target} gift={benefit.gift?.name}/>
 

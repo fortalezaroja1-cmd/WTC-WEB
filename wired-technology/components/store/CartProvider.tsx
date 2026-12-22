@@ -2,7 +2,7 @@
 import {PriceLines} from "./PriceLines";
 import {activeRewards,rewardFor} from "@/lib/rewards";
 import {OrderProgress} from "./OrderProgress";
-import {Rewards} from "./Rewards";
+import {Rewards,GiftChoices} from "./Rewards";
 import {freight,shippingTowns,freeKit,includedRoll} from "@/lib/shipping-zones";
 import {kitCover,kitFor,componentsFor} from "@/lib/combos";
 import {KitLines} from "./KitLines";
@@ -48,6 +48,7 @@ interface CartCtx {
   gameProof:string;
   benefit: ReturnType<typeof rewardFor>;
   panel: ReactNode;
+  giftChoices: ReactNode;
   items: CartItem[];
   hydrated:boolean;
   addItem: (item: CartItem, showDrawer?:boolean) => void;
@@ -165,13 +166,15 @@ export function CartProvider({
   const benefit=rewardFor(amount,lines,enabled?choice.split("+").filter(k=>k==="bonus"?authorized:available.includes(k)).join("+"):"");
   useEffect(()=>{if(choice!==benefit.id)select(benefit.id)},[choice,benefit.id]);
   const included=items.some(p=>freeKit(p.sku))||items.every(p=>includedRoll(p.sku));
+  const giftChoices=enabled?<GiftChoices amount={amount} available={available} selected={benefit.gift?.id}
+    choose={id=>select([id,benefit.discount?"bonus":""].filter(Boolean).join("+"))}/>:null;
   const panel=enabled?<Rewards shippingIncluded={included} award={setProof} amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:hydrated&&amount>0?<OrderProgress amount={amount} net={amount} included={included} showGifts={false}/>:null;
   const clearCart = () => {setProof("");select("");setItems([])};
 
 
 
   return (
-    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ gameProof,benefit,panel,hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ gameProof,benefit,panel,giftChoices,hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}
