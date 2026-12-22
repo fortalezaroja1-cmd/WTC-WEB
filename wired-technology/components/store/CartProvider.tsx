@@ -213,7 +213,7 @@ function CartDrawer() {
                 {item.image ? <img src={galleryUrl(item.image)} alt="" className="w-full h-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-base leading-snug">{item.name}</p>
+                <p className="font-semibold text-base leading-snug">{item.name}</p>{!isInventoryTracked(item.sku)&&<p className="text-xs text-copper">Stock por confirmar antes del pago</p>}
                 <p className="text-xs text-muted mt-1">Referencia: {item.sku}</p>
 
                 {getDiscountPricing(item.price,item.sku).savings>0 && <div className="text-xs"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original*item.qty)}</del> <span className="font-semibold text-green">Te ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span></div>}

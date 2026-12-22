@@ -166,10 +166,10 @@ function OrderCheckout() {
   const previewTotal=total+freightCost.estimate-freightCost.amount;
   const needsStock=items.some(item=>!isInventoryTracked(item.sku));
   const instant=!needsStock && (office||freightCost.quoted);
-  const fast=delivery&&!office&&method==="IION"&&!form.rural&&instant;
+  const fast=delivery&&!office&&method==="IION"&&!form.rural&&freightCost.quoted;
   const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. El pago se habilita aquí al confirmar "+(needsStock&&!freightCost.quoted?"inventario y flete.":!freightCost.quoted?"el flete.":"inventario.");
   const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
-  const waitForCity=delivery&&!office&&method==="IION"&&!form.rural&&!needsStock&&form.city.trim().length<2;
+  const waitForCity=delivery&&!office&&method==="IION"&&!form.rural&&form.city.trim().length<2;
   const errors = validate(form,fast||waitForCity);
   const issues: typeof errors = attempted ? errors : {};
   const openPayment = async (orderId: string, orderRequestId: string, expectedTotal:number) => {
@@ -259,7 +259,7 @@ function OrderCheckout() {
       try {
         if(remember) {
           const {name,phone,address,barrio,city}=form;
-          localStorage.setItem("wt_saved_contact",JSON.stringify({name,phone,address,barrio,city}));
+          localStorage.setItem("wt_saved_contact",JSON.stringify(fast?{name,phone,city}:{name,phone,address,barrio,city}));
         }
         localStorage.setItem("wt_checkout_result", JSON.stringify({...nextResult,customer:{...EMPTY_FORM,method,office,fulfillment:form.fulfillment}}));
         sessionStorage.removeItem("wt_checkout_draft");
@@ -303,7 +303,7 @@ function OrderCheckout() {
             <Field label="WhatsApp" error={issues.phone}><input name="phone" id="phone" aria-invalid={!!issues.phone} required type="tel" inputMode="numeric" autoComplete="tel" maxLength={22} placeholder="300 123 4567" className={INPUT} value={form.phone} onChange={event => update("phone", event.target.value)} /></Field>
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" className="h-5 w-5 accent-copper" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)try{localStorage.removeItem("wt_saved_contact")}catch{}}}/>Recordar contacto y dirección para mi próxima compra en este dispositivo
+            <input type="checkbox" className="h-5 w-5 accent-copper" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)try{localStorage.removeItem("wt_saved_contact")}catch{}}}/>Recordar mis datos en este dispositivo
           </label>
 
 
@@ -381,7 +381,7 @@ function OrderCheckout() {
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
               {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex flex-wrap items-center gap-1 py-3">
-                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
+                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{!isInventoryTracked(item.sku)&&<p className="my-1 text-xs font-semibold text-copper">Stock por confirmar antes del pago</p>}{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
                 <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQty(index, -1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Minus size={16} /></button>
                 <strong className="min-w-5 text-center">{item.qty}</strong>
                 <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQty(index, 1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Plus size={16} /></button>
@@ -405,7 +405,7 @@ function OrderCheckout() {
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
           {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{subtotal<MIN_PRODUCTS?missingMinimum(subtotal):office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
           <button type="submit" disabled={busy || !items.length || belowMinimum} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-neon px-5 font-bold text-graphite shadow-md transition hover:bg-cyan-200 disabled:opacity-60">
-            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? (needsStock?"Solicitar confirmación para abonar":"Abonar $25.000 →") : method==="IION" ? (instant?`Pagar ${formatCOP(total)} con Iion Pay →`:"Solicitar total para pagar →") : method==="WHATSAPP"?"Continuar con transferencia →":delivery?"Confirmar contraentrega →":"Confirmar recogida →"}
+            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? (needsStock?"Solicitar confirmación para abonar":"Abonar $25.000 →") : method==="IION" ? (instant?`Pagar ${formatCOP(total)} con Iion Pay →`:needsStock&&freightCost.quoted?"Confirmar stock para pagar →":"Solicitar total para pagar →") : method==="WHATSAPP"?"Continuar con transferencia →":delivery?"Confirmar contraentrega →":"Confirmar recogida →"}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><LockKeyhole size={14}/>{office||method==="IION"?(instant?"Pago seguro con Iion Pay":"El pago se habilitará aquí al confirmar el pedido."):"Sin cobro en este paso"}</p>
           <p className="mt-3 text-center text-xs text-muted">Al confirmar aceptas las <Link className="underline" href="/politicas-comerciales" target="_blank">políticas comerciales</Link> de Wired.</p>

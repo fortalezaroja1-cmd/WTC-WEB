@@ -242,7 +242,7 @@ export function ProductCatalog({ products:sourceProducts,title, initialQuery = "
         doc.setTextColor(107, 116, 128);
         doc.setFont("helvetica", "normal");
         doc.setFontSize(6.8);
-        doc.text(product.hasVariants ? "Desde · IVA incluido" : `Por ${product.unit} · IVA incluido`, x + cardWidth - 6, y + cardHeight - 8, { align: "right" });
+        doc.text(product.hasVariants ? "Desde" : `Por ${product.unit}`, x + cardWidth - 6, y + cardHeight - 8, { align: "right" });
         setProgress(i + 1);
       }
       doc.save("Catalogo-Wired-Technology.pdf");
@@ -333,7 +333,7 @@ export function ProductCatalog({ products:sourceProducts,title, initialQuery = "
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`} · IVA incluido</div>
+                  <div className="mt-0.5 text-[11px] font-medium text-muted">{product.hasVariants ? "Precio desde" : `Por ${product.unit}`}</div>{kitFor(product.sku)&&<p className="mt-1 text-xs font-bold text-green">Envío gratis para todo tu pedido</p>}
                   {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
           {offer.current>0 && offer.current<MIN_PRODUCTS && <p className="mt-1 text-xs font-semibold text-copper">Combina productos · Mínimo {formatCOP(MIN_PRODUCTS)} por pedido</p>}
           {isImported(product.sku) && !showOffer && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}

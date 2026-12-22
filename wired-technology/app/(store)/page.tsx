@@ -43,7 +43,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
       eyebrow: "Cables y alambres para tu instalación",
       title: "Encuentra el cable correcto para tu proyecto",
       accent: "y compra sin perder tiempo.",
-      description: "Busca por calibre, marca o referencia. Compara precios con IVA incluido, arma tu pedido y confirma inventario y entrega antes de pagar.",
+      description: "Busca por calibre, marca o referencia. Compara precios, arma tu pedido y confirma inventario y entrega antes de pagar.",
       href: "/productos?q=cable",
       cta: "Ver cables y precios",
     };
@@ -54,7 +54,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
       eyebrow: "Iluminación para hogares y proyectos",
       title: "Encuentra la iluminación correcta para tu espacio",
       accent: "con precio claro desde el inicio.",
-      description: "Compara referencias, consumo y presentación. Arma tu pedido con IVA incluido y confirma inventario y entrega antes de pagar.",
+      description: "Compara referencias, consumo y presentación. Arma tu pedido y confirma inventario y entrega antes de pagar.",
       href: "/productos?q=iluminacion",
       cta: "Ver iluminación y precios",
     };
@@ -65,7 +65,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
       eyebrow: "Accesorios y protección eléctrica",
       title: "Encuentra la referencia que necesitas",
       accent: "y confirma tu pedido más rápido.",
-      description: "Busca por producto, marca o referencia. Revisa el precio con IVA incluido y confirma inventario y entrega antes de pagar.",
+      description: "Busca por producto, marca o referencia. Revisa el precio y confirma inventario y entrega antes de pagar.",
       href: "/productos?q=accesorio",
       cta: "Ver accesorios y precios",
     };
@@ -75,7 +75,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
     eyebrow: "Material eléctrico con compra asistida",
     title: "Encuentra el material eléctrico correcto",
     accent: "y compra sin perder tiempo.",
-    description: "Busca por producto, calibre o referencia. Compara precios con IVA incluido, arma tu pedido y confirma inventario y entrega antes de pagar.",
+    description: "Busca por producto, calibre o referencia. Compara precios, arma tu pedido y confirma inventario y entrega antes de pagar.",
     href: "/productos",
     cta: "Buscar productos y ver precios",
   };
@@ -126,7 +126,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <WiredCampaigns phone={contact?.value||"573143506623"} price={picks.some(p=>p.sku==="WT-BOMB-9W")?formatCOP(getPublicPrice(Number(picks.find(p=>p.sku==="WT-BOMB-9W")?.price))):""} initial={heroCopy.href==="/productos?q=cable"?1:0}/>
         {picks.length>0 && <div className="border-y border-hair bg-white">
           <div className="mx-auto flex max-w-[1420px] flex-col justify-between px-5 py-3 sm:px-9 lg:flex-row lg:items-center xl:px-14">
-            <div className="py-2"><h2 className="text-lg font-extrabold tracking-tight">Precios con IVA incluido</h2><a href="#videos" className="text-sm font-bold text-copper hover:underline">▶ Ver cómo empacamos</a></div>
+            <div className="py-2"><h2 className="text-lg font-extrabold tracking-tight">Así preparamos tu pedido</h2><a href="#videos" className="text-sm font-bold text-copper hover:underline">▶ Ver cómo empacamos</a></div>
             {picks.map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-hair py-3 text-sm font-semibold hover:text-copper lg:border-l lg:border-t-0 lg:pl-6"><Link href={"/productos/"+p.slug} className="hover:underline">{p.name}</Link><strong className="text-base text-copper">{formatCOP(getPublicPrice(Number(p.price),p.sku))}</strong><CampaignBuy compact sku={p.sku}/></div>)}
           </div>
         </div>}

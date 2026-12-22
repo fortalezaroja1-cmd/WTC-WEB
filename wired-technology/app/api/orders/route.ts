@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
     const pickup = fulfillment === "PICKUP";
     const quote=freight({pickup,office,city,address:String(customer.address||""),barrio:String(customer.barrio||""),rural:body.rural===true},validatedItems);
     const shippingQuoted=quote.quoted;
-    if(defer&&(!shippingQuoted||!stockValidated||other))return NextResponse.json({error:"Actualiza el pedido y completa la dirección antes de continuar."},{status:409});
+    if(defer&&(!shippingQuoted||other))return NextResponse.json({error:"Actualiza el pedido y completa la dirección antes de continuar."},{status:409});
     const shipping=quote.amount;
     if(quick&&body.expectedShipping!==undefined&&body.expectedShipping!==(shippingQuoted?shipping:null))return NextResponse.json({error:"El envío cambió. Revisa la ciudad y el total."},{status:409});
     const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER", pickup,shipping);
