@@ -183,7 +183,7 @@ export function CartProvider({
 }
 
 function CartDrawer() {
-  const {count:rollCount}=useRollCart();
+  const {count:rollCount,nineCount}=useRollCart();
   const { benefit,panel,items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [destination,setDestination]=useState("");
   useEffect(()=>{try{setDestination(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[items]);
@@ -209,7 +209,9 @@ function CartDrawer() {
           </div>
           <button type="button" className="min-w-12 min-h-12 rounded-lg flex items-center justify-center" aria-label="Cerrar mi pedido" onClick={() => setOpen(false)}><X size={23}/></button>
         </header>
-        <div className="flex-1 overflow-y-auto px-4 py-2">{panel}
+        <div className="flex-1 overflow-y-auto px-4 py-2">
+          <RollLines nine close={()=>setOpen(false)}/>
+          {panel}
 
           {!items.length && <RollLines close={()=>setOpen(false)}/>}
           {items.length === 0 && !rollCount && <div className="text-center py-16">
@@ -239,8 +241,8 @@ function CartDrawer() {
             </div>
           ))}
 
-          {!!items.length&&rollCount>0&&<details className="my-3 rounded-xl border border-hair p-3">
-            <summary className="cursor-pointer text-sm font-bold">Por cotizar ({rollCount}) · Fuera del pago</summary>
+          {!!items.length&&rollCount>nineCount&&<details className="my-3 rounded-xl border border-hair p-3">
+            <summary className="cursor-pointer text-sm font-bold">Por cotizar ({rollCount-nineCount}) · Fuera del pago</summary>
             <RollLines close={()=>setOpen(false)}/>
           </details>}
           {items.length>0&&<section className="my-3 rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm">

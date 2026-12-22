@@ -60,7 +60,7 @@ function CheckoutMode(){
 }
 
 function OrderCheckout() {
-  const {count:rollCount}=useRollCart();
+  const {count:rollCount,nineCount}=useRollCart();
   const { gameProof,benefit,panel,giftChoices,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -277,7 +277,7 @@ function OrderCheckout() {
     setForm(current => ({ ...current, [field]: value }));
   };
   if (checking) return <div role="status" className="p-10 text-center">Consultando tu pedido…</div>;
-  if (!items.length && !result) return rollCount?<div className="mx-auto max-w-lg p-5"><Link href="/categorias/cables-y-alambres">← Seguir comprando</Link><RollLines/></div>:<EmptyCart />;
+  if (!items.length && !result) return rollCount?<div className="mx-auto max-w-lg p-5"><Link href="/categorias/cables-y-alambres">← Seguir comprando</Link><h1 className="mt-4 text-xl font-bold">Tu carrito</h1><RollLines nine/><RollLines/></div>:<EmptyCart />;
   if (result) return <CheckoutResult result={result} whatsapp={whatsapp} busy={busy} error={error}
     onPay={async () => { setBusy(true); setError(""); try { await openPayment(result.orderId, result.requestId,result.total); } catch (payError) { setError(payError instanceof Error ? payError.message : "No pudimos abrir el pago."); } finally { setBusy(false); } }}
     onNewOrder={() => { localStorage.removeItem("wt_checkout_result"); localStorage.removeItem("wt_checkout_request_id"); const fresh = crypto.randomUUID(); localStorage.setItem("wt_checkout_request_id", fresh); setRequestId(fresh); setAttempted(false); setError(""); if (!result.cartKey || result.cartKey === cartSignature(items)) clearCart(); setResult(null); }} />;
@@ -290,7 +290,7 @@ function OrderCheckout() {
       </div>
       <h1 className="mb-5 font-display text-2xl font-bold text-graphite sm:text-3xl">Finalizar pedido</h1>
 
-      {rollCount>0&&<details className="mb-4 rounded-xl border bg-white p-3"><summary className="cursor-pointer text-sm font-semibold">{rollCount} por cotizar · Se excluyen de este pago</summary><RollLines/></details>}
+      {rollCount>nineCount&&<details className="mb-4 rounded-xl border bg-white p-3"><summary className="cursor-pointer text-sm font-semibold">{rollCount-nineCount} por cotizar · Se excluyen de este pago</summary><RollLines/></details>}
       <form autoComplete="on" noValidate onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="min-w-0 space-y-4">
         <fieldset disabled={busy} className="min-w-0">{panel}</fieldset>
@@ -391,6 +391,7 @@ function OrderCheckout() {
 
           </div>
 
+          <RollLines nine/>
           <div className="mb-3">{giftChoices}</div>
           <div aria-live="polite" className="space-y-2 text-sm">
             <PriceLines net={subtotal} catalog={savings-benefit.discount} discount={benefit.discount} rate={benefit.rate} target={benefit.target} gift={benefit.gift?.name}/>
