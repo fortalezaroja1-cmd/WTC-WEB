@@ -154,7 +154,7 @@ export function CartProvider({
   });
   const updateQty = (idx: number, delta: number) => {
     setItems(previous => previous.map((item, i) => i === idx
-      ? { ...item, qty: Math.min(item.sku.startsWith("WT-ANDES-7H-12-")?(recommendations.find(p=>p.id===item.productId)?.variants.find(v=>v.id===item.variantId)?.stock||item.qty):Infinity,Math.max(1,item.qty+delta)) }
+      ? { ...item, qty: delta<0?Math.max(1,item.qty+delta):Math.min(item.sku.startsWith("WT-ANDES-7H-12-")?(recommendations.find(p=>p.id===item.productId)?.variants.find(v=>v.id===item.variantId)?.stock??item.qty):Infinity,Math.max(1,item.qty+delta)) }
       : item
     ));
   };
