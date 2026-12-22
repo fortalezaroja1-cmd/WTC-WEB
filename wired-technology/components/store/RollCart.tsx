@@ -170,6 +170,6 @@ export function RollLines({close,nine=false}:{close?:()=>void;nine?:boolean}){
      <button type="button" aria-label={"Eliminar "+roll.name+" "+color} className="grid size-10 place-items-center text-alert" onClick={()=>change(id,-counts[id])}><Trash2 size={17}/></button>
     </div></div>
   </div>)}
-  {nine?<p className="mt-2 text-xs font-semibold text-slate-700">Guardado en el carrito. Sin certificación RETIE. Este cable no se cobra mientras se verifica su uso.</p>:<a className="mt-3 block px-3 py-3 text-center text-sm font-semibold underline text-slate-dark" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>}
+  {nine?<p className="mt-2 text-xs font-semibold text-slate-700">Guardado en el carrito. Estamos verificando el certificado de esta referencia. El cable queda fuera del total a pagar.</p>:<a className="mt-3 block px-3 py-3 text-center text-sm font-semibold underline text-slate-dark" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>}
  </section>
 }
