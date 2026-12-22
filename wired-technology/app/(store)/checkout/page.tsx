@@ -59,7 +59,7 @@ function CheckoutMode(){
 
 function OrderCheckout() {
   const {count:rollCount}=useRollCart();
-  const { benefit,panel,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
+  const { gameProof,benefit,panel,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [requestId, setRequestId] = useState("");
@@ -229,7 +229,7 @@ function OrderCheckout() {
       const response = await fetch("/api/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          reward:benefit.id, requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
+          gameProof:benefit.discount?gameProof:undefined,reward:benefit.id, requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
           customer: {
             name: form.name.trim(), phone: form.phone, notes: form.notes, needsInvoice: form.needsInvoice,
             ...(form.other && {other:true, recipient:form.recipient,mobile:form.mobile}),

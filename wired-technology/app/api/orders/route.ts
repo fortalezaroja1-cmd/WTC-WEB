@@ -1,3 +1,4 @@
+import {verify as verifyArcade} from "@/lib/arcade-server";
 import {campaign,activeRewards,rewardFor} from "@/lib/rewards";
 import {freight} from "@/lib/shipping-zones";
 import {componentsFor} from "@/lib/combos";
@@ -17,7 +18,7 @@ type OrderMeta = {
   inventoryApplied: boolean;
   shippingQuoted: boolean;
   destinationKey?:string;
-  shippingEstimate?:number; rewardKey?:string; rewardId?:string; rewardLabel?:string; rewardDiscount?:number;
+  shippingEstimate?:number; gameId?:string; rewardKey?:string; rewardId?:string; rewardLabel?:string; rewardDiscount?:number;
   fulfillment: "DELIVERY" | "PICKUP";
   paymentChoice: "IION" | "WHATSAPP" | "PAY_LATER";
   invoiceRequested: boolean;
@@ -165,6 +166,7 @@ export async function POST(req: NextRequest) {
     const requested=body.reward||"";
     const promo=rewardFor(gross,validatedItems,requested);
     if(requested&&(!quick||!activeRewards()||promo.id!==requested))return NextResponse.json({error:"Beneficio no disponible. Actualiza el carrito."},{status:409});
+    const game=promo.discount?verifyArcade(body.gameProof,"win",promo.rate):null;
     const rewardKey=promo.id?campaign+"-"+(promo.gift?.id||promo.id):"";
     const subtotal=promo.net;
     if (subtotal < MIN_PRODUCTS) return NextResponse.json({error:missingMinimum(subtotal)},{status:400});
@@ -204,11 +206,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if(promo.discount&&!game)return NextResponse.json({error:"El bono venció o cambió. Quita el bono y vuelve a jugar."},{status:409});
     const result = await prisma.$transaction(async (tx) => {
       if (quick) {
         await tx.$executeRawUnsafe("SELECT pg_advisory_xact_lock(57392026)");
         if(await tx.order.findFirst({where:{notes:{contains:JSON.stringify({requestId}).slice(1,-1)}},select:{id:true}})) throw new Error("RETRY");
       }
+      if(game&&await tx.order.findFirst({where:{notes:{contains:JSON.stringify({gameId:game.id}).slice(1,-1)}},select:{id:true}}))throw new Error("USED_BONUS");
       if(promo.gift&&promo.gift.stock!==null&&await tx.order.count({where:{notes:{contains:JSON.stringify({rewardKey}).slice(1,-1)}}})>=promo.gift.stock)throw new Error("NO_GIFT");
       const phoneCandidates = [...new Set([String(customer.phone || "").trim(), customerPhone, `57${customerPhone}`, `+57${customerPhone}`])];
       let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
@@ -274,7 +278,7 @@ export async function POST(req: NextRequest) {
         stockValidated,
         inventoryApplied: false, office, fee, deposit,
         shippingQuoted,
-        rewardKey,rewardId:promo.id,rewardLabel:promo.label,rewardDiscount:promo.discount,
+        gameId:game?.id,rewardKey,rewardId:promo.id,rewardLabel:promo.label,rewardDiscount:promo.discount,
         destinationKey:JSON.stringify([city,body.rural===true,office]),shippingEstimate:quote.estimate,
         fulfillment,
         paymentChoice,
@@ -349,6 +353,7 @@ export async function POST(req: NextRequest) {
       vatRate: IVA_RATE,
     });
   } catch (error: any) {
+    if(error?.message==="USED_BONUS")return NextResponse.json({error:"Este bono ya se usó. Quita el bono y vuelve a jugar."},{status:409});
     if(error?.message==="NO_GIFT")return NextResponse.json({error:"Se agotó este regalo. Elige otro beneficio o quita el regalo."},{status:409});
     if(error?.message==="QUOTE_ONLY") return NextResponse.json({error:"Confirma esta presentación con Wired antes del pago."},{status:409});
     if (error?.message === "RETRY") return NextResponse.json({error:"Pedido en proceso. Espera un momento y vuelve a consultar."},{status:409});

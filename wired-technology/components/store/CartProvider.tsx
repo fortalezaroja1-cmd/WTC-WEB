@@ -41,6 +41,7 @@ export interface CartRecommendation {
 }
 
 interface CartCtx {
+  gameProof:string;
   benefit: ReturnType<typeof rewardFor>;
   panel: ReactNode;
   items: CartItem[];
@@ -141,6 +142,7 @@ export function CartProvider({
       : item
     ));
   };
+  const [gameProof,setProof]=useState("");
   const [choice,select]=useState("");
   const [available,setAvailable]=useState<string[]>(["duplex","enc","multi"]);
   const amount=items.reduce((s,i)=>s+getPublicPrice(i.price,i.sku)*i.qty,0);
@@ -152,15 +154,16 @@ export function CartProvider({
     fetch("/api/rewards",{cache:"no-store"}).then(r=>r.json()).then(a=>{if(alive&&Array.isArray(a))setAvailable(a)}).catch(()=>{});
     return ()=>{alive=false};
   },[enabled,open]);
-  const benefit=rewardFor(amount,lines,enabled?choice.split("+").filter(k=>k==="bonus"||available.includes(k)).join("+"):"");
+  const authorized=gameProof&&Number(gameProof.split(".")[2])===rewardFor(amount,lines,"bonus").rate;
+  const benefit=rewardFor(amount,lines,enabled?choice.split("+").filter(k=>k==="bonus"?authorized:available.includes(k)).join("+"):"");
   useEffect(()=>{if(choice!==benefit.id)select(benefit.id)},[choice,benefit.id]);
-  const panel=enabled?<Rewards amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:null;
-  const clearCart = () => {select("");setItems([])};
+  const panel=enabled?<Rewards award={setProof} amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:null;
+  const clearCart = () => {setProof("");select("");setItems([])};
 
 
 
   return (
-    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ benefit,panel,hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ gameProof,benefit,panel,hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}
