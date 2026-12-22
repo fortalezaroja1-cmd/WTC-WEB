@@ -175,7 +175,7 @@ function CartDrawer() {
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-2">
 
-          <RollLines close={()=>setOpen(false)}/>
+          {!items.length && <RollLines close={()=>setOpen(false)}/>}
           {items.length === 0 && !rollCount && <div className="text-center py-16">
             <ShoppingCart size={44} className="mx-auto mb-4 text-copper" />
             <p className="font-semibold text-base">Todavía no has agregado productos.</p>
@@ -204,6 +204,10 @@ function CartDrawer() {
             </div>
           ))}
 
+          {!!items.length&&rollCount>0&&<details className="my-3 rounded-xl border border-hair p-3">
+            <summary className="cursor-pointer text-sm font-bold">Por cotizar ({rollCount}) · Fuera del pago</summary>
+            <RollLines close={()=>setOpen(false)}/>
+          </details>}
           {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(({p,alternative}) => <RecommendationCard compact key={p.id} product={p} alternative={alternative}/>)}</section>}
           <div className="border-b border-hair py-3">
             <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
@@ -222,7 +226,7 @@ function CartDrawer() {
             <p className="text-sm text-muted mb-3">IVA incluido. Envío por confirmar según destino.</p>
             {subtotal<MIN_PRODUCTS ? <div className="rounded-xl bg-cyan-50 p-3" role="status"><p className="text-sm font-semibold text-graphite">{missingMinimum(subtotal)}</p><progress aria-label="Avance al mínimo del pedido" className="mt-2 w-full accent-copper" max={MIN_PRODUCTS} value={subtotal}/><Link href="/productos" onClick={()=>setOpen(false)} className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-graphite font-bold text-neon">Completar mi pedido →</Link></div> : <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-copper text-white flex items-center justify-center text-base font-bold text-center px-4">
-              Finalizar pedido →
+              Continuar al pago →
             </Link>}
 
           </>}

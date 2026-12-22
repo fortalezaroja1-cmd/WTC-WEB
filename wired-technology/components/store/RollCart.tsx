@@ -162,6 +162,6 @@ export function RollLines({close}:{close?:()=>void}){
      <button type="button" aria-label={"Eliminar "+roll.name+" "+color} className="grid size-10 place-items-center text-alert" onClick={()=>change(id,-counts[id])}><Trash2 size={17}/></button>
     </div></div>
   </div>)}
-  <a className="mt-3 block rounded-xl bg-graphite px-3 py-3 text-center text-sm font-bold text-neon" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>
+  <a className="mt-3 block px-3 py-3 text-center text-sm font-semibold underline text-slate-dark" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>
  </section>
 }

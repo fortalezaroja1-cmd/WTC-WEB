@@ -266,7 +266,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               {[
                 ["1", "Elige la variante", "Selecciona presentación y cantidad disponibles."],
                 ["2", "Agrega al pedido", "Puedes seguir comprando o pasar al checkout."],
-                ["3", "Confirma por WhatsApp", "Un asesor valida inventario, entrega y costo final antes de pagar."],
+                ["3", "Elige cómo pagar", "Paga en línea con Iion Pay al confirmar el total, elige contraentrega o solicita una transferencia."],
               ].map(([number, title, text]) => <li key={number} className="flex gap-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-copper font-bold">{number}</span><div><h3 className="font-bold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-white/65">{text}</p></div></li>)}
             </ol>
             <Link href="/productos" className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/20 font-bold hover:border-copper"><Search size={18} /> Buscar otra referencia</Link>

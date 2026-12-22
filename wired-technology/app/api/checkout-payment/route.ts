@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const { orderId, requestId } = await req.json();
+    const { orderId, requestId, expectedTotal:bodyTotal } = await req.json();
     if (typeof orderId !== "string" || typeof requestId !== "string" || requestId.length < 20 || requestId.length > 100) {
       return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 });
     }
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     const office = meta.deposit === OFFICE_DEPOSIT;
     if (order.shipStatus === "CANCELLED" || order.paymentStatus !== "PENDING" || order.paymentProvider === depositPaid || order.paymentProvider === depositReview) return NextResponse.json({error:"Consulta el estado del pedido antes de pagar."},{status:409});
     if (!onlineAllowed(meta)) return NextResponse.json({ error: "Estamos confirmando inventario y costo final de entrega. Te avisaremos cuando puedas pagar." }, { status: 409 });
+    if (!office && typeof bodyTotal==="number" && bodyTotal!==Number(order.total))return NextResponse.json({error:"El total cambió. Actualiza el pedido antes de pagar."},{status:409});
     if (order.iionCollectUrl && order.iionExpiresAt && order.iionExpiresAt > new Date()) {
       return NextResponse.json({ collectUrl: order.iionCollectUrl, amount: office ? OFFICE_DEPOSIT : Number(order.total) });
     }
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
       customerDocNumber: meta.payerDocumentNumber || undefined,
       metadata: { system: "catalog", orderId: order.id, orderNumber: order.number },
     });
-    const saved = await prisma.order.updateMany({ where: { id: order.id, paymentStatus:"PENDING", ...(office ? {iionPaymentId:null} : {}) }, data: {
+    const saved = await prisma.order.updateMany({ where: { id: order.id, updatedAt:order.updatedAt, paymentStatus:"PENDING", ...(office ? {iionPaymentId:null} : {}) }, data: {
       paymentStatus: "PENDING", paymentProvider: office ? depositOpen : "IION", paymentMethod: office ? "Anticipo pendiente · saldo contraentrega" : "iion pay", iionPaymentId: payment.id,
       iionCollectUrl: payment.collectUrl, iionExpiresAt: new Date(payment.expiresAt),
     } });
@@ -62,6 +63,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ collectUrl: payment.collectUrl, amount });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    return NextResponse.json({ error: code === "IION_NOT_CONFIGURED" ? "El pago en línea aún no está disponible. Escríbenos por WhatsApp." : "No pudimos preparar el pago. Inténtalo de nuevo." }, { status: 503 });
+    return NextResponse.json({ error: code === "IION_NOT_CONFIGURED" ? "Iion Pay no está disponible. Tu pedido quedó registrado. Vuelve a intentar el pago más tarde." : "No pudimos preparar el pago. Inténtalo de nuevo." }, { status: 503 });
   }
 }
