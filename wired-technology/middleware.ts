@@ -188,7 +188,9 @@ export async function middleware(request: NextRequest) {
             )?.[1] || "/";
       return NextResponse.redirect(new URL(destination, request.url));
     }
-    const permission = requiredPermission(pathname, request.method);
+    const permission = pathname==="/api/admin/products" && request.nextUrl.searchParams.get("inventory")==="1" && ["GET","PATCH"].includes(request.method)
+      ? (request.method==="GET" ? "inventory.view":"inventory.manage")
+      : requiredPermission(pathname, request.method);
     if (permission && role !== "ADMIN" && !permissions.includes(permission)) {
       return forbidden(request, isAdminApi, role, permissions);
     }

@@ -33,9 +33,10 @@ export function WiredCampaigns({phone,price,initial=0}:{phone:string;price:strin
  const wa=(s:string)=>"https://wa.me/"+phone+"?text="+encodeURIComponent(s);
  const {recommendations}=useCart();
  const mercury=recommendations.find(p=>p.sku==="WT-INT-2"&&!p.hasVariants&&p.price>0&&p.stock>0);
+ const andes=recommendations.find(p=>p.sku==="WT-ANDES-7H-12");
  const slides=[
  {label:"Mercury",file:"interruptor",tag:"Mercury  /  Línea de lujo",title:"Enciende tu",accent:"estilo",body:mercury?mercury.name+" · "+formatCOP(getPublicPrice(mercury.price,mercury.sku))+".":"Interruptores, tomas y paneles LED para renovar tu espacio.",cta:"Explorar Mercury",href:"/productos?q=mercury",alt:"Interruptor doble negro en una sala con paneles LED"},
- {label:"Andes 7 hilos",file:"bodega",tag:"Andes Cables  /  Calibre 12",title:"Cable 7 hilos",accent:"Envío gratis",body:"Rollo de 100 m por $160.000. Elige verde, blanco, negro o rojo.",cta:"Elegir color y comprar",href:"/productos/cable-andes-7-hilos-12-100-m",alt:"Rollos de cable en bodega"},
+ andes?{label:"Andes 7 hilos",file:"bodega",tag:"Andes Cables  /  Calibre 12",title:"Cable 7 hilos",accent:"Envío gratis",body:andes.name+" desde "+formatCOP(getPublicPrice(andes.price,andes.sku))+".",cta:"Elegir color y comprar",href:"/productos/cable-andes-7-hilos-12-100-m",alt:"Rollos de cable en bodega"}:{label:"Cables",file:"bodega",tag:"Wired",title:"Cables y",accent:"alambres",body:"Elige el calibre y la presentación para tu proyecto.",cta:"Ver cables",href:"/categorias/cables-y-alambres",alt:"Rollos de cable"},
  {label:"Aluminio",file:"despacho",tag:"Alambre de aluminio  /  Calibre 12",title:"Aluminio #12",accent:"Envío gratis",body:"Rojo, blanco y negro. Elige tus rollos y consulta el precio.",cta:"Elegir color y cantidad",href:"/productos/alambre-aluminio-12",alt:"Detalle de un conductor de aluminio en el área de despacho"},
  {label:"Ofertas",file:"mostrador",tag:"Ofertas web  /  Iluminación",title:"Bombillo LED",accent:price?"9 W · "+price:"9 W",body:price?"Precio por unidad · Pedido mínimo de $5.000 combinando productos.":"Consulta el precio y la disponibilidad.",cta:price?"Ver bombillo":"Consultar precio",href:price?"/productos/bombillo-led-9w":wa("Hola Wired, quiero consultar por el bombillo de 9 W."),alt:"Bombillo LED en mano frente al estante de iluminación"}
  ];

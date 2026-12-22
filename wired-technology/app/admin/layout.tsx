@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import AdminGlobalSearch from "@/components/AdminGlobalSearch";
 import {
-  BadgePercent,
   Boxes,
   ClipboardList,
   Package,
@@ -20,12 +19,6 @@ const NAV = [
     href: "/admin/productos",
     label: "Productos",
     icon: Boxes,
-    permission: "products.view",
-  },
-  {
-    href: "/admin/promociones",
-    label: "Promociones",
-    icon: BadgePercent,
     permission: "products.view",
   },
   {
@@ -62,7 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <>
       <div className="p-5 border-b border-slate-dark">
         <div className="font-display font-bold text-white">WIRED · CATÁLOGO</div>
-        <p className="text-xs text-muted mt-2">Productos, promociones, inventario y pedidos</p>
+        <p className="text-xs text-muted mt-2">Catálogo, inventario y pedidos</p>
         {session && <p className="text-xs mt-3">{session.name}</p>}
       </div>
       <nav aria-label="Administración del catálogo" className="flex-1 p-3">
@@ -99,7 +92,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </aside>
         </div>
       )}
-      <main className="flex-1 min-w-0 p-3 sm:p-5 md:p-7"><AdminGlobalSearch />{children}</main>
+      <main className="flex-1 min-w-0 p-3 sm:p-5 md:p-7">{!["/admin/productos","/admin/inventario"].includes(pathname)&&<AdminGlobalSearch />}{children}</main>
     </div>
   );
 }

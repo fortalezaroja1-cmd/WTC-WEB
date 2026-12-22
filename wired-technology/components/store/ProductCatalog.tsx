@@ -85,7 +85,7 @@ function normalizeSearch(value: string) {
     .trim();
 }
 
-const shownPrice=(p:CatalogProduct)=>rolls.find(r=>r.sku===p.sku)?.amount??getPublicPrice(p.price,p.sku);
+const shownPrice=(p:CatalogProduct)=>getPublicPrice(p.price,p.sku);
 export function ProductCatalog({ products:sourceProducts,title, initialQuery = "" }: Props) {
   const products=useMemo(()=>sourceProducts.map(p=>{
     const images=kitGallery(p.sku,p.slug);
@@ -328,7 +328,7 @@ export function ProductCatalog({ products:sourceProducts,title, initialQuery = "
                   </div>
                 </Link>
 
-                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" por rollo":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"Andes · 100 m · 4 colores":"3 colores · Disponible"}</p><p className="text-sm font-bold text-green">Envío incluido</p><RollPicker compact roll={roll} index={selectedView.color} onView={chooseView}/><Link className="block py-2 text-center text-sm underline" href={"/productos/"+roll.slug+"?vista="+selectedView.view}>Ver las 5 imágenes →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?"Desde "+formatCOP(shownPrice(product))+" por rollo":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"Andes · 100 m · 4 colores":"3 colores · Disponible"}</p><p className="text-sm font-bold text-green">Envío incluido</p><RollPicker compact roll={roll} index={selectedView.color} onView={chooseView}/><Link className="block py-2 text-center text-sm underline" href={"/productos/"+roll.slug+"?vista="+selectedView.view}>Ver las 5 imágenes →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>

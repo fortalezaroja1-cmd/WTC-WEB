@@ -104,7 +104,7 @@ export function RollPicker({roll,index,onView,compact=false}:{roll:Roll;index:nu
      <button type="button" className="size-9 sm:size-11 text-xl" aria-label="Sumar rollo" disabled={qty>=room} onClick={()=>set(String(qty+1))}>+</button>
     </div>
    </div>
-   {roll.amount>0&&valid&&<div aria-live="polite" className="flex flex-wrap justify-between gap-1 text-sm">Valor de los rollos <b>{formatCOP(roll.amount*qty)}</b></div>}
+   {roll.amount>0&&valid&&<div aria-live="polite" className="flex flex-wrap justify-between gap-1 text-sm">Valor de los rollos <b>{formatCOP(getPublicPrice(variant?.price,roll.sku)*qty)}</b></div>}
    {existing>0&&<button type="button" onClick={show} className="text-sm font-semibold underline">{existing} en el carrito · Ver</button>}
    {!valid&&<p className="text-sm text-alert">{room?"Elige entre 1 y "+room+" rollos.":"No hay más unidades disponibles de este color."}</p>}
    <button type="button" disabled={!ready||!valid} onClick={()=>{if(roll.amount){
@@ -172,7 +172,7 @@ export function RollLines({close,nine=false}:{close?:()=>void;nine?:boolean}){
      })}
     </div>
     {nine&&<ConfirmRoll color={color} qty={counts[id]} clear={()=>change(id,-counts[id])}/>}
-    <p>{roll.amount?formatCOP(counts[id]*roll.amount)+" · Envío incluido":"Precio por confirmar"}</p>
+    <p>{roll.amount?counts[id]+" rollo(s)"+" · Envío incluido":"Precio por confirmar"}</p>
     <div className="mt-2 flex items-center justify-between">
      <button type="button" aria-label={"Restar "+color} className="size-10 rounded-lg border bg-white" disabled={counts[id]<=1} onClick={()=>change(id,-1)}>−</button>
      <b>{counts[id]}</b>

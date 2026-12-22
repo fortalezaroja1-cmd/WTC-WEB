@@ -27,10 +27,11 @@ function RollView({roll,initial}:{roll:Roll;initial:number}){
      <div className="space-y-3 lg:pt-6">
        <h1 className="font-display text-xl font-bold sm:text-4xl">{roll.name}</h1>
        <a href="#opiniones" className="inline-block underline underline-offset-4"><StoreRating /></a>
-       <strong className="block text-xl sm:text-3xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" por rollo":"Consultar precio"}</strong>
+       <strong className="block text-xl sm:text-3xl text-[#006584]">{roll.amount?formatCOP(roll.prices?.[roll.colors[color]]??roll.amount)+" por rollo":"Consultar precio"}</strong>
        <p className="text-sm">Envío incluido · Imágenes ilustrativas</p>
        <RollPicker roll={roll} index={color} onView={choose}/>
-       <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?"Andes Cables · 7 hilos · Aluminio recubierto de cobre (CCA) · $1.600 por metro. El envío incluido aplica a este rollo.":"Metraje y disponibilidad por confirmar."}</p>
+       <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?roll.description:"Metraje y disponibilidad por confirmar."}</p>
+       {roll.info?.map((s,i)=><p key={i} className="text-sm"><b>{s.key}</b> · {s.value}</p>)}
      </div>
    </div>
    <CustomerReviews context={roll.name+" rollo"}/>

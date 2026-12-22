@@ -111,7 +111,10 @@ export function CartProvider({
           Number.isFinite(item.price) && item.price >= 0
         ).map((item:CartItem)=>{
           const fresh=recommendations.find(p=>p.id===item.productId);
-          return fresh && !item.variantId && isImported(fresh.sku) ? {...item,sku:fresh.sku,price:fresh.price} : item;
+          if(!fresh||item.parts)return item;
+          const v=fresh.variants.find(v=>v.id===item.variantId);
+          if(item.variantId&&!v)return item;
+          return {...item,sku:v?.sku??fresh.sku,price:v?.price??fresh.price,name:v?fresh.name+" · "+v.name:fresh.name};
         }));
       }
       const params = new URLSearchParams(window.location.search);

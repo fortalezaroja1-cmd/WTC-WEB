@@ -46,7 +46,7 @@ function getBenefitFirstCopy(sku: string, variants: Array<{ name: string }>) {
 export default async function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if(slug==="cable-9-hilos-aleacion-100-m")redirect("/productos/cable-andes-7-hilos-12-100-m");
-  if(slug===rolls[0].slug)return <RollDetails roll={rolls[0]}/>;
+  
   const product = await prisma.product.findUnique({
     where: { slug },
     include: {
@@ -60,11 +60,17 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   });
 
   if (!product || product.status !== "PUBLISHED"){
-    const roll=rolls.find(r=>r.slug===slug);
+    const roll=rolls.find(r=>r.mode==="aluminio"&&r.slug===slug);
     if(roll)return <RollDetails roll={roll}/>;
     notFound();
   }
 
+  if(product.sku===rolls[0].sku){
+    const prices=Object.fromEntries(product.variants.map(v=>[v.name,getDiscountPricing(Number(v.price),product.sku).current]));
+    return <RollDetails roll={{...rolls[0],name:product.name,description:product.description||"",prices,
+      info:product.specs.map(({key,value})=>({key,value})),photos:product.images.map(i=>i.url),
+      amount:product.variants.length?Math.min(...Object.values(prices)):getDiscountPricing(Number(product.price),product.sku).current}}/>;
+  }
   const [settings, relatedProducts, bundleProducts] = await Promise.all([
     prisma.siteSetting.findMany(),
     prisma.product.findMany({
