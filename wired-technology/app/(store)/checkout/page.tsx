@@ -1,5 +1,7 @@
 "use client";
 
+import {DeliveryAfterPayment} from "@/components/store/DeliveryAfterPayment";
+import {PriceLines} from "@/components/store/PriceLines";
 import {KitLines} from "@/components/store/KitLines";
 
 import {RollLines,useRollCart} from "@/components/store/RollCart";
@@ -34,7 +36,7 @@ type ResultState = {
   paid?: boolean; cartKey?: string;
   orderNumber: string; orderId: string; requestId: string; subtotal: number;
   shipping: number; total: number; paymentReady: boolean; customer: FormState;
-  rewardLabel?:string;
+  rewardLabel?:string; deliveryPending?:boolean; deliveryCity?:string; priceInfo?:{catalog?:number;discount?:number;rate?:number;target?:string;gift?:string};
   orderedItems: { name: string; qty: number }[];
 };
 const EMPTY_FORM: FormState = {
@@ -102,7 +104,7 @@ function OrderCheckout() {
       const changed = savedResult && cart.length && (savedResult.cartKey
         ? savedResult.cartKey !== cartSignature(cart)
         : JSON.stringify(savedResult.orderedItems) !== JSON.stringify(cart.map((item: {name:string; qty:number}) => ({ name:item.name, qty:item.qty }))));
-      if (changed && !new URLSearchParams(location.search).has("payment")) {
+      if (changed && !savedResult.deliveryPending && !new URLSearchParams(location.search).has("payment")) {
         localStorage.removeItem("wt_checkout_result");
         localStorage.removeItem("wt_checkout_request_id");
         setChecking(false);
@@ -122,7 +124,7 @@ function OrderCheckout() {
               setResult(null);
               return;
             }
-            setResult({ ...savedResult, depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
+            setResult({ ...savedResult, deliveryPending:body.deliveryPending,deliveryCity:body.deliveryCity,priceInfo:body.priceInfo||savedResult.priceInfo,depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
               paymentReady: body.paymentReady === true, shipping: Number(body.shipping ?? savedResult.shipping),
               total: Number(body.total ?? savedResult.total) });
           })
@@ -158,15 +160,17 @@ function OrderCheckout() {
   const delivery = form.fulfillment === "DELIVERY";
   const office = delivery && form.office;
   const method = office ? "PAY_LATER" : form.method;
-  const deliveryQuote=(f:FormState)=>freight({pickup:f.fulfillment==="PICKUP",office:f.office,city:f.city,address:f.address,barrio:f.barrio,rural:f.rural},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
+  const deliveryQuote=(f:FormState)=>freight({pickup:f.fulfillment==="PICKUP",office:f.office,city:f.city,address:f.method==="IION"&&!f.rural?"":f.address,barrio:f.method==="IION"&&!f.rural?"":f.barrio,rural:f.rural},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
   const freightCost=deliveryQuote(form);
   const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER", !delivery,freightCost.amount);
   const previewTotal=total+freightCost.estimate-freightCost.amount;
   const needsStock=items.some(item=>!isInventoryTracked(item.sku));
   const instant=!needsStock && (office||freightCost.quoted);
+  const fast=delivery&&!office&&method==="IION"&&!form.rural&&instant;
   const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. El pago se habilita aquí al confirmar "+(needsStock&&!freightCost.quoted?"inventario y flete.":!freightCost.quoted?"el flete.":"inventario.");
   const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
-  const errors = validate(form);
+  const waitForCity=delivery&&!office&&method==="IION"&&!form.rural&&!needsStock&&form.city.trim().length<2;
+  const errors = validate(form,fast||waitForCity);
   const issues: typeof errors = attempted ? errors : {};
   const openPayment = async (orderId: string, orderRequestId: string, expectedTotal:number) => {
     const response = await fetch("/api/checkout-payment", {
@@ -180,7 +184,7 @@ function OrderCheckout() {
   };
 
   useEffect(()=>{
-    if(!result||busy||result.paid||result.review||result.depositPaid||result.paymentReady||(!result.deposit&&result.customer.method!=="IION"))return;
+    if(!result||busy||result.paid||result.review||result.depositPaid||(!result.deposit&&result.customer.method!=="IION"))return;
     let active=true;
     const refresh=async()=>{
       if(document.hidden)return;
@@ -189,12 +193,12 @@ function OrderCheckout() {
         const res=await fetch("/api/checkout-payment?"+params,{cache:"no-store",signal:AbortSignal.timeout(10000)});
         if(!res.ok||!active)return;
         const info=await res.json();
-        if(!active||!(info.paymentReady||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
-        setResult({...result,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
+        if(!active||!((info.paymentReady&&!result.paymentReady)||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
+        setResult({...result,deliveryPending:info.deliveryPending,deliveryCity:info.deliveryCity,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
         setError("");
       }catch{}
     };
-    const timer=setInterval(refresh,20000);
+    const timer=setInterval(refresh,result.paymentReady?6000:20000);
     document.addEventListener("visibilitychange",refresh);
     return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
   },[result,busy]);
@@ -210,7 +214,7 @@ function OrderCheckout() {
   const submit = async (node: HTMLFormElement) => {
     // Safari can populate fields without dispatching change before submit.
     const form = readContact(node);
-    const errors = validate(form);
+    const errors = validate(form,fast||waitForCity);
     setForm(form);
     if (busy || belowMinimum) return;
     if (!items.length) return setError("Agrega al menos un producto.");
@@ -224,17 +228,18 @@ function OrderCheckout() {
     const latest=deliveryQuote(form);
     if(latest.estimate!==freightCost.estimate||latest.quoted!==freightCost.quoted)return setError("Revisa el envío actualizado y confirma de nuevo.");
     if (!requestId) return setError("Espera un momento y vuelve a intentarlo.");
+    if(fast){try{localStorage.setItem("wt_checkout_request_id",requestId)}catch{return setError("Activa el almacenamiento del navegador para recuperar la entrega al regresar del pago.")}}
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          gameProof:benefit.discount?gameProof:undefined,reward:benefit.id, requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
+          deferAddress:fast,gameProof:benefit.discount?gameProof:undefined,reward:benefit.id, requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
           customer: {
-            name: form.name.trim(), phone: form.phone, notes: form.notes, needsInvoice: form.needsInvoice,
-            ...(form.other && {other:true, recipient:form.recipient,mobile:form.mobile}),
+            name: form.name.trim(), phone: form.phone, notes: fast?"":form.notes, needsInvoice: form.needsInvoice,
+            ...(!fast&&form.other && {other:true, recipient:form.recipient,mobile:form.mobile}),
             ...(delivery && {city:form.city}),
-            ...(delivery && !office && { address: form.address, barrio: form.barrio, reference: form.reference }),
+            ...(delivery && !office && !fast && { address: form.address, barrio: form.barrio, reference: form.reference }),
             ...(form.needsInvoice && { invoiceName: form.invoiceName, invoiceDocument: form.invoiceDocument, invoiceEmail: form.invoiceEmail }),
           },
           items: items.map(item => ({ productId: item.productId, variantId: item.variantId, qty: item.qty })),
@@ -244,7 +249,7 @@ function OrderCheckout() {
       if (!response.ok) throw new Error(order.error || "No pudimos registrar el pedido.");
       const nextResult: ResultState = {
         orderNumber: order.orderNumber, orderId: order.orderId, requestId,
-        rewardLabel:benefit.label, cartKey: cartSignature(items),
+        deliveryPending:order.deliveryPending,deliveryCity:fast?form.city:undefined,priceInfo:{catalog:savings-benefit.discount,discount:benefit.discount,rate:benefit.rate,target:benefit.target,gift:benefit.gift?.name},rewardLabel:benefit.label, cartKey: cartSignature(items),
         subtotal: Number(order.subtotal || subtotal), shipping: Number(order.shipping || 0),
         total: Number(order.total || subtotal), paymentReady: order.paymentReady === true,
         fee:order.fee, deposit:order.deposit, shippingQuoted:order.shippingQuoted,
@@ -260,6 +265,7 @@ function OrderCheckout() {
         sessionStorage.removeItem("wt_checkout_draft");
       } catch {}
       trackMetaEvent("Lead", { content_ids: items.map(item => item.sku), content_type: "product", value: subtotal, currency: "COP" });
+      if(fast&&JSON.parse(localStorage.getItem("wt_checkout_result")||"{}")?.orderId!==nextResult.orderId)throw new Error("Guarda tu número de pedido y contacta a Wired antes de pagar.");
       if (nextResult.paymentReady) await openPayment(nextResult.orderId, nextResult.requestId,nextResult.total);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "No pudimos completar el pedido.");
@@ -284,10 +290,11 @@ function OrderCheckout() {
 
       </div>
       <h1 className="mb-5 font-display text-2xl font-bold text-graphite sm:text-3xl">Finalizar pedido</h1>
-      <p className="mb-4 text-sm text-slate-dark">{minimumMessage}</p>
+
       {rollCount>0&&<details className="mb-4 rounded-xl border bg-white p-3"><summary className="cursor-pointer text-sm font-semibold">{rollCount} por cotizar · Se excluyen de este pago</summary><RollLines/></details>}
       <form autoComplete="on" noValidate onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_350px]">
         <div className="min-w-0 space-y-4">
+        <fieldset disabled={busy} className="min-w-0">{panel}</fieldset>
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-bold"><UserRound size={19} className="text-copper"/>Tus datos</h2>
           <p className="mb-4 text-sm text-muted">Compra sin crear una cuenta.</p>
@@ -298,15 +305,15 @@ function OrderCheckout() {
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
             <input type="checkbox" className="h-5 w-5 accent-copper" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)try{localStorage.removeItem("wt_saved_contact")}catch{}}}/>Recordar contacto y dirección para mi próxima compra en este dispositivo
           </label>
-          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5 accent-copper" checked={form.needsInvoice} onChange={e => { update("needsInvoice", e.target.checked); if (e.target.checked && !form.invoiceName) update("invoiceName", form.name); }} />
-            Necesito factura electrónica
-          </label>
-          {form.needsInvoice && <div className="grid gap-3 sm:grid-cols-2">
 
-            <div className="sm:col-span-2"><Field label="Nombre o razón social" error={issues.invoiceName}><input name="invoiceName" id="invoiceName" aria-invalid={!!issues.invoiceName} required autoComplete="organization" className={INPUT} value={form.invoiceName} onChange={event => update("invoiceName", event.target.value)} /></Field></div>
-            <Field label="Documento o NIT" error={issues.invoiceDocument}><input name="invoiceDocument" id="invoiceDocument" aria-invalid={!!issues.invoiceDocument} required inputMode="numeric" className={INPUT} value={form.invoiceDocument} onChange={event => update("invoiceDocument", event.target.value)} placeholder="Incluye dígito de verificación si aplica" /></Field>
-            <Field label="Correo para la factura" error={issues.invoiceEmail}><input name="invoiceEmail" id="invoiceEmail" aria-invalid={!!issues.invoiceEmail} required type="email" inputMode="email" autoComplete="email" className={INPUT} value={form.invoiceEmail} onChange={event => update("invoiceEmail", event.target.value)} /></Field>
-          </div>}
+
+
+
+
+
+
+
+
         </fieldset>
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><PackageCheck size={20} className="text-copper"/>Tipo de entrega</h2>
@@ -316,7 +323,7 @@ function OrderCheckout() {
             <Choice active={!delivery} onClick={()=>{update("fulfillment","PICKUP");update("office",false)}} icon={<Store size={21}/>} title="Recoger en Wired"/>
           </div>
           {delivery ? <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {!office && <>
+            {!office && !fast && !waitForCity && <>
               <div className="sm:col-span-2"><Field label="Dirección" error={issues.address}><input name="address" id="address" aria-invalid={!!issues.address} required autoComplete="shipping street-address" placeholder="Calle, número, apartamento o local" className={INPUT} value={form.address} onChange={event => update("address", event.target.value)} /></Field></div>
               <Field label="Barrio o vereda" error={issues.barrio}><input name="barrio" id="barrio" aria-invalid={!!issues.barrio} required autoComplete="shipping address-level3" className={INPUT} value={form.barrio} onChange={event => update("barrio", event.target.value)} /></Field>
             </>}
@@ -325,13 +332,14 @@ function OrderCheckout() {
               <datalist id="towns">{Array.from(new Set([...shippingTowns,...towns])).sort((a,b)=>a.localeCompare(b,"es")).map(t=><option key={t} value={t}/>)}</datalist>
             </div>
             {!office&&<label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.rural} onChange={e=>update("rural",e.target.checked)} className="size-5 accent-copper"/>Mi dirección está en una vereda o zona rural</label>}
+            {fast&&<p className="text-sm font-semibold text-copper sm:col-span-2">Al volver de Iion Pay, completa tu dirección de entrega en {form.city}.</p>}
             <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm sm:col-span-2" aria-live="polite">
               <div className="flex flex-wrap justify-between gap-2"><b>{freightCost.label}</b><b>{freightCost.estimate?(freightCost.quoted?"Envío ":"Envío estimado ")+formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</b></div>
               {!!freightCost.estimate&&!freightCost.quoted&&<p className="mt-1 text-xs">Wired confirma el valor según peso y volumen antes del pago final.</p>}
             </div>
             {office && <p className="rounded-xl bg-cyan-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina antes del despacho.</p>}
           </div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Sin costo de envío ni recargo. Coordinamos por WhatsApp el lugar y la hora de recogida.</p>}
-          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input className="h-5 w-5 accent-copper" type="checkbox" checked={form.other} onChange={e=>update("other",e.target.checked)}/>Lo recibe otra persona</label>
+          {!fast&&!waitForCity&&<>          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input className="h-5 w-5 accent-copper" type="checkbox" checked={form.other} onChange={e=>update("other",e.target.checked)}/>Lo recibe otra persona</label>
           {form.other && <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre de quien recibe" error={issues.recipient}><input name="recipient" id="recipient" required autoComplete="section-recipient shipping name" className={INPUT} value={form.recipient} onChange={e=>update("recipient",e.target.value)}/></Field>
             <Field label="Celular de quien recibe" error={issues.mobile}><input name="mobile" id="mobile" required type="tel" autoComplete="section-recipient shipping tel" className={INPUT} value={form.mobile} onChange={e=>update("mobile",e.target.value)}/></Field>
@@ -340,7 +348,7 @@ function OrderCheckout() {
             <summary className="cursor-pointer py-3 text-sm font-semibold text-copper">Añadir una nota</summary>
             {delivery && !office && <div className="sm:col-span-2"><Field label="Referencia (opcional)"><input className={INPUT} value={form.reference} onChange={event => update("reference", event.target.value)} placeholder="Portería, local o indicación" /></Field></div>}
             <div className="sm:col-span-2"><Field label="Nota (opcional)"><textarea rows={2} className={INPUT} value={form.notes} onChange={event => update("notes", event.target.value)} /></Field></div>
-          </details>
+          </details></>}
         </fieldset>
         <fieldset disabled={busy} className="min-w-0 rounded-2xl border border-hair bg-white p-4 sm:p-6">
           <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Wallet size={20} className="text-copper"/>Método de pago</h2>
@@ -356,13 +364,24 @@ function OrderCheckout() {
             </label>)}
           </div>
         </fieldset>
+        <fieldset disabled={busy} className="rounded-xl border border-hair bg-white px-4 pb-2">
+          <label className="mt-2 flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5 accent-copper" checked={form.needsInvoice} onChange={e => { update("needsInvoice", e.target.checked); if (e.target.checked && !form.invoiceName) update("invoiceName", form.name); }} />
+            Necesito factura electrónica a mi nombre o empresa
+          </label>
+          {form.needsInvoice && <div className="grid gap-3 sm:grid-cols-2">
+
+            <div className="sm:col-span-2"><Field label="Nombre o razón social" error={issues.invoiceName}><input name="invoiceName" id="invoiceName" aria-invalid={!!issues.invoiceName} required autoComplete="organization" className={INPUT} value={form.invoiceName} onChange={event => update("invoiceName", event.target.value)} /></Field></div>
+            <Field label="Documento o NIT" error={issues.invoiceDocument}><input name="invoiceDocument" id="invoiceDocument" aria-invalid={!!issues.invoiceDocument} required maxLength={50} className={INPUT} value={form.invoiceDocument} onChange={event => update("invoiceDocument", event.target.value)} placeholder="Incluye dígito de verificación si aplica" /></Field>
+            <Field label="Correo para la factura" error={issues.invoiceEmail}><input name="invoiceEmail" id="invoiceEmail" aria-invalid={!!issues.invoiceEmail} required type="email" inputMode="email" autoComplete="email" className={INPUT} value={form.invoiceEmail} onChange={event => update("invoiceEmail", event.target.value)} /></Field>
+          </div>}
+        </fieldset>
         </div>
         <fieldset disabled={busy} className="rounded-2xl border border-hair bg-white min-w-0 p-4 shadow-sm lg:sticky lg:top-4">
           <h2 className="-mx-4 -mt-4 flex items-center gap-2 rounded-t-2xl bg-graphite p-4 text-lg font-bold text-white"><ReceiptText size={19} className="text-neon"/>Resumen del pedido ({itemCount})</h2>
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
               {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex flex-wrap items-center gap-1 py-3">
-                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u · IVA incluido</p></div>
+                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
                 <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQty(index, -1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Minus size={16} /></button>
                 <strong className="min-w-5 text-center">{item.qty}</strong>
                 <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQty(index, 1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Plus size={16} /></button>
@@ -372,14 +391,15 @@ function OrderCheckout() {
             </div>
 
           </div>
-          <fieldset disabled={busy}>{panel}</fieldset>
+
           <div aria-live="polite" className="space-y-2 text-sm">
-            {benefit.label&&<p className="mb-1 text-sm font-bold">{benefit.label}</p>}
-            {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
-            <div className="flex justify-between"><span>Subtotal · IVA incluido</span><strong>{formatCOP(subtotal)}</strong></div>
+            <PriceLines net={subtotal} catalog={savings-benefit.discount} discount={benefit.discount} rate={benefit.rate} target={benefit.target} gift={benefit.gift?.name}/>
+
+
             <div className="flex justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Envío estimado":"Envío"}</span><span>{freightCost.estimate?formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</span></div>
             {fee>0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(fee)}</span></div>}
             <div className="flex items-center justify-between border-t border-hair pt-3 font-bold"><span>{freightCost.quoted?"Total":freightCost.estimate?"Total estimado":"Total sin envío"}</span><strong className="text-xl">{formatCOP(previewTotal)}</strong></div>
+            <p className="text-right text-xs text-muted">IVA incluido en el precio de los productos</p>
             {office && balance>=0 && <div className="rounded-xl bg-cyan-50 p-3"><div className="flex justify-between font-bold"><span>Anticipo</span>{formatCOP(deposit)}</div><div className="mt-1 flex flex-wrap justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Saldo estimado":"Al reclamar"}</span>{formatCOP(previewTotal-deposit)}{!freightCost.quoted&&!freightCost.estimate?" + envío":""}</div></div>}
           </div>
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
@@ -399,17 +419,17 @@ function cartSignature(items: {productId: string; variantId?: string | null; qty
   return JSON.stringify(items.map(item => [item.productId, item.variantId || "", item.qty]));
 }
 
-function validate(form: FormState) {
+function validate(form: FormState,fast=false) {
   const errors: Partial<Record<keyof FormState, string>> = {};
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (form.name.trim().length < 2) errors.name = "Escribe tu nombre completo.";
   if (!/^(57)?3\d{9}$/.test(form.phone.replace(/\D/g, ""))) errors.phone = "Usa un celular de 10 dígitos que empiece por 3.";
   if (form.fulfillment === "DELIVERY") {
     if (form.city.trim().length < 2) errors.city = "Indica tu ciudad o municipio.";
-    if (!form.office && form.barrio.trim().length < 2) errors.barrio = "Escribe tu barrio o vereda.";
-    if (!form.office && form.address.trim().length < 4) errors.address = "Completa la dirección de entrega.";
+    if (!fast && !form.office && form.barrio.trim().length < 2) errors.barrio = "Escribe tu barrio o vereda.";
+    if (!fast && !form.office && form.address.trim().length < 4) errors.address = "Completa la dirección de entrega.";
   }
-  if(form.other) {
+  if(!fast&&form.other) {
     if(form.recipient.trim().length<2) errors.recipient="Indica quién recibe.";
     if(!/^(57)?3\d{9}$/.test(form.mobile.replace(/\D/g,""))) errors.mobile="Revisa el celular de quien recibe.";
   }
@@ -429,6 +449,7 @@ function Field({ label, children, error }: { label: string; children: React.Reac
   return <label className="block min-w-0 text-sm font-semibold text-slate-dark">{label}<span className="mt-1 block">{children}</span>{error && <span role="alert" className="mt-1 block text-xs text-red-700">{error}</span>}</label>;
 }
 function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { result: ResultState; whatsapp: string; onPay: () => void; busy: boolean; error: string; onNewOrder: () => void }) {
+  const [saved,setSaved]=useState(false);
   const priced = result.shippingQuoted || result.customer.fulfillment==="PICKUP";
   const transfer = result.customer.method==="WHATSAPP";
   const cod = result.customer.method==="PAY_LATER";
@@ -437,19 +458,22 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
     {result.paid ? <CheckCircle2 className="mx-auto text-green" size={54} /> : <PackageCheck className="mx-auto text-copper" size={54} />}
     <h1 className="mt-4 font-display text-3xl font-bold">{result.paid ? "Pago aprobado" : result.depositPaid ? "Anticipo recibido" : result.review ? "Anticipo en revisión" : result.paymentReady ? "Pedido listo para pagar" : transfer || (cod&&!result.deposit) ? "Pedido registrado" : "Pendiente de confirmación"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
     <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit && !result.paymentReady ? "Al confirmar disponibilidad podrás abonar en esta página." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Estamos confirmando disponibilidad y envío. Aquí aparecerán el total final y el botón de pago. Puedes volver a esta página desde este dispositivo."}</p>
+    {result.paid&&result.deliveryPending&&!saved&&<><DeliveryAfterPayment city={result.deliveryCity||""} requestId={result.requestId} orderId={result.orderId} onSaved={()=>{setSaved(true);try{const old=JSON.parse(localStorage.getItem("wt_checkout_result")||"{}");if(old.orderId===result.orderId)localStorage.setItem("wt_checkout_result",JSON.stringify({...old,deliveryPending:false}))}catch{}}}/><a href={waLink(whatsapp,"Necesito ayuda con la dirección del pedido "+result.orderNumber)} target="_blank" rel="noopener noreferrer" className="text-sm underline">Ayuda con la entrega</a></>}
+    {result.paid&&result.deliveryCity&&(saved||!result.deliveryPending)&&<p role="status" className="mt-4 font-bold text-green">Dirección de entrega registrada</p>}
     <div className="mt-5 space-y-2 rounded-xl bg-paper p-4 text-left text-sm">
-      {result.rewardLabel&&<p className="font-bold">{result.rewardLabel}</p>}
-      <div className="flex justify-between">Productos<strong>{formatCOP(result.subtotal)}</strong></div>
+      {result.priceInfo?<PriceLines net={result.subtotal} {...result.priceInfo}/>:<>{result.rewardLabel&&<p>{result.rewardLabel}</p>}<div className="flex justify-between">Productos<strong>{formatCOP(result.subtotal)}</strong></div></>}
+
       {!!result.fee && <div className="flex justify-between">Contraentrega (4%)<strong>{formatCOP(result.fee)}</strong></div>}
       <div className="flex justify-between">Envío<strong>{priced?formatCOP(result.shipping):"Por cotizar"}</strong></div>
       <div className="flex justify-between border-t pt-2">{priced?"Total":"Total sin envío"}<strong>{formatCOP(result.total)}</strong></div>
+      <p className="text-right text-xs text-muted">IVA incluido en productos</p>
       {!!result.deposit && !result.paid && <><div className="flex justify-between">{result.depositPaid?"Anticipo recibido":"Anticipo requerido"}<strong>{formatCOP(result.deposit)}</strong></div><div className="flex flex-wrap justify-between">Saldo tras el abono<strong>{formatCOP(result.total-result.deposit)}{!priced && " + envío"}</strong></div></>}
     </div>
     {!result.paid && !result.depositPaid && !result.review && (!!result.deposit || result.customer.method==="IION") && <button className="mt-4 text-sm font-bold underline" onClick={()=>window.location.reload()}>Actualizar estado del pedido</button>}
     {!result.paid && result.paymentReady && <button type="button" onClick={onPay} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-4 font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="animate-spin" size={19} /> : <Wallet size={19} />} {result.deposit?"Abonar $25.000":`Pagar ${formatCOP(result.total)} con Iion Pay`}</button>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-alert">{error}</p>}
     {transfer && !result.paid && <a href={waLink(whatsapp, message)} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-green px-4 font-bold text-green"><MessageCircle size={18} /> {transfer?"Coordinar transferencia por WhatsApp":"Hablar con un asesor"}</a>}
-    <button type="button" onClick={onNewOrder} className="mt-3 min-h-12 w-full text-sm font-semibold text-muted underline underline-offset-4">Hacer otro pedido</button>
+    {(!result.paid||!result.deliveryPending||saved)&&<button type="button" onClick={onNewOrder} className="mt-3 min-h-12 w-full text-sm font-semibold text-muted underline underline-offset-4">Hacer otro pedido</button>}
   </section></div>;
 }
 function EmptyCart() {

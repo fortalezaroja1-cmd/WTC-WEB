@@ -30,7 +30,7 @@ export default async function PoliticasComercialesPage() {
       <section className="mt-6 rounded-2xl bg-cyan-50 p-5"><h2 className="font-display text-xl font-bold">Mínimo de compra</h2><p>{minimumMessage}</p></section>
       <div className="mt-7 grid gap-4 lg:grid-cols-3">
         <PolicyCard icon={Truck} title="Costo de envío">
-          <p>Al elegir el municipio verás una estimación para paquetes urbanos estándar desde Bogotá. Veredas, destinos especiales y cargas voluminosas requieren cotización. El flete final se confirma según peso, volumen y cobertura antes de pagar el saldo.</p>
+          <p>Envío urbano por pedido desde Bogotá. Bogotá $15.000 y demás municipios disponibles $25.000. Si agregas uno de los siete combos con envío gratis, cubre el pedido completo. El cable 9 hilos y el aluminio #12 mantienen el envío incluido para esas referencias. Las zonas rurales y destinos sin tarifa requieren cotización antes de pagar.</p>
           <p className="mt-3"><strong>Recoger en Wired</strong> es gratis, sin flete ni recargo de recaudo.</p>
           <p className="mt-3">La contraentrega a domicilio o en oficina suma el 4 % del valor de los productos después de descuentos. El pago completo anticipado no genera ese recargo.</p>
           <p className="mt-3">Para reclamar en oficina de Interrapidísimo, abonas $25.000 en línea. Descontamos ese abono del total y pagas el saldo al recoger.</p>

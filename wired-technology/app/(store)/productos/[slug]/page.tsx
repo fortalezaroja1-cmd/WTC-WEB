@@ -168,7 +168,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                             {relatedOffer && <span className="text-[10px] text-muted line-through">{formatCOP(pricing.original)}</span>}
                             <strong className="font-display text-lg text-[#006584]">{pricing.current?(rangePrice(related.sku)?"Desde ":"")+formatCOP(pricing.current):"Consultar"}</strong>
                           </div>
-                          <p className="mt-0.5 text-[10px] text-muted">{hasVariants ? "Precio desde" : `Por ${related.unit}`} · IVA incluido</p>
+                          <p className="mt-0.5 text-[10px] text-muted">{hasVariants ? "Precio desde" : `Por ${related.unit}`}</p>
                           {isImported(related.sku) && !relatedOffer && <p className="text-xs text-green">Te ahorras $0</p>}{relatedOffer && <p className="mt-1 text-[11px] font-bold text-green">Te ahorras {formatCOP(pricing.savings)}</p>}
                           <span className="mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-ink bg-white text-xs font-bold text-ink transition-colors group-hover:border-copper group-hover:text-copper">Ver opciones <ArrowRight size={14} aria-hidden="true" /></span>
                         </div>
@@ -183,8 +183,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
           <div className="lg:sticky lg:top-24">
             {showOffer ? <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-[#06141e] px-4 py-2.5 text-white shadow-sm">
               <span className="text-xs font-black uppercase italic tracking-wide">Oferta -{offer.discountPercent}%</span>
-              <span className="text-xs font-bold">Compra asistida · IVA incluido</span>
-            </div> : <div className="mb-4 rounded-md border border-hair bg-white px-4 py-2.5 text-xs font-bold text-slate-dark shadow-sm">{rangePrice(product.sku)?"Precio desde · IVA incluido":viewPrice?"Precio final · IVA incluido":"Precio por confirmar"}</div>}
+              <span className="text-xs font-bold">Compra asistida</span>
+            </div> : <div className="mb-4 rounded-md border border-hair bg-white px-4 py-2.5 text-xs font-bold text-slate-dark shadow-sm">{rangePrice(product.sku)?"Precio desde":viewPrice?"Precio final":"Precio por confirmar"}</div>}
 
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-sm bg-[#EEF2F7] px-2 py-1 font-mono text-[10px] font-semibold uppercase text-slate-dark">Marca: {product.brand.name}</span>

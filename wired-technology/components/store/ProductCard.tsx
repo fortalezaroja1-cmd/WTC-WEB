@@ -62,7 +62,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
           {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
           <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
         </div>
-        <div className="mt-0.5 text-[11px] font-medium text-muted">{hasVariants ? "Precio desde" : `Por ${unit}`} · IVA incluido</div>
+        <div className="mt-0.5 text-[11px] font-medium text-muted">{hasVariants ? "Precio desde" : `Por ${unit}`}</div>
         {showOffer && <div className="mt-1 text-xs font-bold text-green">Te ahorras {formatCOP(offer.savings)}</div>}
           {offer.current>0 && offer.current<MIN_PRODUCTS && <p className="mt-1 text-xs font-semibold text-copper">Combina productos · Mínimo {formatCOP(MIN_PRODUCTS)} por pedido</p>}
           {isImported(sku) && !showOffer && <p className="mt-1 text-xs font-bold text-green">Te ahorras $0</p>}

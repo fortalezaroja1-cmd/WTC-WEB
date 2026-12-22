@@ -1,4 +1,5 @@
 "use client";
+import {PriceLines} from "./PriceLines";
 import {activeRewards,rewardFor} from "@/lib/rewards";
 import {Rewards} from "./Rewards";
 import {freight,shippingTowns} from "@/lib/shipping-zones";
@@ -217,7 +218,6 @@ function CartDrawer() {
 
                 {getDiscountPricing(item.price,item.sku).savings>0 && <div className="text-xs"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original*item.qty)}</del> <span className="font-semibold text-green">Te ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span></div>}
                 <p className="text-sm font-bold text-copper">{formatCOP(getPublicPrice(item.price,item.sku) * item.qty)}</p>
-                <p className="text-[11px] font-semibold text-slate-dark">IVA incluido</p>
                 <div className="flex gap-2 items-center mt-2">
                   <button type="button" aria-label={"Quitar una unidad de " + item.name} onClick={() => updateQty(index, -1)} className="h-11 w-11 border border-hair rounded-lg flex items-center justify-center"><Minus size={18}/></button>
                   <span className="font-bold min-w-7 text-center text-base">{item.qty}</span>
@@ -241,7 +241,7 @@ function CartDrawer() {
             }}/>
             <datalist id="cart-towns">{shippingTowns.map(city=><option key={city} value={city}/>)}</datalist>
             <div aria-live="polite" className="flex flex-wrap justify-between gap-2"><span>{deliveryRate.label}</span><strong>{deliveryRate.estimate?formatCOP(deliveryRate.estimate):deliveryRate.quoted?"Sin costo":""}</strong></div>
-            {deliveryRate.estimate>0&&<p className="mt-1 text-xs">Estimado para área urbana. No incluye recargo de contraentrega.</p>}
+            {deliveryRate.estimate>0&&<p className="mt-1 text-xs">Tarifa por pedido urbano. El recaudo se calcula al elegir contraentrega.</p>}
           </section>}
           {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(({p,alternative}) => <RecommendationCard compact key={p.id} product={p} alternative={alternative}/>)}</section>}
           <div className="border-b border-hair py-3">
@@ -255,11 +255,9 @@ function CartDrawer() {
         <footer className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-hair bg-white">
           {items.length > 0 && <>
 
-            {benefit.label&&<p className="mb-1 text-sm font-bold">{benefit.label}</p>}
-            {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
-            <div className="flex justify-between text-base mb-1"><span>{rollCount?"Subtotal para pago":"Subtotal"}</span><strong>{formatCOP(subtotal)}</strong></div>
+            <PriceLines net={subtotal} catalog={savings-benefit.discount} discount={benefit.discount} target={benefit.target} rate={benefit.rate} gift={benefit.gift?.name}/>
 
-            <p className="text-sm text-muted mb-3">IVA incluido. {deliveryRate.estimate>0?"Con envío estimado "+formatCOP(subtotal+deliveryRate.estimate):"Envío según destino."}</p>
+            <p className="text-sm text-muted mb-3">{deliveryRate.estimate>0?(deliveryRate.quoted?"Con envío ":"Con envío estimado ")+formatCOP(subtotal+deliveryRate.estimate):deliveryRate.quoted?"Envío gratis":"Envío según destino"} · IVA incluido</p>
             {subtotal<MIN_PRODUCTS ? <div className="rounded-xl bg-cyan-50 p-3" role="status"><p className="text-sm font-semibold text-graphite">{missingMinimum(subtotal)}</p><progress aria-label="Avance al mínimo del pedido" className="mt-2 w-full accent-copper" max={MIN_PRODUCTS} value={subtotal}/><Link href="/productos" onClick={()=>setOpen(false)} className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-graphite font-bold text-neon">Completar mi pedido →</Link></div> : <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-copper text-white flex items-center justify-center text-base font-bold text-center px-4">
               Continuar al pago →

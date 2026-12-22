@@ -1,4 +1,5 @@
 "use client";
+import {PriceLines} from "@/components/store/PriceLines";
 import { depositPaid, depositReview } from "@/lib/checkout-terms";
 import { useEffect, useMemo, useState } from "react";
 import { formatCOP, PAY_LABELS, SHIP_LABELS, SHIP_STATUSES, waLink } from "@/lib/utils";
@@ -193,7 +194,10 @@ export default function PedidosAdmin() {
                 <div className="font-mono text-[11px] tracking-[.16em] uppercase text-copper font-semibold mb-2">Cliente</div>
                 <div className="text-sm font-semibold">{cur.customer?.name}</div>
                 <div className="font-mono text-xs text-muted">{cur.customer?.phone}{cur.customer?.email ? ` · ${cur.customer.email}` : ""}</div>
-                <div className="text-xs mt-1">{cur.customer?.address}, {cur.customer?.city}</div>
+                <div className="text-xs mt-1">{cur.workflow?.deliveryPending?"Falta dirección de entrega · "+cur.workflow.deliveryCity:cur.workflow?.deliveryAddress||[cur.customer?.address,cur.customer?.city].filter(Boolean).join(", ")}</div>
+                {cur.workflow?.deliveryPending&&cur.paymentStatus==="APPROVED"&&<form className="my-3" onSubmit={async e=>{e.preventDefault();const address=new FormData(e.currentTarget).get("address");try{await requestUpdate(cur.id,{action:"delivery-address",address})}catch{setActionError("Revisa los datos y actualiza el pedido.")}}}>
+                  <input name="address" placeholder="Dirección y barrio confirmados por el cliente" className="w-full rounded-lg border p-2" required minLength={8} maxLength={350}/><button type="submit" className="mt-2 text-sm font-bold underline">Registrar entrega confirmada</button>
+                </form>}
                 {cur.customer?.phone && (
                   <a
                     href={waLink(cur.customer.phone, `Hola ${cur.customer?.name || ""}, recibimos tu pedido ${cur.number}. Estamos validando disponibilidad y cotizando el envío. Te confirmamos el total antes del despacho. Recuerda que puedes pagar en casa al recibir.`)}
@@ -255,7 +259,7 @@ export default function PedidosAdmin() {
                   );
                 })}
                 <div className="space-y-1.5 pt-3 text-sm">
-                  <div className="flex justify-between"><span className="text-muted">Subtotal productos{cur.workflow?.rewardLabel&&<strong className="block text-sm text-green">{cur.workflow.rewardLabel}</strong>}</span><span>{formatCOP(Number(cur.subtotal))}</span></div>
+                  {cur.workflow?.catalogSavings!=null?<PriceLines net={Number(cur.subtotal)} catalog={cur.workflow.catalogSavings} discount={cur.workflow.rewardDiscount} rate={cur.workflow.rewardRate} target={cur.workflow.rewardTarget} gift={cur.workflow.giftName}/>:<p>Subtotal {formatCOP(Number(cur.subtotal))} {cur.workflow?.rewardLabel}</p>}
                   <p className="font-semibold">{cur.paymentMethod}</p>
                   {cur.workflow?.fee > 0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(cur.workflow.fee)}</span></div>}
                   {cur.workflow?.office && <p className="rounded-lg bg-orange-50 p-3 font-bold">Oficina Interrapidísimo · {cur.paymentProvider === depositPaid ? <>Abono de $25.000 recibido. {cur.paymentStatus === "APPROVED" ? "Pagado" : <>Saldo {formatCOP(Number(cur.total)-cur.workflow.deposit)} {shippingPending(cur) && "+ flete"}</>}</> : cur.paymentProvider === depositReview ? "Revisar anticipo antes de despachar" : "Anticipo pendiente de $25.000"}</p>}

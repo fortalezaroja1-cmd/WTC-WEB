@@ -11,10 +11,11 @@ export async function GET(req: NextRequest) {
   if (requestId.length < 20 || requestId.length > 100) return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 });
   const order = await prisma.order.findUnique({ where: { id: orderId }, select: { paymentProvider:true, shipStatus:true, notes: true, paymentStatus: true, total: true, shipping: true } });
   const metaText = order?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
-  let meta: { requestId?: string; paymentChoice?: string; deposit?: number; fee?: number; shippingQuoted?: boolean; stockValidated?: boolean } = {};
+  let meta: { deliveryPending?:boolean; deliveryCity?:string; rewardDiscount?:number; rewardRate?:number; rewardTarget?:string; giftName?:string; catalogSavings?:number; requestId?: string; paymentChoice?: string; deposit?: number; fee?: number; shippingQuoted?: boolean; stockValidated?: boolean } = {};
   try { meta = JSON.parse(metaText || "{}"); } catch {}
   if (!order || !metaText || meta.requestId !== requestId) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
-  return NextResponse.json({ paymentStatus: order.paymentStatus,
+  return NextResponse.json({ paymentStatus: order.paymentStatus, deliveryPending:!!meta.deliveryPending, deliveryCity:meta.deliveryCity,
+    priceInfo:meta.catalogSavings===undefined?undefined:{catalog:meta.catalogSavings,discount:meta.rewardDiscount,rate:meta.rewardRate,target:meta.rewardTarget,gift:meta.giftName},
     depositPaid:order.paymentProvider === depositPaid, review: order.paymentProvider === depositReview,
     fee:meta.fee, deposit:meta.deposit, shippingQuoted:meta.shippingQuoted,
     paymentReady: onlineAllowed(meta) && order.shipStatus !== "CANCELLED" && order.paymentStatus === "PENDING" && order.paymentProvider !== depositPaid && order.paymentProvider !== depositReview,
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
     }
     const order = await prisma.order.findUnique({ where: { id: orderId }, include: { customer: true } });
     const metaText = order?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
-    let meta: { requestId?: string; paymentChoice?: string; deposit?: number; fee?: number; shippingQuoted?: boolean; stockValidated?: boolean; payerEmail?: string | null; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string } = {};
+    let meta: { deliveryPending?:boolean; deliveryCity?:string; rewardDiscount?:number; rewardRate?:number; rewardTarget?:string; giftName?:string; catalogSavings?:number; requestId?: string; paymentChoice?: string; deposit?: number; fee?: number; shippingQuoted?: boolean; stockValidated?: boolean; payerEmail?: string | null; payerDocumentType?: "CC" | "CE" | "NIT" | "PP"; payerDocumentNumber?: string } = {};
     try { meta = JSON.parse(metaText || "{}"); } catch {}
     if (!order || meta.requestId !== requestId || !metaText) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
     if (order.paymentStatus === "APPROVED") return NextResponse.json({ error: "Este pedido ya está pagado" }, { status: 409 });
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
       reference: office ? `ANT-${order.number}` : order.number,
       idempotencyKey: office ? `deposit-${order.id}` : `catalog-${order.id}-${order.updatedAt.getTime()}`,
       feeMode: office ? "MERCHANT_PAYS" : undefined,
-      amount, description: `${office ? "Anticipo" : "Pedido"} ${order.number} - Wired Technology`,
+      amount, description: `${office ? "Anticipo" : "Pedido"} ${order.number} - Wired Technology${meta.rewardDiscount?" · Bono -$"+meta.rewardDiscount.toLocaleString("es-CO"):""}`,
       customerName: order.customer?.name, customerEmail: meta.payerEmail === undefined ? order.customer?.email : meta.payerEmail || undefined,
       customerDocType: meta.payerDocumentNumber ? meta.payerDocumentType : undefined,
       customerDocNumber: meta.payerDocumentNumber || undefined,
@@ -65,4 +66,29 @@ export async function POST(req: NextRequest) {
     const code = error instanceof Error ? error.message : "";
     return NextResponse.json({ error: code === "IION_NOT_CONFIGURED" ? "Iion Pay no está disponible. Tu pedido quedó registrado. Vuelve a intentar el pago más tarde." : "No pudimos preparar el pago. Inténtalo de nuevo." }, { status: 503 });
   }
+}
+
+
+export async function PATCH(req:NextRequest){
+ const fail=(error:string,status=400)=>NextResponse.json({error},{status});
+ try{
+  const body=await req.json();
+  const clean=(v:unknown,max:number)=>typeof v==="string"?v.replace(/[\[\]\r\n<>]/g," ").trim().slice(0,max):"";
+  const {orderId,requestId}=body;
+  if(typeof orderId!=="string"||typeof requestId!=="string"||!/^[A-Za-z0-9-]{20,100}$/.test(requestId))return fail("Solicitud inválida");
+  const address=clean(body.address,180),barrio=clean(body.barrio,90),ref=clean(body.reference,140),name=clean(body.recipient,100),mobile=clean(body.mobile,22).replace(/\D/g,"").replace(/^57/,"");
+  if(address.length<4||barrio.length<2||((name||mobile)&&(name.length<2||!/^3\d{9}$/.test(mobile))))return fail("Revisa la dirección y los datos de quien recibe.");
+  if(/\b(vereda|vda|corregimiento|rural|finca|trocha|kil[oó]metro|km)\b/i.test(address+" "+barrio))return fail("Para una dirección rural contacta a Wired antes de despachar.");
+  const order=await prisma.order.findUnique({where:{id:orderId}});
+  const match=order?.notes?.match(/^\[WT_META\]([\s\S]*?)\[\/WT_META\]/);
+  if(!order||!match)return fail("Pedido no encontrado",404);
+  const meta=JSON.parse(match[1]);
+  if(meta.requestId!==requestId||!meta.deliveryCity||meta.fulfillment!=="DELIVERY"||meta.paymentChoice!=="IION"||meta.office)return fail("Pedido no encontrado",404);
+  if(order.paymentStatus!=="APPROVED"||!meta.deliveryPending||order.guide||["SHIPPED","DELIVERED","CANCELLED"].includes(order.shipStatus))return fail("Actualiza el pedido para confirmar su estado.",409);
+  const destination=[meta.deliveryCity,address,barrio,ref,name&&"Recibe "+name,mobile].filter(Boolean).join(" · ");
+  const visible=(order.notes||"").slice(match[0].length).split("\n").filter(l=>!l.includes("Dirección pendiente tras pago")).join("\n");
+  const notes="[WT_META]"+JSON.stringify({...meta,deliveryPending:false,deliveryAddress:destination})+"[/WT_META]"+visible+"\nEntrega: "+destination;
+  const saved=await prisma.order.updateMany({where:{id:order.id,updatedAt:order.updatedAt,paymentStatus:"APPROVED"},data:{notes}});
+  return saved.count===1?NextResponse.json({ok:true}):fail("El pedido cambió. Actualiza la página.",409);
+ }catch{return fail("No pudimos guardar la dirección. Inténtalo de nuevo.")}
 }

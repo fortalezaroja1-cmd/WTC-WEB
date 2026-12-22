@@ -6,6 +6,7 @@ import { writeAudit } from "@/lib/audit";
 import { isInventoryTracked, usesSharedProductInventory } from "@/lib/utils";
 
 type OrderMeta = {
+  deliveryPending?:boolean; deliveryCity?:string; deliveryAddress?:string;
   fee?: number; deposit?:number;
   requestId: string;
   origin: string;
@@ -315,6 +316,14 @@ export async function PUT(req: NextRequest) {
 
     // Confirmado y las etapas posteriores sólo pueden alcanzarse después de reservar inventario.
     // La confirmación se hace exclusivamente con action="confirm" para evitar saltarse la validación de stock.
+    if(action==="delivery-address"){
+      const address=String(body.address||"").replace(/[\r\n<>\[\]]/g," ").trim().slice(0,350);
+      if(!meta.deliveryPending||current.paymentStatus!=="APPROVED"||current.guide||["CANCELLED","DELIVERED","SHIPPED"].includes(current.shipStatus)||address.length<8)return NextResponse.json({error:"Verifica el pago y completa la dirección y barrio."},{status:409});
+      meta.deliveryAddress=meta.deliveryCity+" · "+address;
+      meta.deliveryPending=false;
+      historyEntries.push("Dirección de entrega verificada por el equipo");
+    }
+    if(meta.deliveryPending&&(guide||["READY","PREPARING","SHIPPED","DELIVERED"].includes(shipStatus)))return NextResponse.json({error:"Falta que el cliente complete su dirección después del pago."},{status:409});
     if (shipStatus === "APPROVED" && !meta.inventoryApplied) {
       return NextResponse.json(
         { error: "Primero valida stock y confirma el pedido" },
@@ -441,9 +450,9 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json(enrich(cancelled));
     }
 
-    data.notes = buildNotes(meta, visible);
+    data.notes = buildNotes(meta, action==="delivery-address"?visible.split("\n").filter(l=>!l.includes("Dirección pendiente tras pago")).join("\n")+"\nEntrega: "+meta.deliveryAddress:visible);
     const order = await prisma.order.update({
-      where: { id },
+      where: { id,updatedAt:current.updatedAt },
       data: {
         ...data,
         history: historyEntries.length

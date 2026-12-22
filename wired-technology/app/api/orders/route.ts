@@ -6,10 +6,11 @@ import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
-import { MIN_PRODUCTS, missingMinimum, getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE, isImported, quoteOnly, rangePrice } from "@/lib/utils";
+import { getDiscountPricing, MIN_PRODUCTS, missingMinimum, getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 
 type OrderMeta = {
   requestId: string;
+  deliveryPending?:boolean; deliveryCity?:string; catalogSavings?:number; rewardRate?:number; rewardTarget?:string; giftName?:string;
   origin: string;
   assignedSellerId: string | null;
   assignedSellerName: string | null;
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
 
     const quick = body.quickCheckout === true;
     const office = quick && body.office === true;
+    const defer=quick&&body.deferAddress===true&&!office&&fulfillment==="DELIVERY"&&paymentChoice==="IION"&&!body.rural;
     const other = quick && customer?.other === true;
     const recipient = String(customer?.recipient || "").trim().slice(0,100);
     const mobile = colombianMobile(customer?.mobile);
@@ -96,7 +98,7 @@ export async function POST(req: NextRequest) {
     const city = String(customer?.city || "").trim();
     if (
       typeof customer?.name !== "string" || customer.name.trim().length < 2 || ((!quick || fulfillment === "DELIVERY") && city.length < 2) || !Array.isArray(items) || !items.length ||
-      (!office && fulfillment === "DELIVERY" && (String(customer.address || "").trim().length < 4 || String(customer.barrio || "").trim().length < 2))
+      (!defer && !office && fulfillment === "DELIVERY" && (String(customer.address || "").trim().length < 4 || String(customer.barrio || "").trim().length < 2))
     ) {
       return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
     }
@@ -157,11 +159,13 @@ export async function POST(req: NextRequest) {
         inventoryTracked,
         qty,
         price,
+        catalogSaving:getDiscountPricing(netPrice,product.sku).savings*qty,
         total: price * qty,
         productId: product.id,
         variantId: variant?.id || null,
       };
     });
+    const catalogSavings=validatedItems.reduce((sum,i)=>sum+i.catalogSaving,0);
     const gross = validatedItems.reduce((sum, item) => sum + item.total, 0);
     const requested=body.reward||"";
     const promo=rewardFor(gross,validatedItems,requested);
@@ -175,12 +179,13 @@ export async function POST(req: NextRequest) {
     const pickup = fulfillment === "PICKUP";
     const quote=freight({pickup,office,city,address:String(customer.address||""),barrio:String(customer.barrio||""),rural:body.rural===true},validatedItems);
     const shippingQuoted=quote.quoted;
+    if(defer&&(!shippingQuoted||!stockValidated||other))return NextResponse.json({error:"Actualiza el pedido y completa la dirección antes de continuar."},{status:409});
     const shipping=quote.amount;
     if(quick&&body.expectedShipping!==undefined&&body.expectedShipping!==(shippingQuoted?shipping:null))return NextResponse.json({error:"El envío cambió. Revisa la ciudad y el total."},{status:409});
     const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER", pickup,shipping);
     if (office && balance < 0) return NextResponse.json({error:"El pedido no cubre el anticipo de oficina."},{status:400});
     if (quick && body.expectedTotal !== undefined && body.expectedTotal !== total) return NextResponse.json({error:"El precio cambió. Actualiza tu carrito antes de confirmar."},{status:409});
-    const address = office ? "Reclamo en oficina de Interrapidísimo" : customer.address;
+    const address = defer ? undefined : office ? "Reclamo en oficina de Interrapidísimo" : customer.address;
     const mode = office ? "Modalidad: Reclamar en oficina de Interrapidísimo" : pickup ? "Modalidad: Recoger en tienda" : "Modalidad: Entrega a domicilio";
 
     // Idempotencia: si el navegador reintenta exactamente la misma solicitud, devolvemos la orden ya creada.
@@ -193,11 +198,11 @@ export async function POST(req: NextRequest) {
         const duplicate = await prisma.order.findUnique({ where: { id: existingOrder.id } });
         const duplicateMeta = duplicate?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
         const prior = JSON.parse(duplicateMeta || "{}");
-        if (!duplicate || prior.requestId !== requestId || (quick && ((prior.rewardId||"")!==promo.id || prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
+        if (!duplicate || prior.requestId !== requestId || (quick && ((prior.rewardId||"")!==promo.id || !!prior.deliveryPending!==defer || prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
         return NextResponse.json({
           orderNumber: existingOrder.number,
           orderId: existingOrder.id,
-          duplicate: true,
+          duplicate: true,deliveryPending:!!prior.deliveryPending,
           subtotal: Number(duplicate?.subtotal || subtotal),
           shipping: Number(duplicate?.shipping || 0),
           total: Number(duplicate?.total || subtotal),
@@ -253,10 +258,10 @@ export async function POST(req: NextRequest) {
         promo.label||null,
         ...validatedItems.flatMap((it:{sku:string;qty:number;name:string})=>componentsFor(it.sku,it.qty).map(part=>it.name+" · "+part.qty+" × "+part.name)),
         mode,
-        fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
+        !pickup ? (shippingQuoted?quote.label+" · $"+shipping.toLocaleString("es-CO"):"Envío por cotizar") : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia de entrega: ${customer.reference}` : null,
-        !pickup ? `Destino: ${city} · ${address}` : null,
+        defer ? `Destino: ${city} · Dirección pendiente tras pago` : !pickup ? `Destino: ${city} · ${address}` : null,
         other ? `Recibe: ${recipient} · ${mobile}` : null,
         quick && paymentChoice === "WHATSAPP" ? "Transferencia · verificar comprobante por WhatsApp" : null,
         fee ? `Recargo contraentrega 4%: ${fee}` : null,
@@ -278,6 +283,7 @@ export async function POST(req: NextRequest) {
         stockValidated,
         inventoryApplied: false, office, fee, deposit,
         shippingQuoted,
+        deliveryPending:defer,deliveryCity:defer?city:undefined,catalogSavings,rewardRate:promo.discount?promo.rate:0,rewardTarget:promo.discount?promo.target:undefined,giftName:promo.gift?.name,
         gameId:game?.id,rewardKey,rewardId:promo.id,rewardLabel:promo.label,rewardDiscount:promo.discount,
         destinationKey:JSON.stringify([city,body.rural===true,office]),shippingEstimate:quote.estimate,
         fulfillment,
@@ -345,7 +351,7 @@ export async function POST(req: NextRequest) {
       orderNumber: result.number,
       orderId: result.id,
       shippingQuoted,
-      fee, deposit, paymentReady: onlineAllowed({shippingQuoted, stockValidated, deposit, paymentChoice}),
+      deliveryPending:defer,fee, deposit, paymentReady: onlineAllowed({shippingQuoted, stockValidated, deposit, paymentChoice}),
       subtotal,
       shipping,
       total,

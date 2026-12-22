@@ -4,7 +4,8 @@ import {KitLines} from "./KitLines";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import {freight,shippingTowns,freeKit} from "@/lib/shipping-zones";
+import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
@@ -73,6 +74,9 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const versions = ["WT-AL-10","WT-AL-12","WT-AL-14","WT-C7H-12"].includes(productSku);
   const [plus,setPlus]=useState(false);
   const displayName = productName + (versions?" · Económico":"") + (sel ? ` · ${sel.name}` : "");
+  const [town,setTown]=useState("");
+  useEffect(()=>{try{setTown(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
+  const cost=freight({city:town,pickup:false,office:false},[{sku:productSku,name:productName,total:offer.current*qty,qty}]);
   const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
   const selectedBundleProducts = bundleProducts.filter((item) => selectedBundleIds.includes(item.id));
   const bundleCurrent = offer.current * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku), 0);
@@ -171,7 +175,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
     <div className="overflow-hidden rounded-2xl border-2 border-[#06141e] bg-white shadow-sm">
       {showOffer && <div className="flex items-center justify-between gap-3 bg-[#06141e] px-4 py-2.5 text-white">
         <span className="text-xs font-black uppercase italic tracking-wide">Oferta web</span>
-        <span className="text-xs font-bold">-{offer.discountPercent}% · IVA incluido</span>
+        <span className="text-xs font-bold">-{offer.discountPercent}%</span>
       </div>}
 
       <div className="p-4 sm:p-5">
@@ -185,7 +189,13 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             <span className="font-display text-[34px] font-extrabold leading-none tracking-tight text-[#006584] sm:text-[40px]">{formatCOP(offer.current)}</span>
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
           </div>
-          <p className="mt-2 text-xs font-semibold text-slate-dark">Precio final del producto con IVA incluido</p>
+          <div className="mt-3 rounded-xl bg-cyan-50 p-3 text-sm text-graphite">
+          {freeKit(productSku)?<b>Envío gratis para todo tu pedido con este combo</b>:<>
+          <label className="flex items-center gap-2 font-bold" htmlFor="product-city"><Truck size={16}/>Calcula tu envío urbano</label>
+          <input id="product-city" autoComplete="shipping address-level2" value={town} list="product-towns" placeholder="Municipio de entrega" className="my-2 w-full rounded-lg border bg-white p-2" onChange={e=>{setTown(e.target.value);try{sessionStorage.setItem("wt_freight_city",e.target.value)}catch{}}}/>
+          <datalist id="product-towns">{shippingTowns.map(t=><option key={t} value={t}/>)}</datalist>
+          <p aria-live="polite">{cost.quoted?(cost.amount?"Envío "+formatCOP(cost.amount):"Envío gratis")+" · Total con "+qty+" "+(qty===1?"unidad":"unidades")+" "+formatCOP(offer.current*qty+cost.amount):cost.label}</p>
+          </>}</div>
           {offer.current<MIN_PRODUCTS && <p className="mt-2 rounded-lg bg-cyan-50 p-3 text-sm">{minimumMessage}</p>}
           <button type="button" onClick={handleAdd} disabled={!canOrder}
             className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#06141e] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#005f79] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
@@ -209,7 +219,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             ))}
           </div>
           <div className="mt-3 grid gap-2 text-xs leading-relaxed text-slate-dark">
-            <p><strong>Envío sin sorpresas:</strong> cotizamos destino, peso y dimensiones y lo incluimos en el total antes de pagar. Recoger en tienda no genera flete.</p>
+            <p><strong>Envío sin sorpresas:</strong> calculamos el flete por municipio antes de pagar. Las zonas rurales requieren cotización. Recoger en tienda no genera flete.</p>
             <p className="flex items-start gap-2"><RotateCcw size={15} className="mt-0.5 shrink-0 text-green" aria-hidden="true" /><span><strong>Garantías y devoluciones:</strong> el caso queda ligado al pedido; revisamos la evidencia y confirmamos por escrito el proceso aplicable.</span></p>
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-green/15 pt-3 text-xs font-bold">
@@ -356,7 +366,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <div className="mt-3 rounded-xl bg-white p-4">
             {bundleSavings > 0 && <div className="mb-1 flex items-center justify-between gap-3 text-sm text-green"><span>Ahorro web del paquete</span><strong>-{formatCOP(bundleSavings)}</strong></div>}
             <div className="flex items-end justify-between gap-3"><span className="text-sm font-bold text-slate-dark">Total de la combinación</span><strong className="font-display text-2xl text-[#006584]">{formatCOP(bundleCurrent)}</strong></div>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted">IVA incluido. El ahorro corresponde a las ofertas web vigentes; no se añade un descuento ficticio por agrupar.</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">El ahorro corresponde a las ofertas web vigentes; no se añade un descuento ficticio por agrupar.</p>
           </div>
 
           <button type="button" onClick={addBundle} disabled={!canOrder || selectedBundleProducts.length === 0}
