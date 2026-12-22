@@ -1,6 +1,7 @@
 "use client";
 import {PriceLines} from "./PriceLines";
 import {activeRewards,rewardFor} from "@/lib/rewards";
+import {OrderProgress} from "./OrderProgress";
 import {Rewards} from "./Rewards";
 import {freight,shippingTowns,freeKit,includedRoll} from "@/lib/shipping-zones";
 import {kitCover,kitFor,componentsFor} from "@/lib/combos";
@@ -84,7 +85,7 @@ export function CartProvider({
   const [rawItems, setItems] = useState<CartItem[]>([]);
   const items=useMemo(()=>rawItems.map(item=>{
     const product=recommendations.find(p=>p.id===item.productId);
-    return {...item,unit:product?.unit, ...(kitFor(item.sku)?{image:kitCover(item.sku,item.slug),parts:componentsFor(item.sku,item.qty)}:{})};
+    return {...item,unit:product?.unit??item.unit, ...(kitFor(item.sku)?{image:kitCover(item.sku,item.slug),parts:componentsFor(item.sku,item.qty)}:{})};
   }),[rawItems,recommendations]);
   const [open, setOpen] = useState(false);
 
@@ -163,7 +164,8 @@ export function CartProvider({
   const authorized=gameProof&&Number(gameProof.split(".")[2])===rewardFor(amount,lines,"bonus").rate;
   const benefit=rewardFor(amount,lines,enabled?choice.split("+").filter(k=>k==="bonus"?authorized:available.includes(k)).join("+"):"");
   useEffect(()=>{if(choice!==benefit.id)select(benefit.id)},[choice,benefit.id]);
-  const panel=enabled?<Rewards shippingIncluded={items.some(p=>freeKit(p.sku))||items.every(p=>includedRoll(p.sku))} award={setProof} amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:null;
+  const included=items.some(p=>freeKit(p.sku))||items.every(p=>includedRoll(p.sku));
+  const panel=enabled?<Rewards shippingIncluded={included} award={setProof} amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:hydrated&&amount>0?<OrderProgress amount={amount} net={amount} included={included} showGifts={false}/>:null;
   const clearCart = () => {setProof("");select("");setItems([])};
 
 
@@ -181,7 +183,7 @@ function CartDrawer() {
   const {count:rollCount}=useRollCart();
   const { benefit,panel,items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [destination,setDestination]=useState("");
-  useEffect(()=>{try{setDestination(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
+  useEffect(()=>{try{setDestination(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[items]);
   const deliveryRate=freight({pickup:false,office:false,city:destination},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})),benefit.net);
   const [showProductSearch, setShowProductSearch] = useState(false);
   const savings = orderSavings(items)+benefit.discount;

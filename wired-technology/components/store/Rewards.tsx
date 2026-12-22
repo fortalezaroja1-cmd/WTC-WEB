@@ -1,8 +1,8 @@
 "use client";
 import {FREE_FROM} from "@/lib/shipping-zones";
-import {Truck} from "lucide-react";
+import {OrderProgress} from "./OrderProgress";
 import {Arcade} from "./Arcade";
-import {Gift,Check,LockKeyhole} from "lucide-react";
+import {Check,LockKeyhole} from "lucide-react";
 import {gifts,rewardFor,limits,cap,minimum,wheel,type Entry} from "@/lib/rewards";
 import {formatCOP as cop} from "@/lib/utils";
 
@@ -12,23 +12,12 @@ export function Rewards({amount,lines,choice,choose,available,award,preview=fals
 
  const list=gifts.filter(g=>available.includes(g.id));
  const goal=list.find(g=>amount<g.goal);
- const max=list.at(-1)?.goal||limits[2];
+
  const photos:Record<string,string>={duplex:"WT-EXT-DUP-V3",enc:"WT-EXT-ENC-V3",multi:"WT-MULTI"};
- const i=goal?list.indexOf(goal):list.length;
- const prev=list[i-1]?.goal||0;
- const progress=goal?(i+(amount-prev)/(goal.goal-prev))*100/list.length:100;
- const next=limits.find(l=>l>amount);
- const heading=!available.length?"Calculando tus beneficios…":goal?"Te faltan "+cop(goal.goal-amount)+" para la "+goal.name.toLowerCase():list.length?"¡Desbloqueaste los tres regalos! Elige uno.":next?"Suma "+cop(next-amount)+" para subir de nivel":"¡Alcanzaste el bono máximo!";
  return <section className="my-3 rounded-2xl p-3 sm:p-4" style={{background:"linear-gradient(125deg,#06101e,#082c40)",color:"#f1fcff",border:"1px solid #15d9ff",boxShadow:"0 4px 20px #00bbff26"}}>
- <div aria-live="polite" className="mb-3 flex items-center gap-3 rounded-xl px-3 py-2.5" style={{background:"#77f4ff",color:"#051727"}}>
- <Truck size={25} className="shrink-0"/><div className="flex-1"><p className="text-sm font-black">{shippingIncluded||selected.net>=FREE_FROM?"¡Envío gratis!":"Te faltan "+cop(FREE_FROM-selected.net)+" para el envío gratis"}</p>
- {!shippingIncluded&&<div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{background:"#41c2db"}}><div className="h-full rounded-full transition-all" style={{background:"#041e39",width:Math.min(100,selected.net*100/FREE_FROM)+"%"}}/></div>}
- {!shippingIncluded&&selected.net<FREE_FROM&&<p className="mt-1 text-xs">Meta {cop(FREE_FROM)} después de descuentos</p>}
- {!shippingIncluded&&amount>=FREE_FROM&&bonus.net<FREE_FROM&&<p className="mt-1 text-xs font-semibold">Con el bono quedas por debajo de la meta de envío gratis. Revisa el total antes de pagar.</p>}</div></div>
- <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{color:"#72edff"}}><Gift size={16}/> Beneficios Wired</div>
- <p aria-live="polite" className="mt-2 text-lg font-bold leading-tight">{heading}</p>
- <div className="my-3 h-3 rounded-full" style={{background:"#284353"}} role="progressbar" aria-label="Avance de compra" aria-valuenow={Math.min(max,amount)} aria-valuemin={0} aria-valuemax={max}>
- <div className="h-full rounded-full transition-all" style={{width:progress+"%",background:"linear-gradient(90deg,#1482ff,#55f8eb)",boxShadow:"0 0 10px #17cef990"}}/></div>
+ <OrderProgress net={selected.net} amount={amount} included={shippingIncluded} showGifts available={available}/>
+ {!shippingIncluded&&amount>=FREE_FROM&&bonus.net<FREE_FROM&&<p className="my-2 text-xs">Con el bono quedas por debajo de la meta de envío gratis. Revisa el total antes de pagar.</p>}
+ <p className="my-2 text-sm font-bold">{list.length?amount>=list[0].goal?"Elige un regalo por pedido":"Regalos por monto de compra":"Sin regalos disponibles"}</p>
  <div className="grid grid-cols-3 gap-1.5">{list.map((g,n)=>{
  const ready=amount>=g.goal,chosen=selected.gift?.id===g.id;
  return <button key={g.id} type="button" aria-pressed={chosen} disabled={!ready} aria-label={g.name+" · "+(chosen?"Quitar regalo":ready?"Redimir":"Desde "+cop(g.goal))} onClick={()=>choose([chosen?"":g.id,selected.discount?"bonus":""].filter(Boolean).join("+"))}

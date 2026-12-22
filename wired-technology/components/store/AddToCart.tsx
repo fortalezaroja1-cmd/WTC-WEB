@@ -1,10 +1,12 @@
 "use client";
 
+import {OrderProgress} from "./OrderProgress";
+import {activeRewards,rewardFor} from "@/lib/rewards";
 import {KitLines} from "./KitLines";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
-import {freight,shippingTowns,freeKit,FREE_FROM} from "@/lib/shipping-zones";
+import {freight,shippingTowns,freeKit,includedRoll} from "@/lib/shipping-zones";
 import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
@@ -76,7 +78,14 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const displayName = productName + (versions?" · Económico":"") + (sel ? ` · ${sel.name}` : "");
   const [town,setTown]=useState("");
   useEffect(()=>{try{setTown(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
-  const cost=freight({city:town,pickup:false,office:false},[{sku:productSku,unit:productUnit,name:productName,total:offer.current*qty,qty}]);
+  const projected=[...kitCart.items.map(p=>({...p,price:getPublicPrice(p.price,p.sku)})),
+    {name:displayName,price:offer.current,qty,unit:productUnit,sku:curSku}];
+  const amount=projected.reduce((sum,p)=>sum+p.price*p.qty,0);
+  const live=kitCart.hydrated&&activeRewards();
+  const promo=rewardFor(amount,projected,live?kitCart.benefit.id:"");
+  const net=promo.rate===kitCart.benefit.rate?promo.net:amount;
+  const included=projected.some(p=>freeKit(p.sku))||projected.every(p=>includedRoll(p.sku));
+  const cost=freight({city:town,pickup:false,office:false},projected.map(p=>({...p,total:p.price*p.qty})),net);
   const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
   const selectedBundleProducts = bundleProducts.filter((item) => selectedBundleIds.includes(item.id));
   const bundleCurrent = offer.current * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku), 0);
@@ -92,6 +101,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       productId,
       variantId: sel?.id || null,
       name: displayName,
+      unit: productUnit,
       sku: curSku,
       price: curPrice,
       qty,
@@ -127,6 +137,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       productId,
       variantId: sel?.id || null,
       name: displayName,
+      unit: productUnit,
       sku: curSku,
       price: curPrice,
       qty,
@@ -190,13 +201,18 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             <span className="pb-1 text-sm font-medium text-muted">por {productUnit}</span>
           </div>
           <div className="mt-3 rounded-xl bg-cyan-50 p-3 text-sm text-graphite">
-          {freeKit(productSku)?<b>Envío gratis para todo tu pedido con este combo</b>:<>
+          <p className="mb-2 font-bold">{kitCart.items.length?"Tu carrito si agregas ":"Tu pedido con "}{qty} {qty===1?"unidad":"unidades"} · {formatCOP(net)}</p>
+          <OrderProgress amount={amount} net={net} included={included} showGifts={live}/>
+          {kitCart.benefit.discount>0&&promo.rate!==kitCart.benefit.rate&&<p className="mt-2">Cambia tu nivel. Para usar el nuevo bono debes volver a jugar.</p>}
+          <div className="mt-3">
+          {!cost.quoted||cost.amount>0?<>
           <label className="flex items-center gap-2 font-bold" htmlFor="product-city"><Truck size={16}/>Calcula tu envío urbano</label>
           <input id="product-city" autoComplete="shipping address-level2" value={town} list="product-towns" placeholder="Municipio de entrega" className="my-2 w-full rounded-lg border bg-white p-2" onChange={e=>{setTown(e.target.value);try{sessionStorage.setItem("wt_freight_city",e.target.value)}catch{}}}/>
           <datalist id="product-towns">{shippingTowns.map(t=><option key={t} value={t}/>)}</datalist>
-          {!cost.quoted&&<p className="mb-1 text-xs">Envío gratis desde {formatCOP(FREE_FROM)}</p>}
-          <p aria-live="polite">{cost.quoted?(cost.amount?cost.label+" · Envío "+formatCOP(cost.amount):"Envío gratis")+" · Total con "+qty+" "+(qty===1?"unidad":"unidades")+" "+formatCOP(offer.current*qty+cost.amount):cost.label}</p>
-          </>}</div>
+          </>:null}
+          <p aria-live="polite">{cost.label}{cost.quoted&&cost.amount>0?" · Envío "+formatCOP(cost.amount):""}</p>
+          {cost.quoted&&<p className="mt-1 font-bold">Total con envío {formatCOP(net+cost.amount)}</p>}
+          </div></div>
           {offer.current<MIN_PRODUCTS && <p className="mt-2 rounded-lg bg-cyan-50 p-3 text-sm">{minimumMessage}</p>}
           <button type="button" onClick={handleAdd} disabled={!canOrder}
             className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#06141e] px-4 text-base font-black uppercase text-white shadow-sm transition-colors hover:bg-[#005f79] disabled:cursor-not-allowed disabled:opacity-40 md:flex">
