@@ -1,4 +1,6 @@
 "use client";
+import {kitCover,kitFor,componentsFor} from "@/lib/combos";
+import {KitLines} from "./KitLines";
 
 import {RollProvider,useRollCart,RollLines} from "./RollCart";
 import { galleryUrl } from "@/lib/gallery-url";
@@ -10,6 +12,7 @@ import { isInventoryTracked, MIN_PRODUCTS, missingMinimum, orderSavings, formatC
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
 export interface CartItem {
+  parts?:ReturnType<typeof componentsFor>;
   productId: string;
   variantId: string | null;
   name: string;
@@ -69,7 +72,8 @@ export function CartProvider({
   recommendations: CartRecommendation[];
   quotes?: CartRecommendation[];
 }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [rawItems, setItems] = useState<CartItem[]>([]);
+  const items=useMemo(()=>rawItems.map(item=>kitFor(item.sku)?{...item,image:kitCover(item.sku,item.slug),parts:componentsFor(item.sku,item.qty)}:item),[rawItems]);
   const [open, setOpen] = useState(false);
 
   const [hydrated, setHydrated] = useState(false);
@@ -178,7 +182,7 @@ function CartDrawer() {
             <button type="button" onClick={() => setOpen(false)} className="mt-4 text-copper underline font-semibold min-h-12">Explorar productos</button>
           </div>}
           {items.map((item, index) => (
-            <div key={item.productId + ":" + (item.variantId ?? "")} className="flex gap-3 py-4 border-b border-hair">
+            <div key={item.productId + ":" + (item.variantId ?? "")} className="flex flex-wrap gap-x-3 py-4 border-b border-hair">
               <div className="w-16 h-16 bg-paper rounded-lg shrink-0 overflow-hidden flex items-center justify-center">
                 {item.image ? <img src={galleryUrl(item.image)} alt="" className="w-full h-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
               </div>
@@ -196,6 +200,7 @@ function CartDrawer() {
                   <button type="button" aria-label={"Eliminar " + item.name} onClick={() => removeItem(index)} className="h-11 w-11 ml-auto rounded-lg text-alert flex items-center justify-center"><Trash2 size={18}/></button>
                 </div>
               </div>
+              {item.parts&&<div className="w-full"><KitLines products={recommendations} sku={item.sku} qty={item.qty} parts={item.parts}/></div>}
             </div>
           ))}
 

@@ -1,3 +1,4 @@
+import {kitCover,kitGallery} from "@/lib/combos";
 import {QuoteAdd} from "@/components/store/RollCart";
 import {rolls} from "@/lib/rolls";
 import {RollDetails} from "@/components/store/RollDetails";
@@ -89,7 +90,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
   const cfg: Record<string, string> = {};
   settings.forEach((setting) => (cfg[setting.key] = setting.value));
   const whatsapp = cfg.whatsapp || "573143506623";
-  const mainImage = product.images[0]?.url || null;
+  const gallery=kitGallery(product.sku,slug);
+  const mainImage = gallery?.[0]||product.images[0]?.url||null;
   const viewPrice = product.variants.length > 0 ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0;
   const quoteUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero cotizar por volumen: ${product.name} (${product.sku}).`)}`;
   const offer = getDiscountPricing(viewPrice,product.sku);
@@ -114,7 +116,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
         <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[1.08fr_.92fr] lg:gap-11">
           <div>
-            <ProductGallery key={slug} slug={slug} brand={product.brand.name} productName={product.name} images={[...product.images.map((image) => ({ url: image.url, alt: image.alt })),...product.variants.flatMap(v=>v.image?[{url:v.image,alt:v.name}]:[])]} />
+            <ProductGallery key={slug} slug={slug} brand={product.brand.name} productName={product.name} images={gallery?.map(url=>({url,alt:product.name}))??[...product.images.map((image) => ({ url: image.url, alt: image.alt })),...product.variants.flatMap(v=>v.image?[{url:v.image,alt:v.name}]:[])]} />
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hair bg-white px-4 py-3">
               <div>
@@ -153,7 +155,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
                       <Link style={brandLight(related.brand.name)} key={related.id} href={`/productos/${related.slug}`} className="group overflow-hidden rounded-xl border border-hair bg-paper/30 transition-all hover:-translate-y-0.5 hover:border-copper/40 hover:bg-white hover:shadow-md">
                         <div className="relative h-40 overflow-hidden border-b border-hair bg-white">
                           {related.images[0]?.url ? (
-                            <Image unoptimized={isImported(related.sku)} src={galleryUrl(related.images[0].url)} alt={related.name} fill className="object-contain p-2.5" sizes="300px" />
+                            <Image unoptimized={isImported(related.sku)} src={galleryUrl(kitCover(related.sku,related.slug)||related.images[0].url)} alt={related.name} fill className="object-contain p-2.5" sizes="300px" />
                           ) : (
                             <span className="absolute inset-0 flex items-center justify-center bg-paper"><Package size={50} strokeWidth={0.9} className="text-copper/55" /></span>
                           )}
@@ -199,7 +201,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               <QuoteAdd sku={product.sku}/>
               <a target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hola Wired, me interesa "+product.name+" ("+product.sku+"). ¿Qué opciones y precios tienen disponibles?")}`} className="block py-3 text-center text-sm font-semibold underline">Consultar por WhatsApp</a>
             </div> : (
-            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.filter(item=>!quoteOnly(item.sku)).map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: item.images[0]?.url || null }))} whatsapp={whatsapp} />
+            <AddToCart productId={product.id} productName={product.name} productSku={product.sku} productSlug={product.slug} productUnit={product.unit} productImage={mainImage} price={product.variants.length === 0 ? Number(product.price) || 0 : undefined} stock={product.variants.length === 0 ? product.stock : undefined} variants={product.variants.length > 0 ? product.variants.map((variant) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: Number(variant.price), stock: getVariantStock(product.stock, variant), image: variant.image })) : undefined} bundleProducts={bundleProducts.filter(item=>!quoteOnly(item.sku)).map((item) => ({ id: item.id, name: item.name, sku: item.sku, slug: item.slug, price: Number(item.price) || 0, stock: item.stock, image: kitCover(item.sku,item.slug)||item.images[0]?.url || null }))} whatsapp={whatsapp} />
             )}
 
             {benefitCopy ? (
@@ -293,7 +295,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               const hasVariants = related.variants.length > 0;
               const minPrice = hasVariants ? Math.min(...related.variants.map((variant) => Number(variant.price))) : Number(related.price) || 0;
               const totalStock = getCatalogStock(related.stock, related.variants);
-              return <ProductCard key={related.id} slug={related.slug} name={related.name} sku={related.sku} brand={related.brand.name} image={related.images[0]?.url || null} price={minPrice} hasVariants={hasVariants} unit={related.unit} totalStock={totalStock} />;
+              return <ProductCard key={related.id} slug={related.slug} name={related.name} sku={related.sku} brand={related.brand.name} image={kitCover(related.sku,related.slug)||related.images[0]?.url || null} price={minPrice} hasVariants={hasVariants} unit={related.unit} totalStock={totalStock} />;
             })}
           </div>
         </section>

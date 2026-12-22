@@ -1,4 +1,6 @@
 "use client";
+
+import {KitLines} from "./KitLines";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
@@ -55,6 +57,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const hasVariants = variants && variants.length > 0;
   const colorOnlyVariants = Boolean(hasVariants && variants.every((variant) => variantColor(variant.name)));
   const [selId, setSelId] = useState(hasVariants ? (variants.find(v => v.stock > 0 || !isInventoryTracked(v.sku))?.id || variants[0].id) : null);
+  const kitCart=useCart();
   const [qty, setQty] = useState(1);
   const [selectedBundleIds, setSelectedBundleIds] = useState(() => bundleProducts.map((item) => item.id));
 
@@ -302,6 +305,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
       </div>
     </div>
+    <KitLines sku={productSku} qty={qty} products={kitCart.recommendations}/>
     {bundleProducts.length > 0 && (
       <section className="mt-4 overflow-hidden rounded-2xl border border-copper/30 bg-[#ecfaff] shadow-sm" aria-labelledby="bundle-title">
         <div className="border-b border-copper/15 bg-white px-4 py-4 sm:px-5">
@@ -323,6 +327,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold leading-snug text-ink">{displayName}</p>
+
               <p className="mt-1 text-xs font-bold text-copper">{qty > 1 ? `${qty} × ` : ""}{formatCOP(offer.current)}</p>
             </div>
           </div>

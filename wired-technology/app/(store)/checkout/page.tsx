@@ -1,5 +1,7 @@
 "use client";
 
+import {KitLines} from "@/components/store/KitLines";
+
 import {RollLines,useRollCart} from "@/components/store/RollCart";
 import {rolls} from "@/lib/rolls";
 import {useRouter,useSearchParams} from "next/navigation";
@@ -55,7 +57,7 @@ function CheckoutMode(){
 
 function OrderCheckout() {
   const {count:rollCount}=useRollCart();
-  const { items, updateQty, removeItem, clearCart, whatsapp } = useCart();
+  const { items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
   const [remember,setRemember]=useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [requestId, setRequestId] = useState("");
@@ -321,12 +323,13 @@ function OrderCheckout() {
           <h2 className="-mx-4 -mt-4 flex items-center gap-2 rounded-t-2xl bg-graphite p-4 text-lg font-bold text-white"><ReceiptText size={19} className="text-neon"/>Resumen del pedido ({itemCount})</h2>
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
-              {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex items-center gap-1 py-3">
+              {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex flex-wrap items-center gap-1 py-3">
                 <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u · IVA incluido</p></div>
                 <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQty(index, -1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Minus size={16} /></button>
                 <strong className="min-w-5 text-center">{item.qty}</strong>
                 <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQty(index, 1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Plus size={16} /></button>
                 <button type="button" aria-label={`Eliminar ${item.name}`} onClick={() => removeItem(index)} className="flex h-10 w-9 items-center justify-center text-alert"><Trash2 size={17} /></button>
+                {item.parts&&<div className="w-full"><KitLines products={recommendations} sku={item.sku} qty={item.qty} parts={item.parts}/></div>}
               </article>)}
             </div>
 

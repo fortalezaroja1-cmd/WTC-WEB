@@ -1,3 +1,4 @@
+import {kitCover} from "@/lib/combos";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { OutsideCheckout, CartProvider, type CartRecommendation } from "@/components/store/CartProvider";
@@ -59,7 +60,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       sku: product.sku,
       slug: product.slug,
       price: Math.min(...prices),
-      image: product.images[0]?.url ?? null,
+      image: kitCover(product.sku,product.slug) ?? product.images[0]?.url ?? null,
       hasVariants,
       stock,
       featured: product.featured,

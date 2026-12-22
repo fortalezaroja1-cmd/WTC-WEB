@@ -7,23 +7,8 @@ import { formatCOP, getDiscountPricing } from "@/lib/utils";
 import { galleryUrl } from "@/lib/gallery-url";
 import { trackMetaEvent } from "@/lib/meta-events";
 
-const kits = [
-  {sku:"WT-FP-0004", title:"Caja de herramientas Hogar", parts:[
-    ["WT-FV-0320","1 caja para herramientas"],["WT-FV-0364","1 martillo con mango de madera"],
-    ["WT-FV-0329","2 destornilladores"],["WT-FP-0383","1 alicate de 8″"],
-    ["WT-FP-0384","1 pinza de 8″"],["WT-FV-0338","1 hombre solo de 10″"],
-    ["WT-FV-0193","1 bisturí"],["WT-FV-0314","1 probador de energía"],["WT-FV-0325","1 linterna recargable"]
-  ]},
-  {sku:"WT-FP-0006",title:"Lavaplatos completo",parts:[
-    ["","1 lavaplatos con escurridor"],["WT-FP-0106","1 sifón en P de 1½″ × 1½″"],
-    ["WT-FV-0096","1 canastilla para lavaplatos"],["WT-FV-0101","1 manguera de acople plástico"],
-    ["WT-FV-0095","1 llave de lavaplatos"],["WT-FP-0093","1 cinta de teflón"]
-  ]},
-  {sku:"WT-FP-0001",title:"Dos pares de botas",parts:[["WT-FV-0076 WT-FV-0407 WT-FV-0408","2 pares de botas de caucho. Confirma tallas y colores con Wired."]]},
-  {sku:"WT-FP-0002",title:"Amarras surtidas",parts:[["WT-FV-0363","24 amarras plásticas en distintas medidas"]]},
-  {sku:"WT-FP-0003",title:"Caja de aerosoles",parts:[["WT-FV-0077","24 aerosoles de 400 ml. Confirma los colores disponibles."]]},
-  {sku:"WT-FP-0005",title:"Caja de discos de corte",parts:[["WT-FV-0075","100 discos de corte. Confirma la medida antes de comprar."]]}
-];
+import {kits} from "@/lib/combos";
+import {KitLines} from "./KitLines";
 
 export function ComboSuggestion({sku,name}:{sku:string;name:string}) {
   const { recommendations, items, addItem }=useCart();
@@ -69,13 +54,13 @@ export function ComboSuggestion({sku,name}:{sku:string;name:string}) {
     <dialog ref={dialog} aria-labelledby="wired-kit-title" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}} className="fixed inset-0 m-auto w-[min(94vw,640px)] max-w-none overflow-hidden rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-black/65">
       <div className="flex max-h-[86dvh] flex-col">
         <div className="flex shrink-0 items-center gap-3 bg-graphite p-4 text-white sm:p-5">
-          {combo.image && <img src={galleryUrl(combo.image)} alt="" className="size-16 shrink-0 rounded-xl bg-white object-contain sm:size-20"/>}
+          {combo.image && <img src={galleryUrl(combo.image)} alt="" className="size-24 shrink-0 rounded-xl bg-white object-contain sm:size-32"/>}
           <div className="flex-1"><p className="text-[10px] font-bold uppercase tracking-wider text-neon sm:text-xs">Combo recomendado · -{price.discountPercent}%</p><h2 id="wired-kit-title" className="mt-1 font-display text-xl font-bold leading-tight sm:text-3xl">{kit.title}</h2></div>
           <button type="button" aria-label="Cerrar recomendación" onClick={()=>close()} className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 hover:text-neon"><X/></button>
         </div>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
-          <h3 className="mb-2 text-sm font-bold">Cada combo incluye</h3>
-          <ul className="divide-y divide-hair">{kit.parts.map(([ids,label])=><li key={label} className={"flex items-center gap-2 px-2 py-2 text-sm "+(ids.split(" ").includes(sku)?"rounded-lg bg-cyan-50 font-bold text-copper":"")}><Check size={16} className="shrink-0 text-copper"/>{label}</li>)}</ul>
+          <h3 className="mb-2 text-sm font-bold">Contenido de tu selección</h3>
+          <KitLines sku={kit.sku} qty={qty} products={recommendations}/>
           <p className="mt-3 text-xs text-slate-dark">Disponibilidad por confirmar. El envío se cotiza según el destino.</p>
         </div>
         <div className="shrink-0 border-t border-hair p-4 sm:px-6">

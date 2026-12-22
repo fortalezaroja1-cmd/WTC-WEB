@@ -1,3 +1,4 @@
+import {kitFor,componentsFor} from "@/lib/combos";
 import {ImageResponse} from "next/og";
 import sharp from "sharp";
 import path from "node:path";
@@ -41,6 +42,16 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string;view
  if(!p&&!roll)return new Response(null,{status:404});
  const name=roll?.name||p!.name;
  const sku=roll?.sku||p!.sku;
+ const kit=kitFor(sku);
+ if(kit&&i<2){
+   let file:Buffer;
+   if(sku==="WT-FP-0007"){
+     const unit=await sharp(await photo(p!.images[0].url,req)).resize(230,300,{fit:"contain",background:"#fff"}).jpeg().toBuffer();
+     file=await sharp({create:{width:960,height:960,channels:3,background:"#edf3f6"}}).composite(Array.from({length:12},(_,n)=>({input:unit,left:5+240*(n%4),top:10+320*Math.floor(n/4)}))).jpeg({quality:92}).toBuffer();
+   }else file=await readFile([path.join(process.cwd(),"public/ferreteria/kit-1.jpg"),path.join(process.cwd(),"public/ferreteria/kit-2.jpg"),path.join(process.cwd(),"public/ferreteria/kit-3.jpg"),path.join(process.cwd(),"public/ferreteria/kit-4.jpg"),path.join(process.cwd(),"public/ferreteria/kit-5.jpg"),path.join(process.cwd(),"public/ferreteria/kit-6.jpg")][Number(sku.slice(-1))-1]);
+   if(i===0)return jpg(file);
+   return jpg(await sharp(file).resize(1400,1400).extract({left:220,top:400,width:960,height:960}).jpeg({quality:92}).toBuffer());
+ }
  if(i===1&&p?.images[0]){
    try{
      const buffer=await photo(p.images[0].url,req);
@@ -49,8 +60,9 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string;view
  }
  const variants=p?.variants.map(v=>v.name)||[];
  const specs=p?.specs.map(s=>s.key+" · "+s.value).filter(t=>t.length<90)||[];
- const tag=roll?"FICHA DE REFERENCIA":["PRODUCTO","REFERENCIA","FICHA TÉCNICA",variants.length?"PRESENTACIONES":"DESCRIPCIÓN","ENTREGA"][i];
- const lines=roll?(roll.amount?["Calibre 12 · 9 hilos en aleación","100 metros por rollo","Verde, blanco, negro y rojo","Sin certificación RETIE · Venta pendiente"]:["Aluminio · Calibre 12","Rojo, blanco y negro","Presentación y precio por confirmar","Envío incluido"]):
+ const tag=kit&&i===2?"CONTENIDO DEL COMBO":kit&&i===3?"TU COMBO":roll?"FICHA DE REFERENCIA":["PRODUCTO","REFERENCIA","FICHA TÉCNICA",variants.length?"PRESENTACIONES":"DESCRIPCIÓN","ENTREGA"][i];
+ const parts=componentsFor(sku).map(part=>part.qty+" × "+part.name);
+ const lines=kit&&i===2?parts.slice(0,5):kit&&i===3?(parts.length>5?parts.slice(5):[kit.title,"Las cantidades se multiplican por combo.","Confirma la presentación con Wired."]):roll?(roll.amount?["Calibre 12 · 9 hilos en aleación","100 metros por rollo","Verde, blanco, negro y rojo","Sin certificación RETIE · Venta pendiente"]:["Aluminio · Calibre 12","Rojo, blanco y negro","Presentación y precio por confirmar","Envío incluido"]):
  i===4?["Recoge en Wired sin flete ni recargo","Domicilio o retiro en oficina según cobertura","Contraentrega con 4 % de recargo fuera de Wired"]:
  i===3?(variants.length?variants:[p!.description?.trim().slice(0,245)||p!.category.name,"Venta por "+p!.unit]):
  i===2?(specs.length?specs:[p!.category.name,p!.brand.name,"Unidad de venta · "+p!.unit]):

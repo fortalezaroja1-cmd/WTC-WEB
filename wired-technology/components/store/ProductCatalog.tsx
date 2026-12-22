@@ -1,4 +1,6 @@
 "use client";
+import {kitGallery,kitFor,kitCount} from "@/lib/combos";
+
 import {QuoteAdd} from "./RollCart";
 import {RollPicker} from "./RollCart";
 
@@ -84,7 +86,11 @@ function normalizeSearch(value: string) {
 }
 
 const shownPrice=(p:CatalogProduct)=>rolls.find(r=>r.sku===p.sku)?.amount??getPublicPrice(p.price,p.sku);
-export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
+export function ProductCatalog({ products:sourceProducts,title, initialQuery = "" }: Props) {
+  const products=useMemo(()=>sourceProducts.map(p=>{
+    const images=kitGallery(p.sku,p.slug);
+    return images?{...p,images,image:images[0]}:p;
+  }),[sourceProducts]);
   const { addItem, recommendations } = useCart();
   const [selected, select] = useState("");
   const [option, choose] = useState("");
@@ -311,7 +317,7 @@ export function ProductCatalog({ products,title, initialQuery = "" }: Props) {
                   <div className="relative aspect-square overflow-hidden rounded-[18px] bg-white">
                     <CatalogGallery current={roll?selectedView.view:undefined} onView={roll?chooseView:undefined} slug={product.slug} urls={product.images??(product.image?[product.image]:[])} name={product.name}/>
                     {showOffer && <span className="pointer-events-none absolute left-0 top-0 bg-neon px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-graphite shadow-sm">Oferta -{offer.discountPercent}%</span>}
-                    <span className="pointer-events-none absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{product.category}</span>
+                    <span className="pointer-events-none absolute right-2 top-2 max-w-[52%] truncate rounded-sm bg-graphite/90 px-2 py-1 font-mono text-[9px] font-semibold uppercase text-white shadow-sm">{kitFor(product.sku)?kitCount(product.sku)+(product.sku.endsWith("1")?" pares":" unidades"):product.category}</span>
 
                   </div>
 

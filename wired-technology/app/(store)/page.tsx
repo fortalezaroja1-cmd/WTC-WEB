@@ -1,3 +1,4 @@
+import {kitCover} from "@/lib/combos";
 import { WiredClock } from "@/components/store/WiredClock";
 import { galleryUrl } from "@/lib/gallery-url";
 import { WiredCampaigns, CampaignBuy } from "@/components/store/WiredCampaigns";
@@ -135,7 +136,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* Selección y ofertas: datos del catálogo, sin contadores inventados */}
       {featuredProducts.length > 0 && <FeaturedProductsRail products={featuredProducts.map((product) => ({
         id: product.id, slug: product.slug, name: product.name, sku: product.sku,
-        brand: product.brand.name, image: product.images[0]?.url || null,
+        brand: product.brand.name, image: kitCover(product.sku,product.slug)||product.images[0]?.url || null,
         price: product.variants.length ? Math.min(...product.variants.map((variant) => Number(variant.price))) : Number(product.price) || 0,
         hasVariants: product.variants.length > 0, unit: product.unit,
         totalStock: getCatalogStock(product.stock, product.variants),
@@ -155,7 +156,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               return <Link key={category.id} href={`/categorias/${category.slug}`} className={`group overflow-hidden rounded-[28px] ${backgrounds[index % 3]}`}>
                 <div className="p-6"><h3 className="font-display text-3xl font-extrabold tracking-tight">{category.name}</h3><p className="mt-2 min-h-10 text-sm text-slate-dark">{category.subcategories.slice(0, 3).map((subcategory) => subcategory.name).join(" · ") || "Explora las referencias disponibles."}</p></div>
                 <div className="relative mx-3 aspect-[4/3] overflow-hidden rounded-2xl bg-white/75">
-                  {example?.images[0]?.url ? <Image src={galleryUrl(example.images[0].url)} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:768px) 90vw, 420px"/> : <div className="flex h-full items-center justify-center text-center text-sm text-slate-dark">Espacio para foto de {category.name}</div>}
+                  {example?.images[0]?.url ? <Image src={galleryUrl(kitCover(example.sku,example.slug)||example.images[0].url)} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:768px) 90vw, 420px"/> : <div className="flex h-full items-center justify-center text-center text-sm text-slate-dark">Espacio para foto de {category.name}</div>}
                   <span className="absolute bottom-3 left-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-copper shadow">Ver productos <ArrowRight size={16}/></span>
                 </div>
                 <div className="h-3"/>
@@ -225,7 +226,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {categories.slice(0, 3).map((category) => {
               const example = inventoryProducts.find((product) => product.categoryId === category.id && product.images[0]?.url);
               return <Link key={category.id} href={`/categorias/${category.slug}`} className="group overflow-hidden rounded-[24px] border border-hair bg-[#f8f8f8]">
-                <div className="relative aspect-[16/10] bg-white">{example?.images[0]?.url && <Image src={galleryUrl(example.images[0].url)} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:640px) 90vw, 400px"/>}</div>
+                <div className="relative aspect-[16/10] bg-white">{example?.images[0]?.url && <Image src={galleryUrl(kitCover(example.sku,example.slug)||example.images[0].url)} alt={example.name} fill unoptimized className="object-contain p-4" sizes="(max-width:640px) 90vw, 400px"/>}</div>
                 <div className="p-5"><p className="text-xs font-bold uppercase text-copper">Guía de compra</p><h3 className="mt-2 text-lg font-bold">Explora {category.name.toLowerCase()}</h3><p className="mt-2 text-sm text-slate-dark">Consulta las referencias y encuentra la opción para tu proyecto.</p><span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-copper">Ver opciones <ArrowRight size={16}/></span></div>
               </Link>;
             })}

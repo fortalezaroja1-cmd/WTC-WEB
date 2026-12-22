@@ -1,3 +1,4 @@
+import {componentsFor} from "@/lib/combos";
 import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -235,6 +236,7 @@ export async function POST(req: NextRequest) {
 
       const orderNumber = await nextOrderNumber(tx);
       const visibleNotes = [
+        ...validatedItems.flatMap((it:{sku:string;qty:number;name:string})=>componentsFor(it.sku,it.qty).map(part=>it.name+" · "+part.qty+" × "+part.name)),
         mode,
         fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
