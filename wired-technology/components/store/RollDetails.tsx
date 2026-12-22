@@ -1,6 +1,8 @@
 "use client";
 import {useState,Suspense} from "react";
 import {useSearchParams} from "next/navigation";
+import {CustomerReviews} from "./CustomerReviews";
+import {StoreRating} from "./StoreRating";
 import {RollPicker} from "./RollCart";
 import Link from "next/link";
 import {rollImages,type Roll} from "@/lib/rolls";
@@ -24,11 +26,13 @@ function RollView({roll,initial}:{roll:Roll;initial:number}){
      <ProductGallery current={view} onView={choose} images={rollImages(roll)} productName={roll.name}/>
      <div className="space-y-3 lg:pt-6">
        <h1 className="font-display text-xl font-bold sm:text-4xl">{roll.name}</h1>
+       <a href="#opiniones" className="inline-block underline underline-offset-4"><StoreRating /></a>
        <strong className="block text-xl sm:text-3xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" por rollo":"Consultar precio"}</strong>
        <p className="text-sm">Envío incluido · Imágenes ilustrativas</p>
        <RollPicker roll={roll} index={color} onView={choose}/>
        <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?"Precio previsto. Sin certificación RETIE. Venta pendiente de verificación técnica.":"Metraje y disponibilidad por confirmar."}</p>
      </div>
    </div>
+   <CustomerReviews context={roll.name+" rollo"}/>
  </div>
 }

@@ -11,7 +11,7 @@ export function StoreRating({ compact = false }: { compact?: boolean }) {
   });
 
   return (
-    <div className={`flex min-w-0 items-center ${compact ? "gap-1" : "gap-1.5"}`} aria-label={`${ratingLabel} de 5 según ${storeReviewCount} opiniones verificadas de la tienda`}>
+    <div className={`flex min-w-0 items-center ${compact ? "gap-1" : "gap-1.5"}`} aria-label={`${ratingLabel} de 5 según ${storeReviewCount} opiniones de la tienda`}>
       <span className="flex shrink-0 items-center gap-px text-[#f6bf00]" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((star) => (
           <Star

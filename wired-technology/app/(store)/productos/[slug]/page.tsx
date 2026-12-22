@@ -120,10 +120,10 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hair bg-white px-4 py-3">
               <div>
-                <p className="text-sm font-bold">Opiniones verificadas de la tienda</p>
+                <p className="text-sm font-bold">Opiniones de la tienda</p>
                 <p className="mt-0.5 text-xs text-muted">Experiencias reales de clientes de Wired Technology.</p>
               </div>
-              <StoreRating />
+              <a href="#opiniones" className="inline-block underline underline-offset-4"><StoreRating /></a>
             </div>
 
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -191,7 +191,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
               <span className="rounded-sm border border-hair bg-white px-2 py-1 font-mono text-[10px] uppercase text-muted">Ref. {product.sku}</span>
             </div>
             <h1 className="mb-3 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-tight md:text-[40px]">{product.name}</h1>
-            <div className="mb-4"><StoreRating /></div>
+            <div className="mb-4"><a href="#opiniones" className="inline-block underline underline-offset-4"><StoreRating /></a></div>
 
             <ComboSuggestion key={product.sku} sku={product.sku} name={product.name} />
             {quoteOnly(product.sku) ? <div className="rounded-2xl border border-hair bg-white p-5">
@@ -285,7 +285,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
           <video controls playsInline muted loop preload="none" width="480" height="600" aria-label="Empaque de rollos de alambre en Wired" className="w-full" poster="/videos/bolsa.jpg" src="/videos/bolsa.mp4" />
         </div>
       </section>}
-      <CustomerReviews />
+      <CustomerReviews context={[product.name,product.brand.name,product.category.slug].join(" ")} />
 
       {suggestedProducts.length > 0 && (
         <section className="mx-auto max-w-[1240px] px-5 pb-10 pt-8 lg:hidden">
