@@ -16,7 +16,7 @@ export default function Preview(){
  <label className="block">Productos <strong className="float-right">{cop(amount)}</strong>
  <input className="my-3 w-full" style={{accentColor:"#009ac7"}} type="range" min={55000} max={1000000} step={5000} value={amount} onChange={e=>{const v=Number(e.target.value);set(v);choose(rewardFor(v,lines,id).id)}}/></label>
  <p className="text-sm">Ajusta el subtotal para probar las metas. Incluye un accesorio de $50.000.</p>
- <div className="my-3 flex flex-wrap gap-2">{[250000,300000,400000,450000,600000,650000].map(v=><button key={v} type="button" className="rounded-xl border px-3 py-2 text-sm font-bold" onClick={()=>{set(v);choose(rewardFor(v,lines,id).id)}}>{cop(v)}</button>)}</div>
+ <div className="my-3 flex flex-wrap gap-2">{[300000,350000,500000,550000,800000,850000].map(v=><button key={v} type="button" className="rounded-xl border px-3 py-2 text-sm font-bold" onClick={()=>{set(v);choose(rewardFor(v,lines,id).id)}}>{cop(v)}</button>)}</div>
  <Rewards amount={amount} lines={lines} choice={r.id} choose={choose} available={gifts.map(g=>g.id)}/>
  <div className="flex justify-between font-bold"><span>Total sin envío ni recaudo</span><span>{cop(r.net)}</span></div>
  </main>

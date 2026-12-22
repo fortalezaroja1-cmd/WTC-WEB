@@ -17,7 +17,7 @@ type OrderMeta = {
   inventoryApplied: boolean;
   shippingQuoted: boolean;
   destinationKey?:string;
-  shippingEstimate?:number; rewardKey?:string; rewardLabel?:string; rewardDiscount?:number;
+  shippingEstimate?:number; rewardKey?:string; rewardId?:string; rewardLabel?:string; rewardDiscount?:number;
   fulfillment: "DELIVERY" | "PICKUP";
   paymentChoice: "IION" | "WHATSAPP" | "PAY_LATER";
   invoiceRequested: boolean;
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
     const requested=body.reward||"";
     const promo=rewardFor(gross,validatedItems,requested);
     if(requested&&(!quick||!activeRewards()||promo.id!==requested))return NextResponse.json({error:"Beneficio no disponible. Actualiza el carrito."},{status:409});
-    const rewardKey=promo.id?campaign+"-"+promo.id:"";
+    const rewardKey=promo.id?campaign+"-"+(promo.gift?.id||promo.id):"";
     const subtotal=promo.net;
     if (subtotal < MIN_PRODUCTS) return NextResponse.json({error:missingMinimum(subtotal)},{status:400});
     const stockValidated = validatedItems.every(item => item.inventoryTracked);
@@ -191,7 +191,7 @@ export async function POST(req: NextRequest) {
         const duplicate = await prisma.order.findUnique({ where: { id: existingOrder.id } });
         const duplicateMeta = duplicate?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
         const prior = JSON.parse(duplicateMeta || "{}");
-        if (!duplicate || prior.requestId !== requestId || (quick && ((prior.rewardKey||"")!==rewardKey || prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
+        if (!duplicate || prior.requestId !== requestId || (quick && ((prior.rewardId||"")!==promo.id || prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
         return NextResponse.json({
           orderNumber: existingOrder.number,
           orderId: existingOrder.id,
@@ -274,7 +274,7 @@ export async function POST(req: NextRequest) {
         stockValidated,
         inventoryApplied: false, office, fee, deposit,
         shippingQuoted,
-        rewardKey,rewardLabel:promo.label,rewardDiscount:promo.discount,
+        rewardKey,rewardId:promo.id,rewardLabel:promo.label,rewardDiscount:promo.discount,
         destinationKey:JSON.stringify([city,body.rural===true,office]),shippingEstimate:quote.estimate,
         fulfillment,
         paymentChoice,

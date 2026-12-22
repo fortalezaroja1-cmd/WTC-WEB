@@ -142,7 +142,7 @@ export function CartProvider({
     ));
   };
   const [choice,select]=useState("");
-  const [available,setAvailable]=useState<string[]>([]);
+  const [available,setAvailable]=useState<string[]>(["duplex","enc","multi"]);
   const amount=items.reduce((s,i)=>s+getPublicPrice(i.price,i.sku)*i.qty,0);
   const lines=items.map(i=>({price:getPublicPrice(i.price,i.sku),name:i.name}));
   const enabled=hydrated&&amount>0&&activeRewards();
@@ -152,8 +152,8 @@ export function CartProvider({
     fetch("/api/rewards",{cache:"no-store"}).then(r=>r.json()).then(a=>{if(alive&&Array.isArray(a))setAvailable(a)}).catch(()=>{});
     return ()=>{alive=false};
   },[enabled,open]);
-  const benefit=rewardFor(amount,lines,enabled&&(choice==="bonus"||available.includes(choice))?choice:"");
-  useEffect(()=>{if(choice&&!benefit.id)select("")},[choice,benefit.id]);
+  const benefit=rewardFor(amount,lines,enabled?choice.split("+").filter(k=>k==="bonus"||available.includes(k)).join("+"):"");
+  useEffect(()=>{if(choice!==benefit.id)select(benefit.id)},[choice,benefit.id]);
   const panel=enabled?<Rewards amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:null;
   const clearCart = () => {select("");setItems([])};
 
