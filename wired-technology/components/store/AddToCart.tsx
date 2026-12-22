@@ -4,7 +4,7 @@ import {KitLines} from "./KitLines";
 import { galleryUrl } from "@/lib/gallery-url";
 import Image from "next/image";
 import Link from "next/link";
-import {freight,shippingTowns,freeKit} from "@/lib/shipping-zones";
+import {freight,shippingTowns,freeKit,FREE_FROM} from "@/lib/shipping-zones";
 import { useState,useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
@@ -76,7 +76,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
   const displayName = productName + (versions?" · Económico":"") + (sel ? ` · ${sel.name}` : "");
   const [town,setTown]=useState("");
   useEffect(()=>{try{setTown(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
-  const cost=freight({city:town,pickup:false,office:false},[{sku:productSku,name:productName,total:offer.current*qty,qty}]);
+  const cost=freight({city:town,pickup:false,office:false},[{sku:productSku,unit:productUnit,name:productName,total:offer.current*qty,qty}]);
   const policyHelpUrl = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola Wired Technology, quiero confirmar las condiciones de envío, garantía o devolución para ${displayName} (${curSku}).`)}`;
   const selectedBundleProducts = bundleProducts.filter((item) => selectedBundleIds.includes(item.id));
   const bundleCurrent = offer.current * qty + selectedBundleProducts.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku), 0);
@@ -194,7 +194,8 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           <label className="flex items-center gap-2 font-bold" htmlFor="product-city"><Truck size={16}/>Calcula tu envío urbano</label>
           <input id="product-city" autoComplete="shipping address-level2" value={town} list="product-towns" placeholder="Municipio de entrega" className="my-2 w-full rounded-lg border bg-white p-2" onChange={e=>{setTown(e.target.value);try{sessionStorage.setItem("wt_freight_city",e.target.value)}catch{}}}/>
           <datalist id="product-towns">{shippingTowns.map(t=><option key={t} value={t}/>)}</datalist>
-          <p aria-live="polite">{cost.quoted?(cost.amount?"Envío "+formatCOP(cost.amount):"Envío gratis")+" · Total con "+qty+" "+(qty===1?"unidad":"unidades")+" "+formatCOP(offer.current*qty+cost.amount):cost.label}</p>
+          {!cost.quoted&&<p className="mb-1 text-xs">Envío gratis desde {formatCOP(FREE_FROM)}</p>}
+          <p aria-live="polite">{cost.quoted?(cost.amount?cost.label+" · Envío "+formatCOP(cost.amount):"Envío gratis")+" · Total con "+qty+" "+(qty===1?"unidad":"unidades")+" "+formatCOP(offer.current*qty+cost.amount):cost.label}</p>
           </>}</div>
           {offer.current<MIN_PRODUCTS && <p className="mt-2 rounded-lg bg-cyan-50 p-3 text-sm">{minimumMessage}</p>}
           <button type="button" onClick={handleAdd} disabled={!canOrder}
@@ -230,7 +231,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
 
         <div className="mb-5">
           {!inventoryTracked ? (
-            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponibilidad por confirmar</span>
+            <span className="inline-flex rounded-sm bg-green-50 px-2.5 py-1 text-sm font-bold uppercase text-green">Disponible</span>
           ) : curStock <= 0 ? (
             <span className="inline-flex rounded-sm bg-red-50 px-2.5 py-1 text-sm font-bold uppercase text-alert">Agotado</span>
           ) : curStock <= 10 ? (
@@ -310,7 +311,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
           Comprar este producto <ArrowRight size={19} aria-hidden="true" />
         </button>
         <p className="mt-3 text-center text-xs leading-relaxed text-muted">
-          Primero revisas el pedido. Confirmamos inventario y entrega antes de generar el pago.
+          Elige la entrega y revisa el total antes de pagar.
         </p>
 
       </div>
@@ -373,7 +374,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
             className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-green px-4 text-sm font-black uppercase text-white shadow-sm transition-colors hover:bg-green/90 disabled:cursor-not-allowed disabled:opacity-40">
             <PackagePlus size={19} aria-hidden="true" /> Agregar combinación al pedido
           </button>
-          <p className="text-center text-[11px] leading-relaxed text-muted">Antes de pagar confirmamos inventario, compatibilidad solicitada y costo de envío.</p>
+          <p className="text-center text-[11px] leading-relaxed text-muted">Revisa el detalle de tu pedido antes de pagar.</p>
         </div>
       </section>
     )}

@@ -43,7 +43,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
       eyebrow: "Cables y alambres para tu instalación",
       title: "Encuentra el cable correcto para tu proyecto",
       accent: "y compra sin perder tiempo.",
-      description: "Busca por calibre, marca o referencia. Compara precios, arma tu pedido y confirma inventario y entrega antes de pagar.",
+      description: "Busca por calibre, marca o referencia. Compara precios, arma tu pedido y elige la entrega antes de pagar.",
       href: "/productos?q=cable",
       cta: "Ver cables y precios",
     };
@@ -54,7 +54,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
       eyebrow: "Iluminación para hogares y proyectos",
       title: "Encuentra la iluminación correcta para tu espacio",
       accent: "con precio claro desde el inicio.",
-      description: "Compara referencias, consumo y presentación. Arma tu pedido y confirma inventario y entrega antes de pagar.",
+      description: "Compara referencias, consumo y presentación. Arma tu pedido y elige la entrega antes de pagar.",
       href: "/productos?q=iluminacion",
       cta: "Ver iluminación y precios",
     };
@@ -65,7 +65,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
       eyebrow: "Accesorios y protección eléctrica",
       title: "Encuentra la referencia que necesitas",
       accent: "y confirma tu pedido más rápido.",
-      description: "Busca por producto, marca o referencia. Revisa el precio y confirma inventario y entrega antes de pagar.",
+      description: "Busca por producto, marca o referencia. Revisa el precio y elige la entrega antes de pagar.",
       href: "/productos?q=accesorio",
       cta: "Ver accesorios y precios",
     };
@@ -75,7 +75,7 @@ function getHeroCopy(params: StorefrontSearchParams) {
     eyebrow: "Material eléctrico con compra asistida",
     title: "Encuentra el material eléctrico correcto",
     accent: "y compra sin perder tiempo.",
-    description: "Busca por producto, calibre o referencia. Compara precios, arma tu pedido y confirma inventario y entrega antes de pagar.",
+    description: "Busca por producto, calibre o referencia. Compara precios, arma tu pedido y elige la entrega antes de pagar.",
     href: "/productos",
     cta: "Buscar productos y ver precios",
   };
@@ -207,7 +207,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <p className="mt-4 max-w-lg leading-relaxed text-slate-dark">Agrega cables, iluminación y accesorios. En la ficha y en el carrito encontrarás complementos para elegir solo los que necesitas.</p>
             <div className="mt-7 grid grid-cols-2 gap-3 text-sm font-semibold">
               <div className="rounded-2xl bg-white p-4">Elige referencias y cantidades</div><div className="rounded-2xl bg-white p-4">Revisa el total antes de pagar</div>
-              <div className="rounded-2xl bg-white p-4">Envío confirmado según destino</div><div className="rounded-2xl bg-white p-4">Asesoría por WhatsApp</div>
+              <div className="rounded-2xl bg-white p-4">Envío gratis desde $999.900</div><div className="rounded-2xl bg-white p-4">Asesoría por WhatsApp</div>
             </div>
             <Link href={cableHref} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-copper px-6 text-sm font-bold text-white hover:bg-copper-bright">Ver cables y complementos <ArrowRight size={17}/></Link>
           </div>
@@ -254,7 +254,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="mt-7 space-y-3">
           {[
             ["¿El precio que veo es el precio final?", "Es el precio publicado del producto o la variante. El costo de entrega y cualquier condición por volumen se confirma antes del pago."],
-            ["¿Cómo sé si hay disponibilidad?", "Cada ficha muestra el estado registrado en el catálogo. Un asesor vuelve a confirmar inventario y presentación cuando envías el pedido."],
+            ["¿Cómo sé si hay disponibilidad?", "Cada ficha muestra el estado registrado en el catálogo. Puedes pagar directamente los productos con precio definido y entrega calculada."],
             ["¿Puedo comprar varias referencias en un solo pedido?", "Sí. Agrega cada producto al carrito, ajusta cantidades y envía todo junto desde el checkout."],
             ["¿Qué hago si no conozco la referencia exacta?", "Busca por calibre, marca, categoría o descripción. Si aún tienes dudas, solicita asesoría por WhatsApp antes de agregar."],
           ].map(([question, answer]) => <details key={question} className="group rounded-2xl border border-hair bg-white p-5 shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">{question}<span className="text-xl text-copper transition-transform group-open:rotate-45">+</span></summary><p className="mt-3 pr-8 text-sm leading-relaxed text-muted">{answer}</p></details>)}

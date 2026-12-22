@@ -69,7 +69,7 @@ export function ProductCard({ slug, name, sku, brand, image, price, hasVariants,
 
         <div className="mt-3 border-t border-hair pt-3">
           {!inventoryTracked ? (
-            <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponibilidad por confirmar</div>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-green">Disponible</div>
           ) : totalStock <= 0 ? (
             <div className="text-[11px] font-bold uppercase tracking-wide text-alert">Agotado</div>
           ) : lowStock ? (

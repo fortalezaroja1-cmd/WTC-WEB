@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/store/CartProvider";
 
-import { isInventoryTracked, MIN_PRODUCTS, minimumMessage, missingMinimum, getDiscountPricing, orderSavings, formatCOP, getPublicPrice, waLink } from "@/lib/utils";
+import { MIN_PRODUCTS, minimumMessage, missingMinimum, getDiscountPricing, orderSavings, formatCOP, getPublicPrice, waLink } from "@/lib/utils";
 import { trackMetaEvent } from "@/lib/meta-events";
 
 const INPUT = "min-h-12 w-full min-w-0 scroll-mt-32 rounded-xl border border-hair aria-invalid:border-red-600 bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/20";
@@ -160,14 +160,13 @@ function OrderCheckout() {
   const delivery = form.fulfillment === "DELIVERY";
   const office = delivery && form.office;
   const method = office ? "PAY_LATER" : form.method;
-  const deliveryQuote=(f:FormState)=>freight({pickup:f.fulfillment==="PICKUP",office:f.office,city:f.city,address:f.method==="IION"&&!f.rural?"":f.address,barrio:f.method==="IION"&&!f.rural?"":f.barrio,rural:f.rural},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
+  const deliveryQuote=(f:FormState)=>freight({pickup:f.fulfillment==="PICKUP",office:f.office,city:f.city,address:f.method==="IION"&&!f.rural?"":f.address,barrio:f.method==="IION"&&!f.rural?"":f.barrio,rural:f.rural},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})),subtotal);
   const freightCost=deliveryQuote(form);
   const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER", !delivery,freightCost.amount);
   const previewTotal=total+freightCost.estimate-freightCost.amount;
-  const needsStock=items.some(item=>!isInventoryTracked(item.sku));
-  const instant=!needsStock && (office||freightCost.quoted);
+  const instant=office||freightCost.quoted;
   const fast=delivery&&!office&&method==="IION"&&!form.rural&&freightCost.quoted;
-  const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. El pago se habilita aquí al confirmar "+(needsStock&&!freightCost.quoted?"inventario y flete.":!freightCost.quoted?"el flete.":"inventario.");
+  const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. Elige el municipio para calcular el envío.";
   const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
   const waitForCity=delivery&&!office&&method==="IION"&&!form.rural&&form.city.trim().length<2;
   const errors = validate(form,fast||waitForCity);
@@ -334,7 +333,7 @@ function OrderCheckout() {
             {!office&&<label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.rural} onChange={e=>update("rural",e.target.checked)} className="size-5 accent-copper"/>Mi dirección está en una vereda o zona rural</label>}
             {fast&&<p className="text-sm font-semibold text-copper sm:col-span-2">Al volver de Iion Pay, completa tu dirección de entrega en {form.city}.</p>}
             <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm sm:col-span-2" aria-live="polite">
-              <div className="flex flex-wrap justify-between gap-2"><b>{freightCost.label}</b><b>{freightCost.estimate?(freightCost.quoted?"Envío ":"Envío estimado ")+formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</b></div>
+              <div className="flex flex-wrap justify-between gap-2"><b>{freightCost.label}</b><b>{freightCost.estimate?(freightCost.quoted?"Envío ":"Envío estimado ")+formatCOP(freightCost.estimate):freightCost.quoted?"Gratis":"Por cotizar"}</b></div>
               {!!freightCost.estimate&&!freightCost.quoted&&<p className="mt-1 text-xs">Wired confirma el valor según peso y volumen antes del pago final.</p>}
             </div>
             {office && <p className="rounded-xl bg-cyan-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina antes del despacho.</p>}
@@ -381,7 +380,7 @@ function OrderCheckout() {
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
               {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex flex-wrap items-center gap-1 py-3">
-                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{!isInventoryTracked(item.sku)&&<p className="my-1 text-xs font-semibold text-copper">Stock por confirmar antes del pago</p>}{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
+                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
                 <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQty(index, -1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Minus size={16} /></button>
                 <strong className="min-w-5 text-center">{item.qty}</strong>
                 <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQty(index, 1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Plus size={16} /></button>
@@ -396,7 +395,7 @@ function OrderCheckout() {
             <PriceLines net={subtotal} catalog={savings-benefit.discount} discount={benefit.discount} rate={benefit.rate} target={benefit.target} gift={benefit.gift?.name}/>
 
 
-            <div className="flex justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Envío estimado":"Envío"}</span><span>{freightCost.estimate?formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</span></div>
+            <div className="flex justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Envío estimado":"Envío"}</span><span>{freightCost.estimate?formatCOP(freightCost.estimate):freightCost.quoted?"Gratis":"Por cotizar"}</span></div>
             {fee>0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(fee)}</span></div>}
             <div className="flex items-center justify-between border-t border-hair pt-3 font-bold"><span>{freightCost.quoted?"Total":freightCost.estimate?"Total estimado":"Total sin envío"}</span><strong className="text-xl">{formatCOP(previewTotal)}</strong></div>
             <p className="text-right text-xs text-muted">IVA incluido en el precio de los productos</p>
@@ -405,7 +404,7 @@ function OrderCheckout() {
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
           {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{subtotal<MIN_PRODUCTS?missingMinimum(subtotal):office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
           <button type="submit" disabled={busy || !items.length || belowMinimum} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-neon px-5 font-bold text-graphite shadow-md transition hover:bg-cyan-200 disabled:opacity-60">
-            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? (needsStock?"Solicitar confirmación para abonar":"Abonar $25.000 →") : method==="IION" ? (instant?`Pagar ${formatCOP(total)} con Iion Pay →`:needsStock&&freightCost.quoted?"Confirmar stock para pagar →":"Solicitar total para pagar →") : method==="WHATSAPP"?"Continuar con transferencia →":delivery?"Confirmar contraentrega →":"Confirmar recogida →"}
+            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? "Abonar $25.000 →" : method==="IION" ? (instant?`Pagar ${formatCOP(total)} con Iion Pay →`:"Solicitar total para pagar →") : method==="WHATSAPP"?"Continuar con transferencia →":delivery?"Confirmar contraentrega →":"Confirmar recogida →"}
           </button>
           <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><LockKeyhole size={14}/>{office||method==="IION"?(instant?"Pago seguro con Iion Pay":"El pago se habilitará aquí al confirmar el pedido."):"Sin cobro en este paso"}</p>
           <p className="mt-3 text-center text-xs text-muted">Al confirmar aceptas las <Link className="underline" href="/politicas-comerciales" target="_blank">políticas comerciales</Link> de Wired.</p>
@@ -457,7 +456,7 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
   return <div className="mx-auto max-w-[680px] px-4 py-10 sm:py-16"><section className="rounded-3xl border border-hair bg-white p-5 text-center shadow-lg sm:p-9">
     {result.paid ? <CheckCircle2 className="mx-auto text-green" size={54} /> : <PackageCheck className="mx-auto text-copper" size={54} />}
     <h1 className="mt-4 font-display text-3xl font-bold">{result.paid ? "Pago aprobado" : result.depositPaid ? "Anticipo recibido" : result.review ? "Anticipo en revisión" : result.paymentReady ? "Pedido listo para pagar" : transfer || (cod&&!result.deposit) ? "Pedido registrado" : "Pendiente de confirmación"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
-    <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit && !result.paymentReady ? "Al confirmar disponibilidad podrás abonar en esta página." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Estamos confirmando disponibilidad y envío. Aquí aparecerán el total final y el botón de pago. Puedes volver a esta página desde este dispositivo."}</p>
+    <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit && !result.paymentReady ? "Al confirmar el pedido podrás abonar en esta página." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Estamos confirmando el envío. Aquí aparecerán el total final y el botón de pago. Puedes volver a esta página desde este dispositivo."}</p>
     {result.paid&&result.deliveryPending&&!saved&&<><DeliveryAfterPayment city={result.deliveryCity||""} requestId={result.requestId} orderId={result.orderId} onSaved={()=>{setSaved(true);try{const old=JSON.parse(localStorage.getItem("wt_checkout_result")||"{}");if(old.orderId===result.orderId)localStorage.setItem("wt_checkout_result",JSON.stringify({...old,deliveryPending:false}))}catch{}}}/><a href={waLink(whatsapp,"Necesito ayuda con la dirección del pedido "+result.orderNumber)} target="_blank" rel="noopener noreferrer" className="text-sm underline">Ayuda con la entrega</a></>}
     {result.paid&&result.deliveryCity&&(saved||!result.deliveryPending)&&<p role="status" className="mt-4 font-bold text-green">Dirección de entrega registrada</p>}
     <div className="mt-5 space-y-2 rounded-xl bg-paper p-4 text-left text-sm">

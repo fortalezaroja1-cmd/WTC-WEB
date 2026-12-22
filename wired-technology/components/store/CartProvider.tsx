@@ -2,7 +2,7 @@
 import {PriceLines} from "./PriceLines";
 import {activeRewards,rewardFor} from "@/lib/rewards";
 import {Rewards} from "./Rewards";
-import {freight,shippingTowns} from "@/lib/shipping-zones";
+import {freight,shippingTowns,freeKit,includedRoll} from "@/lib/shipping-zones";
 import {kitCover,kitFor,componentsFor} from "@/lib/combos";
 import {KitLines} from "./KitLines";
 
@@ -16,6 +16,7 @@ import { isInventoryTracked, MIN_PRODUCTS, missingMinimum, orderSavings, formatC
 import { CartProductSearch } from "@/components/store/CartProductSearch";
 
 export interface CartItem {
+  unit?:string;
   parts?:ReturnType<typeof componentsFor>;
   productId: string;
   variantId: string | null;
@@ -28,6 +29,7 @@ export interface CartItem {
 }
 
 export interface CartRecommendation {
+  unit?:string;
   id: string;
   categoryId: string;
   name: string;
@@ -80,7 +82,10 @@ export function CartProvider({
   quotes?: CartRecommendation[];
 }) {
   const [rawItems, setItems] = useState<CartItem[]>([]);
-  const items=useMemo(()=>rawItems.map(item=>kitFor(item.sku)?{...item,image:kitCover(item.sku,item.slug),parts:componentsFor(item.sku,item.qty)}:item),[rawItems]);
+  const items=useMemo(()=>rawItems.map(item=>{
+    const product=recommendations.find(p=>p.id===item.productId);
+    return {...item,unit:product?.unit, ...(kitFor(item.sku)?{image:kitCover(item.sku,item.slug),parts:componentsFor(item.sku,item.qty)}:{})};
+  }),[rawItems,recommendations]);
   const [open, setOpen] = useState(false);
 
   const [hydrated, setHydrated] = useState(false);
@@ -103,7 +108,7 @@ export function CartProvider({
           Number.isFinite(item.price) && item.price >= 0
         ).map((item:CartItem)=>{
           const fresh=recommendations.find(p=>p.id===item.productId);
-          return fresh && isImported(fresh.sku) ? {...item,sku:fresh.sku,price:fresh.price} : item;
+          return fresh && !item.variantId && isImported(fresh.sku) ? {...item,sku:fresh.sku,price:fresh.price} : item;
         }));
       }
       const params = new URLSearchParams(window.location.search);
@@ -158,7 +163,7 @@ export function CartProvider({
   const authorized=gameProof&&Number(gameProof.split(".")[2])===rewardFor(amount,lines,"bonus").rate;
   const benefit=rewardFor(amount,lines,enabled?choice.split("+").filter(k=>k==="bonus"?authorized:available.includes(k)).join("+"):"");
   useEffect(()=>{if(choice!==benefit.id)select(benefit.id)},[choice,benefit.id]);
-  const panel=enabled?<Rewards award={setProof} amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:null;
+  const panel=enabled?<Rewards shippingIncluded={items.some(p=>freeKit(p.sku))||items.every(p=>includedRoll(p.sku))} award={setProof} amount={amount} lines={lines} available={available} choice={benefit.id} choose={select}/>:null;
   const clearCart = () => {setProof("");select("");setItems([])};
 
 
@@ -177,7 +182,7 @@ function CartDrawer() {
   const { benefit,panel,items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
   const [destination,setDestination]=useState("");
   useEffect(()=>{try{setDestination(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
-  const deliveryRate=freight({pickup:false,office:false,city:destination},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
+  const deliveryRate=freight({pickup:false,office:false,city:destination},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})),benefit.net);
   const [showProductSearch, setShowProductSearch] = useState(false);
   const savings = orderSavings(items)+benefit.discount;
   const subtotal = benefit.net;
@@ -213,7 +218,7 @@ function CartDrawer() {
                 {item.image ? <img src={galleryUrl(item.image)} alt="" className="w-full h-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-base leading-snug">{item.name}</p>{!isInventoryTracked(item.sku)&&<p className="text-xs text-copper">Stock por confirmar antes del pago</p>}
+                <p className="font-semibold text-base leading-snug">{item.name}</p>
                 <p className="text-xs text-muted mt-1">Referencia: {item.sku}</p>
 
                 {getDiscountPricing(item.price,item.sku).savings>0 && <div className="text-xs"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original*item.qty)}</del> <span className="font-semibold text-green">Te ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span></div>}
@@ -240,8 +245,8 @@ function CartDrawer() {
               try{sessionStorage.setItem("wt_freight_city",e.target.value)}catch{}
             }}/>
             <datalist id="cart-towns">{shippingTowns.map(city=><option key={city} value={city}/>)}</datalist>
-            <div aria-live="polite" className="flex flex-wrap justify-between gap-2"><span>{deliveryRate.label}</span><strong>{deliveryRate.estimate?formatCOP(deliveryRate.estimate):deliveryRate.quoted?"Sin costo":""}</strong></div>
-            {deliveryRate.estimate>0&&<p className="mt-1 text-xs">Tarifa por pedido urbano. El recaudo se calcula al elegir contraentrega.</p>}
+            <div aria-live="polite" className="flex flex-wrap justify-between gap-2"><span>{deliveryRate.label}</span><strong>{deliveryRate.estimate?formatCOP(deliveryRate.estimate):deliveryRate.quoted?"Gratis":""}</strong></div>
+            {deliveryRate.estimate>0&&<p className="mt-1 text-xs">Tarifa urbana según destino y unidades. El recaudo se calcula aparte.</p>}
           </section>}
           {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(({p,alternative}) => <RecommendationCard compact key={p.id} product={p} alternative={alternative}/>)}</section>}
           <div className="border-b border-hair py-3">

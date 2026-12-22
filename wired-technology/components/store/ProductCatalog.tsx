@@ -328,7 +328,7 @@ export function ProductCatalog({ products:sourceProducts,title, initialQuery = "
                   </div>
                 </Link>
 
-                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" · Precio previsto":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"100 m · 4 colores · Venta pendiente":"3 colores · Disponibilidad por confirmar"}</p><p className="text-sm font-bold text-green">Envío incluido</p><RollPicker compact roll={roll} index={selectedView.color} onView={chooseView}/><Link className="block py-2 text-center text-sm underline" href={"/productos/"+roll.slug+"?vista="+selectedView.view}>Ver las 5 imágenes →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
+                {roll?<div className="mt-auto space-y-2 p-3.5"><strong className="text-xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" · Precio previsto":"Consultar precio"}</strong><p className="text-sm">{roll.amount?"100 m · 4 colores · Venta pendiente":"3 colores · Disponible"}</p><p className="text-sm font-bold text-green">Envío incluido</p><RollPicker compact roll={roll} index={selectedView.color} onView={chooseView}/><Link className="block py-2 text-center text-sm underline" href={"/productos/"+roll.slug+"?vista="+selectedView.view}>Ver las 5 imágenes →</Link></div>:<div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                     {showOffer && <span className="text-xs text-muted line-through decoration-alert/70">{formatCOP(offer.original)}</span>}
                     <span className="font-display text-xl font-extrabold tracking-tight text-[#006584] sm:text-[22px]">{offer.current?(rangePrice(product.sku)?"Desde ":"")+formatCOP(offer.current):"Consultar precio"}</span>
@@ -340,7 +340,7 @@ export function ProductCatalog({ products:sourceProducts,title, initialQuery = "
 
                   <div className="mt-3 border-t border-hair pt-3">
                     <div className={`text-[11px] font-bold uppercase tracking-wide ${canOrder ? (lowStock ? "text-[#006584]" : "text-green") : "text-alert"}`}>
-                      {!inventoryTracked ? "Disponibilidad por confirmar" : !canOrder ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
+                      {!inventoryTracked ? "Disponible" : !canOrder ? "Agotado" : lowStock ? `Solo hay ${product.totalStock} disponibles` : "Disponible"}
                     </div>
                     <div className="mt-2"><StoreRating compact /></div>
                   </div>

@@ -3,7 +3,8 @@ import {kitCount} from "@/lib/combos";
 
 import {useRollCart} from "./RollCart";
 
-import { MIN_PRODUCTS, formatCOP as minimumCOP } from "@/lib/utils";
+import { FREE_FROM } from "@/lib/shipping-zones";
+import {formatCOP} from "@/lib/utils";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,7 @@ export function StoreHeader({ categories, tagline, whatsapp }: { categories: Cat
   return (
     <>
       <div className="bg-neon px-4 py-2 text-center text-[11px] font-semibold text-graphite sm:text-xs">
-        Pedido mínimo {minimumCOP(MIN_PRODUCTS)} · Combina productos y cantidades
+        ¡ENVÍO GRATIS! · En compras desde {formatCOP(FREE_FROM)}
       </div>
       <header className="sticky top-0 z-40 border-b border-cyan-300/30 bg-graphite shadow-sm">
         <div className="mx-auto flex h-[70px] max-w-[1320px] items-center gap-3 px-4 sm:gap-4 sm:px-5">

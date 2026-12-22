@@ -22,7 +22,7 @@ export function rewardFor(amount:number,lines:Entry[],choice:string) {
  }
  const bonus=(choice==="bonus"||gifts.some(g=>choice===g.id+"+bonus"))&&rate>0;
  const discount=bonus?saving:0;
- const label=[gift?gift.name+" de regalo · $0 · por confirmar":"",bonus?"Bono "+rate+"% · −$"+discount.toLocaleString("es-CO")+" en 1 × "+target:""].filter(Boolean).join(" · ");
+ const label=[gift?gift.name+" de regalo · $0":"",bonus?"Bono "+rate+"% · −$"+discount.toLocaleString("es-CO")+" en 1 × "+target:""].filter(Boolean).join(" · ");
  return {id:[gift?.id,bonus?"bonus":""].filter(Boolean).join("+"),gift,rate,discount,label,net:amount-discount,target};
 }
 export function activeRewards(){return liveRewards&&Date.now()<Date.parse("2027-01-01T00:00:00-05:00")}

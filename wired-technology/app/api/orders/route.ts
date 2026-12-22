@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
       select: {
         id: true,
         name: true,
-        sku: true,
+        sku: true, unit:true,
         price: true,
         stock: true,
         variants: {
@@ -137,6 +137,7 @@ export async function POST(req: NextRequest) {
       },
     });
     const productById = new Map(products.map(product => [product.id, product]));
+    const reserved=new Map<string,number>();
     const validatedItems = items.map((item: any) => {
       const product = productById.get(String(item.productId || ""));
       const qty = Number(item.qty);
@@ -149,14 +150,19 @@ export async function POST(req: NextRequest) {
       const stock = variant && !usesSharedProductInventory(variant.sku) ? variant.stock : product.stock;
       const sku = variant?.sku || product.sku;
       const inventoryTracked = isInventoryTracked(sku);
-      if (inventoryTracked && stock < qty) throw new Error("INSUFFICIENT_STOCK");
+      if(inventoryTracked){
+        const key=variant&&!usesSharedProductInventory(variant.sku)?"v:"+variant.id:"p:"+product.id;
+        const count=(reserved.get(key)||0)+qty;
+        if(stock<count)throw new Error("INSUFFICIENT_STOCK");
+        reserved.set(key,count);
+      }
       const netPrice = Number(variant ? variant.price : product.price);
       if (!Number.isFinite(netPrice) || netPrice <= 0) throw new Error("INVALID_PRICE");
       const price = getPublicPrice(netPrice,product.sku);
       return {
         name: variant ? `${product.name} · ${variant.name}` : product.name,
         sku,
-        inventoryTracked,
+        inventoryTracked,unit:product.unit,
         qty,
         price,
         catalogSaving:getDiscountPricing(netPrice,product.sku).savings*qty,
@@ -174,10 +180,12 @@ export async function POST(req: NextRequest) {
     const rewardKey=promo.id?campaign+"-"+(promo.gift?.id||promo.id):"";
     const subtotal=promo.net;
     if (subtotal < MIN_PRODUCTS) return NextResponse.json({error:missingMinimum(subtotal)},{status:400});
-    const stockValidated = validatedItems.every(item => item.inventoryTracked);
+    // Wired confirmó las existencias de las referencias sin conteo automático.
+    // El inventario registrado se valida por referencia antes de autorizar el cobro.
+    const stockValidated = validatedItems.length > 0;
 
     const pickup = fulfillment === "PICKUP";
-    const quote=freight({pickup,office,city,address:String(customer.address||""),barrio:String(customer.barrio||""),rural:body.rural===true},validatedItems);
+    const quote=freight({pickup,office,city,address:String(customer.address||""),barrio:String(customer.barrio||""),rural:body.rural===true},validatedItems,subtotal);
     const shippingQuoted=quote.quoted;
     if(defer&&(!shippingQuoted||other))return NextResponse.json({error:"Actualiza el pedido y completa la dirección antes de continuar."},{status:409});
     const shipping=quote.amount;
