@@ -13,7 +13,7 @@ export const freeKit=(sku:string)=>/^WT-FP-000[1-7]$/.test(sku);
 export const FREE_FROM=999900;
 type Line={unit?:string;name:string;sku:string;qty:number;total:number};
 type Destination={pickup:boolean;office:boolean;city:string;rural?:boolean;address?:string;barrio?:string};
-export const includedRoll=(sku:string)=>/^WT-(?:C9H-AL-100|ALUMINIO-12)(?:-COLOR-|$)/.test(sku);
+export const includedRoll=(sku:string)=>/^WT-(?:ANDES-7H-12(?:-VE|-BL|-NE|-RO)?|ALUMINIO-12)(?:-COLOR-|$)/.test(sku);
 function roll(p:Line){
  const unit=normalize(p.unit||"");
  if(/^(m|mt|metros?|mts)$/.test(unit))return false;

@@ -30,7 +30,7 @@ function RollView({roll,initial}:{roll:Roll;initial:number}){
        <strong className="block text-xl sm:text-3xl text-[#006584]">{roll.amount?formatCOP(roll.amount)+" por rollo":"Consultar precio"}</strong>
        <p className="text-sm">Envío incluido · Imágenes ilustrativas</p>
        <RollPicker roll={roll} index={color} onView={choose}/>
-       <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?"Referencia en revisión. Estamos verificando el alcance del certificado RETIE antes de habilitar la venta.":"Metraje y disponibilidad por confirmar."}</p>
+       <p className="rounded-xl bg-slate-100 p-3 text-sm">{roll.amount?"Andes Cables · 7 hilos · Aluminio recubierto de cobre (CCA) · $1.600 por metro. El envío incluido aplica a este rollo.":"Metraje y disponibilidad por confirmar."}</p>
      </div>
    </div>
    <CustomerReviews context={roll.name+" rollo"}/>

@@ -4,7 +4,7 @@ import {DeliveryAfterPayment} from "@/components/store/DeliveryAfterPayment";
 import {PriceLines} from "@/components/store/PriceLines";
 import {KitLines} from "@/components/store/KitLines";
 
-import {RollLines,useRollCart} from "@/components/store/RollCart";
+import {AndesColors,RollLines,useRollCart} from "@/components/store/RollCart";
 import {rolls} from "@/lib/rolls";
 import {useRouter,useSearchParams} from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -53,7 +53,7 @@ export default function CheckoutPage(){
 function CheckoutMode(){
   const query=useSearchParams().get("consulta");
   const router=useRouter();
-  const roll=rolls.find(r=>r.mode===query);
+  const roll=rolls.find(r=>r.mode===(query==="9-hilos"?"andes":query));
   useEffect(()=>{if(roll)router.replace("/productos/"+roll.slug)},[roll,router]);
   if(roll)return <Link href={"/productos/"+roll.slug}>{roll.name}</Link>;
   return <OrderCheckout/>;
@@ -380,7 +380,7 @@ function OrderCheckout() {
           <div className="my-3 border-b border-hair pb-3 text-sm">
             <div className="mt-3 divide-y divide-hair">
               {items.map((item, index) => <article key={`${item.productId}:${item.variantId || ""}`} className="flex flex-wrap items-center gap-1 py-3">
-                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
+                <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold">{item.name}</p><AndesColors item={item} index={index}/>{getDiscountPricing(item.price,item.sku).savings>0 && <p className="text-xs text-green"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original)}</del> · -{getDiscountPricing(item.price,item.sku).discountPercent}%</p>}<p className="text-xs text-muted">{formatCOP(getPublicPrice(item.price,item.sku))} c/u</p><p className="text-xs font-bold">{formatCOP(getPublicPrice(item.price,item.sku)*item.qty)}{getDiscountPricing(item.price,item.sku).savings>0&&<span className="text-green"> · Ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span>}</p></div>
                 <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQty(index, -1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Minus size={16} /></button>
                 <strong className="min-w-5 text-center">{item.qty}</strong>
                 <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQty(index, 1)} className="flex h-10 w-9 items-center justify-center rounded-lg border border-hair"><Plus size={16} /></button>

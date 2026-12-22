@@ -7,7 +7,7 @@ import {freight,shippingTowns,freeKit,includedRoll} from "@/lib/shipping-zones";
 import {kitCover,kitFor,componentsFor} from "@/lib/combos";
 import {KitLines} from "./KitLines";
 
-import {RollProvider,useRollCart,RollLines} from "./RollCart";
+import {AndesColors,RollProvider,useRollCart,RollLines} from "./RollCart";
 import { galleryUrl } from "@/lib/gallery-url";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -53,6 +53,7 @@ interface CartCtx {
   hydrated:boolean;
   addItem: (item: CartItem, showDrawer?:boolean) => void;
   removeItem: (idx: number) => void;
+  changeVariant:(idx:number,next:CartItem)=>void;
   updateQty: (idx: number, delta: number) => void;
   clearCart: () => void;
   open: boolean;
@@ -144,9 +145,16 @@ export function CartProvider({
     setOpen(showDrawer);
   };
   const removeItem = (idx: number) => setItems(previous => previous.filter((_, i) => i !== idx));
+  const changeVariant=(idx:number,next:CartItem)=>setItems(previous=>{
+    if(previous[idx]?.productId!==next.productId)return previous;
+    const other=previous.findIndex(i=>i.variantId===next.variantId);
+    if(other===idx)return previous;
+    if(other<0)return previous.map((row,n)=>n===idx?next:row);
+    return previous.map((row,n)=>n===other?{...row,qty:row.qty+next.qty}:row).filter((_,n)=>n!==idx);
+  });
   const updateQty = (idx: number, delta: number) => {
     setItems(previous => previous.map((item, i) => i === idx
-      ? { ...item, qty: Math.max(1, item.qty + delta) }
+      ? { ...item, qty: Math.min(item.sku.startsWith("WT-ANDES-7H-12-")?(recommendations.find(p=>p.id===item.productId)?.variants.find(v=>v.id===item.variantId)?.stock||item.qty):Infinity,Math.max(1,item.qty+delta)) }
       : item
     ));
   };
@@ -174,7 +182,7 @@ export function CartProvider({
 
 
   return (
-    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ gameProof,benefit,panel,giftChoices,hydrated, items, addItem, removeItem, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+    <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ gameProof,benefit,panel,giftChoices,hydrated, items, addItem, removeItem, changeVariant, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
       {children}
 
       {!checkout && open && <CartDrawer />}
@@ -225,7 +233,7 @@ function CartDrawer() {
                 {item.image ? <img src={galleryUrl(item.image)} alt="" className="w-full h-full object-contain" /> : <ShoppingCart size={20} className="text-copper" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-base leading-snug">{item.name}</p>
+                <p className="font-semibold text-base leading-snug">{item.name}</p><AndesColors item={item} index={index}/>
                 <p className="text-xs text-muted mt-1">Referencia: {item.sku}</p>
 
                 {getDiscountPricing(item.price,item.sku).savings>0 && <div className="text-xs"><del className="text-muted">{formatCOP(getDiscountPricing(item.price,item.sku).original*item.qty)}</del> <span className="font-semibold text-green">Te ahorras {formatCOP(getDiscountPricing(item.price,item.sku).savings*item.qty)}</span></div>}

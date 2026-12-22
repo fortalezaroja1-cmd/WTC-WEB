@@ -6,7 +6,7 @@ import { brandLight } from "@/lib/brand-light";
 import { ComboSuggestion } from "@/components/store/ComboSuggestion";
 import { galleryUrl } from "@/lib/gallery-url";
 import { prisma } from "@/lib/db";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, CheckCircle2, ChevronRight, CreditCard, HelpCircle, Home, MessageCircle, Package, Search, ShieldCheck, Truck } from "lucide-react";
@@ -45,6 +45,8 @@ function getBenefitFirstCopy(sku: string, variants: Array<{ name: string }>) {
 
 export default async function ProductoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if(slug==="cable-9-hilos-aleacion-100-m")redirect("/productos/cable-andes-7-hilos-12-100-m");
+  if(slug===rolls[0].slug)return <RollDetails roll={rolls[0]}/>;
   const product = await prisma.product.findUnique({
     where: { slug },
     include: {

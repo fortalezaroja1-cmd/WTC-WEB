@@ -31,7 +31,7 @@ export function getDiscountPricing(currentPrice: number | string | null | undefi
 export function hasMarketplaceOffer(sku: string | null | undefined) {
   const normalizedSku = String(sku || "").toUpperCase();
   if (campaignRate(sku)) return true;
-  return !isImported(sku) && !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
+  return !normalizedSku.startsWith("WT-ANDES-7H-12") && !isImported(sku) && !normalizedSku.startsWith("WT-DUP-AL") && !normalizedSku.startsWith("WT-NC-");
 }
 
 // Estas referencias se comercializan bajo confirmación del equipo porque el

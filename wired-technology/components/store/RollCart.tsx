@@ -1,7 +1,7 @@
 "use client";
 
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react";
-import type {CartRecommendation} from "./CartProvider";
+import {useCart,type CartRecommendation,type CartItem} from "./CartProvider";
 import {galleryUrl} from "@/lib/gallery-url";
 import {rangePrice,getPublicPrice} from "@/lib/utils";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import {formatCOP,waLink} from "@/lib/utils";
 
 const swatches:Record<string,string>={Verde:"#087847",Blanco:"#fff",Negro:"#141414",Rojo:"#dc2626"};
 const storageKey="wired_roll_queries_v1";
-const keyFor=(roll:Roll,index:number)=>roll.sku+"-"+(roll.mode==="aluminio"&&index>=0?roll.colors[index]:Math.max(0,index));
+const keyFor=(roll:Roll,index:number)=>(roll.mode==="andes"?"WT-C9H-AL-100":roll.sku)+"-"+(roll.mode==="aluminio"&&index>=0?roll.colors[index]:Math.max(0,index));
 const choices=rolls.flatMap(roll=>(roll.mode==="aluminio"?[...roll.colors,"Sin elegir"]:roll.colors).map((color,i)=>{
   const index=i<roll.colors.length?i:-1;
   return {
@@ -72,15 +72,18 @@ export function RollProvider({children,show,phone,quotes}:{quotes:CartRecommenda
      return next;
    });
  }
- return <Context.Provider value={{nineCount:choices.reduce((sum,c)=>sum+(c.roll.mode==="9-hilos"?counts[c.id]||0:0),0),quotes,requests,edit,ready,counts,change,show,phone,count:quotes.reduce((n,p)=>n+(requests[p.sku]?.qty||0),0)+Object.values(counts).reduce((s,n)=>s+n,0)}}>{children}</Context.Provider>;
+ return <Context.Provider value={{nineCount:choices.reduce((sum,c)=>sum+(c.roll.mode==="andes"?counts[c.id]||0:0),0),quotes,requests,edit,ready,counts,change,show,phone,count:quotes.reduce((n,p)=>n+(requests[p.sku]?.qty||0),0)+Object.values(counts).reduce((s,n)=>s+n,0)}}>{children}</Context.Provider>;
 }
 
 export function RollPicker({roll,index,onView,compact=false}:{roll:Roll;index:number;onView:(index:number)=>void;compact?:boolean}){
  const {counts,change,show,ready}=useRollCart();
  const id=keyFor(roll,index);
  const [input,set]=useState("1");
- const existing=counts[id]||0;
- const room=(roll.amount?80:999)-existing;
+ const cart=useCart();
+ const product=cart.recommendations.find(p=>p.sku===roll.sku);
+ const variant=product?.variants.find(v=>v.name===roll.colors[index]);
+ const existing=roll.amount?cart.items.find(p=>p.variantId===variant?.id)?.qty||0:counts[id]||0;
+ const room=Math.max(0,(roll.amount?variant?.stock??0:999)-existing);
  const qty=Number(input);
  const valid=Number.isInteger(qty)&&qty>0&&qty<=room;
  const colors=roll.colors;
@@ -103,9 +106,14 @@ export function RollPicker({roll,index,onView,compact=false}:{roll:Roll;index:nu
    </div>
    {roll.amount>0&&valid&&<div aria-live="polite" className="flex flex-wrap justify-between gap-1 text-sm">Valor de los rollos <b>{formatCOP(roll.amount*qty)}</b></div>}
    {existing>0&&<button type="button" onClick={show} className="text-sm font-semibold underline">{existing} en el carrito · Ver</button>}
-   {!valid&&<p className="text-sm text-alert">{room?"Elige entre 1 y "+room+" rollos.":"Ya agregaste el máximo."}</p>}
-   <button type="button" disabled={!ready||!valid} onClick={()=>{change(id,qty);set("1");show()}} className="min-h-12 w-full rounded-xl bg-graphite px-3 py-3 font-bold text-white disabled:opacity-50">Agregar al carrito</button>
-   <p className="text-xs text-muted">{roll.mode==="9-hilos"?"Queda guardado en tu carrito. Pago aún no disponible para esta referencia.":"Para consulta por WhatsApp, sin cobro."}</p>
+   {!valid&&<p className="text-sm text-alert">{room?"Elige entre 1 y "+room+" rollos.":"No hay más unidades disponibles de este color."}</p>}
+   <button type="button" disabled={!ready||!valid} onClick={()=>{if(roll.amount){
+      if(!product||!variant)return;
+      cart.addItem(andesItem(product,variant,qty));
+      if(counts[id])change(id,-counts[id]);
+    }else{change(id,qty);show()}
+    set("1")}} className="min-h-12 w-full rounded-xl bg-graphite px-3 py-3 font-bold text-white disabled:opacity-50">Agregar al carrito</button>
+   <p className="text-xs text-muted">{roll.mode==="andes"?"Se suma al pedido con envío incluido.":"Para consulta por WhatsApp, sin cobro."}</p>
  </div>
 }
 
@@ -125,7 +133,7 @@ export function RollLines({close,nine=false}:{close?:()=>void;nine?:boolean}){
  const count=nine?nineCount:all-nineCount;
  const pending=nine?[]:quotes.filter(p=>requests[p.sku]);
  if(!count)return null;
- const lines=choices.filter(c=>counts[c.id]&&(c.roll.mode==="9-hilos")===nine);
+ const lines=choices.filter(c=>counts[c.id]&&(c.roll.mode==="andes")===nine);
  const message=["Hola Wired, quiero consultar estos productos:",...pending.map(p=>requests[p.sku].qty+" × "+p.name+" ("+p.sku+")"+(requests[p.sku].note?" · "+requests[p.sku].note:"")),...lines.map(({roll,id,color})=>counts[id]+" × "+roll.name+" · "+color),"¿Me confirman disponibilidad, ficha técnica y precio final?"].join("\n");
  return <section className="my-3 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-3">
   {!nine&&<><h3 className="font-bold">{pending.length?"Productos":"Rollos"} en consulta · {count}</h3>
@@ -149,7 +157,7 @@ export function RollLines({close,nine=false}:{close?:()=>void;nine?:boolean}){
   })}
   {lines.map(({roll,id,color,index,max})=><div key={id} className="flex gap-3 border-b border-cyan-100 py-3">
     <Link href={"/productos/"+roll.slug+"?vista="+Math.max(0,index)} onClick={close}><img src={rollImages(roll)[index<0?3:index].url} alt={roll.name+" "+color} className="size-16 shrink-0 rounded-lg object-cover"/></Link>
-    <div className="min-w-0 flex-1 text-sm"><p className="font-bold">{roll.amount?"Cable 9 hilos #12 · 100 m · "+color:"Aluminio #12 · "+color}</p>
+    <div className="min-w-0 flex-1 text-sm"><p className="font-bold">{roll.amount?"Andes 7 hilos #12 · 100 m · "+color:"Aluminio #12 · "+color}</p>
     <div role="group" aria-label={"Color del rollo "+color} className="my-2 flex flex-wrap gap-1.5">
      {roll.colors.map((label,i)=>{
        const next=keyFor(roll,i);
@@ -162,6 +170,7 @@ export function RollLines({close,nine=false}:{close?:()=>void;nine?:boolean}){
        </button>
      })}
     </div>
+    {nine&&<ConfirmRoll color={color} qty={counts[id]} clear={()=>change(id,-counts[id])}/>}
     <p>{roll.amount?formatCOP(counts[id]*roll.amount)+" · Envío incluido":"Precio por confirmar"}</p>
     <div className="mt-2 flex items-center justify-between">
      <button type="button" aria-label={"Restar "+color} className="size-10 rounded-lg border bg-white" disabled={counts[id]<=1} onClick={()=>change(id,-1)}>−</button>
@@ -170,6 +179,33 @@ export function RollLines({close,nine=false}:{close?:()=>void;nine?:boolean}){
      <button type="button" aria-label={"Eliminar "+roll.name+" "+color} className="grid size-10 place-items-center text-alert" onClick={()=>change(id,-counts[id])}><Trash2 size={17}/></button>
     </div></div>
   </div>)}
-  {nine?<p className="mt-2 text-xs font-semibold text-slate-700">Guardado en el carrito. Estamos verificando el certificado de esta referencia. El cable queda fuera del total a pagar.</p>:<a className="mt-3 block px-3 py-3 text-center text-sm font-semibold underline text-slate-dark" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>}
+  {nine?<p className="mt-2 text-xs font-semibold text-slate-700">Selección anterior sin cobrar. Confirma el cambio a Andes de 7 hilos para sumarlo al pedido.</p>:<a className="mt-3 block px-3 py-3 text-center text-sm font-semibold underline text-slate-dark" href={waLink(phone,message)} target="_blank" rel="noreferrer">Consultar {pending.length?"productos":"rollos"} por WhatsApp →</a>}
  </section>
+}
+type ColorVariant=CartRecommendation["variants"][number];
+function andesItem(p:CartRecommendation,v:ColorVariant,qty:number):CartItem{
+ return {productId:p.id,variantId:v.id,name:p.name+" · "+v.name,sku:v.sku,qty,price:v.price,unit:p.unit,slug:p.slug,image:v.image||p.image};
+}
+function ConfirmRoll({color,qty,clear}:{color:string;qty:number;clear:()=>void}){
+ const {items,addItem,recommendations,open}=useCart();
+ const p=recommendations.find(r=>r.sku===rolls[0].sku);
+ const v=p?.variants.find(x=>x.name===color);
+ if(!p||!v)return null;
+ const fits=qty+(items.find(x=>x.variantId===v.id)?.qty||0)<=v.stock;
+ return <button type="button" disabled={!fits} className="my-2 rounded-lg bg-graphite p-2 font-bold text-white" onClick={()=>{addItem(andesItem(p,v,qty),open);clear()}}>{fits?"Agregar Andes de 7 hilos":"Reduce la cantidad"}</button>
+}
+export function AndesColors({item,index}:{item:CartItem;index:number}){
+ const {recommendations,items,changeVariant}=useCart();
+ if(!item.sku.startsWith(rolls[0].sku+"-"))return null;
+ const p=recommendations.find(r=>r.id===item.productId);
+ return <div className="my-2 flex flex-wrap gap-1" role="group" aria-label="Color del cable Andes">
+ {p?.variants.map(v=>{
+  const current=item.variantId===v.id;
+  const taken=items.find(row=>row.variantId===v.id)?.qty||0;
+  return <button key={v.id} type="button" aria-label={"Andes "+v.name} title={v.name} aria-pressed={current}
+    disabled={!current&&taken+item.qty>v.stock} onClick={()=>{if(!current)changeVariant(index,andesItem(p,v,item.qty))}}
+    className={"grid size-10 place-items-center rounded-full border bg-white disabled:opacity-40 "+(current?"ring-2 ring-cyan-500":"border-slate-300")}>
+    <span className="grid size-7 place-items-center rounded-full border border-black/15" style={{background:swatches[v.name],color:v.name==="Blanco"?"black":"white"}}>{current?"✓":""}</span>
+   </button>
+ })}</div>
 }

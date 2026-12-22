@@ -62,7 +62,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string;view
  const specs=p?.specs.map(s=>s.key+" · "+s.value).filter(t=>t.length<90)||[];
  const tag=kit&&i===2?"CONTENIDO DEL COMBO":kit&&i===3?"TU COMBO":roll?"FICHA DE REFERENCIA":["PRODUCTO","REFERENCIA","FICHA TÉCNICA",variants.length?"PRESENTACIONES":"DESCRIPCIÓN","ENTREGA"][i];
  const parts=componentsFor(sku).map(part=>part.qty+" × "+part.name);
- const lines=kit&&i===2?parts.slice(0,5):kit&&i===3?(parts.length>5?parts.slice(5):[kit.title,"Las cantidades se multiplican por combo.","Confirma la presentación con Wired."]):roll?(roll.amount?["Calibre 12 · 9 hilos en aleación","100 metros por rollo","Verde, blanco, negro y rojo","Sin certificación RETIE · Venta pendiente"]:["Aluminio · Calibre 12","Rojo, blanco y negro","Presentación y precio por confirmar","Envío incluido"]):
+ const lines=kit&&i===2?parts.slice(0,5):kit&&i===3?(parts.length>5?parts.slice(5):[kit.title,"Las cantidades se multiplican por combo.","Confirma la presentación con Wired."]):roll?(roll.amount?["Andes · Calibre 12 · 7 hilos","100 metros por rollo","Verde, blanco, negro y rojo","CCA · Envío incluido"]:["Aluminio · Calibre 12","Rojo, blanco y negro","Presentación y precio por confirmar","Envío incluido"]):
  i===4?["Recoge en Wired sin flete ni recargo","Domicilio o retiro en oficina según cobertura","Contraentrega con 4 % de recargo fuera de Wired"]:
  i===3?(variants.length?variants:[p!.description?.trim().slice(0,245)||p!.category.name,"Venta por "+p!.unit]):
  i===2?(specs.length?specs:[p!.category.name,p!.brand.name,"Unidad de venta · "+p!.unit]):
