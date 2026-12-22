@@ -38,7 +38,7 @@ export function hasMarketplaceOffer(sku: string | null | undefined) {
 // proveedor no entregó cantidades exactas. Se mantienen fuera del inventario
 // automático para no publicar existencias ficticias ni llevar el stock a negativo.
 export function isInventoryTracked(sku: string | null | undefined) {
-  return !isImported(sku) && !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
+  return !/^WT-(EXT-DUP|EXT-ENC|MULTI)(-|$)/i.test(sku||"") && !isImported(sku) && !String(sku || "").toUpperCase().startsWith("WT-DUP-AL");
 }
 
 // Las variantes de color no representan inventarios separados: todas descuentan

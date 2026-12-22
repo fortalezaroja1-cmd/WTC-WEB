@@ -163,7 +163,7 @@ export async function POST(req: NextRequest) {
     });
     const gross = validatedItems.reduce((sum, item) => sum + item.total, 0);
     const requested=body.reward||"";
-    const promo=rewardFor(gross,Math.min(...validatedItems.map(i=>i.price)),requested);
+    const promo=rewardFor(gross,validatedItems,requested);
     if(requested&&(!quick||!activeRewards()||promo.id!==requested))return NextResponse.json({error:"Beneficio no disponible. Actualiza el carrito."},{status:409});
     const rewardKey=promo.id?campaign+"-"+promo.id:"";
     const subtotal=promo.net;
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
         await tx.$executeRawUnsafe("SELECT pg_advisory_xact_lock(57392026)");
         if(await tx.order.findFirst({where:{notes:{contains:JSON.stringify({requestId}).slice(1,-1)}},select:{id:true}})) throw new Error("RETRY");
       }
-      if(promo.gift&&await tx.order.count({where:{notes:{contains:JSON.stringify({rewardKey}).slice(1,-1)}}})>=promo.gift.stock)throw new Error("NO_GIFT");
+      if(promo.gift&&promo.gift.stock!==null&&await tx.order.count({where:{notes:{contains:JSON.stringify({rewardKey}).slice(1,-1)}}})>=promo.gift.stock)throw new Error("NO_GIFT");
       const phoneCandidates = [...new Set([String(customer.phone || "").trim(), customerPhone, `57${customerPhone}`, `+57${customerPhone}`])];
       let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
       const customerNotes = [
