@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { FeaturedProductsRail } from "@/components/store/FeaturedProductsRail";
-import { CustomerReviews } from "@/components/store/CustomerReviews";
+import { CustomerReviews, ReviewSamples } from "@/components/store/CustomerReviews";
 import { IionPaymentMethods } from "@/components/store/IionPaymentMethods";
 import { StoreTrustTicker } from "@/components/store/StoreTrustTicker";
 import { customerReviews } from "@/lib/customer-reviews";
@@ -143,7 +143,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       }))} />}
 
       {/* Prueba social existente y autorizada */}
-      <div className="bg-[#dff8ff] pb-16"><CustomerReviews /></div>
+      <div className="bg-[#dff8ff] pb-16"><CustomerReviews /><ReviewSamples /></div>
 
       {/* Categorías con imágenes procedentes del catálogo */}
       <section className="bg-[#f5f6f8] py-16 sm:py-20">
