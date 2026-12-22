@@ -1,3 +1,4 @@
+import {freight} from "@/lib/shipping-zones";
 import {componentsFor} from "@/lib/combos";
 import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
@@ -14,6 +15,8 @@ type OrderMeta = {
   stockValidated: boolean;
   inventoryApplied: boolean;
   shippingQuoted: boolean;
+  destinationKey?:string;
+  shippingEstimate?:number;
   fulfillment: "DELIVERY" | "PICKUP";
   paymentChoice: "IION" | "WHATSAPP" | "PAY_LATER";
   invoiceRequested: boolean;
@@ -162,11 +165,11 @@ export async function POST(req: NextRequest) {
     const stockValidated = validatedItems.every(item => item.inventoryTracked);
 
     const pickup = fulfillment === "PICKUP";
-    // La entrega a domicilio solo se cobra después de cotizarla con destino,
-    // peso y dimensiones reales. Recoger en tienda sí queda listo para pagar.
-    const shippingQuoted = pickup;
-    const shipping = 0;
-    const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER", pickup);
+    const quote=freight({pickup,office,city,address:String(customer.address||""),barrio:String(customer.barrio||""),rural:body.rural===true},validatedItems);
+    const shippingQuoted=quote.quoted;
+    const shipping=quote.amount;
+    if(quick&&body.expectedShipping!==undefined&&body.expectedShipping!==(shippingQuoted?shipping:null))return NextResponse.json({error:"El envío cambió. Revisa la ciudad y el total."},{status:409});
+    const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, paymentChoice === "PAY_LATER", pickup,shipping);
     if (office && balance < 0) return NextResponse.json({error:"El pedido no cubre el anticipo de oficina."},{status:400});
     if (quick && body.expectedTotal !== undefined && body.expectedTotal !== total) return NextResponse.json({error:"El precio cambió. Actualiza tu carrito antes de confirmar."},{status:409});
     const address = office ? "Reclamo en oficina de Interrapidísimo" : customer.address;
@@ -182,7 +185,7 @@ export async function POST(req: NextRequest) {
         const duplicate = await prisma.order.findUnique({ where: { id: existingOrder.id } });
         const duplicateMeta = duplicate?.notes?.match(/\[WT_META\]([\s\S]*?)\[\/WT_META\]/)?.[1];
         const prior = JSON.parse(duplicateMeta || "{}");
-        if (!duplicate || prior.requestId !== requestId || (quick && (prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
+        if (!duplicate || prior.requestId !== requestId || (quick && (prior.paymentChoice !== paymentChoice || !!prior.office !== office || prior.fulfillment !== fulfillment || Number(duplicate.subtotal) !== subtotal || (prior.destinationKey && prior.destinationKey!==JSON.stringify([city,body.rural===true,office]))))) return NextResponse.json({error:"Ya hay un pedido en curso. Recarga la página para revisarlo."},{status:409});
         return NextResponse.json({
           orderNumber: existingOrder.number,
           orderId: existingOrder.id,
@@ -204,7 +207,7 @@ export async function POST(req: NextRequest) {
       let dbCustomer = await tx.customer.findFirst({ where: { phone: { in: phoneCandidates } } });
       const customerNotes = [
         mode,
-        fulfillment === "DELIVERY" ? "Envío: Pendiente de cotización por destino y peso" : null,
+        !pickup ? [quote.label,shippingQuoted?"Flete confirmado":"Flete por confirmar",quote.estimate?quote.estimate+" COP":""].join(" · ") : null,
         fulfillment === "DELIVERY" && customer.barrio ? `Barrio: ${customer.barrio}` : null,
         fulfillment === "DELIVERY" && customer.reference ? `Referencia: ${customer.reference}` : null,
       ].filter(Boolean).join("\n");
@@ -263,6 +266,7 @@ export async function POST(req: NextRequest) {
         stockValidated,
         inventoryApplied: false, office, fee, deposit,
         shippingQuoted,
+        destinationKey:JSON.stringify([city,body.rural===true,office]),shippingEstimate:quote.estimate,
         fulfillment,
         paymentChoice,
         invoiceRequested,
@@ -302,7 +306,7 @@ export async function POST(req: NextRequest) {
             })),
           },
           history: { create: {
-            action: `Solicitud web · Origen: ${origin} · IVA incluido · ${invoiceRequested ? "Factura solicitada" : "Sin factura solicitada"} · ${pickup ? "Recoge en tienda" : "Envío pendiente de cotización"} · Pago ${paymentMethod}`,
+            action: `Solicitud web · Origen: ${origin} · IVA incluido · ${invoiceRequested ? "Factura solicitada" : "Sin factura solicitada"} · ${pickup ? "Recoge en tienda" : shippingQuoted?"Flete incluido en total":"Envío pendiente de cotización"} · Pago ${paymentMethod}`,
             actor: "cliente",
           } },
         },
@@ -311,7 +315,7 @@ export async function POST(req: NextRequest) {
       await tx.notification.create({
         data: {
           type: "order",
-          message: `Nuevo pedido ${orderNumber}${pickup ? "" : " · ENVÍO POR COTIZAR"} · Productos $${Math.round(subtotal).toLocaleString("es-CO")}`,
+          message: `Nuevo pedido ${orderNumber}${shippingQuoted ? "" : " · ENVÍO POR COTIZAR"} · Productos $${Math.round(subtotal).toLocaleString("es-CO")}`,
         },
       });
 
@@ -319,7 +323,7 @@ export async function POST(req: NextRequest) {
     });
 
     try {
-      await syncLeadStageByPhone(customerPhone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : "envío pendiente de cotización"}`);
+      await syncLeadStageByPhone(customerPhone, "SCHEDULED", `Pedido ${result.number} creado · ${pickup ? "recoge en tienda" : shippingQuoted?"envío calculado":"envío pendiente de cotización"}`);
     } catch (syncError) {
       console.error("[CRM_STAGE_SYNC] No se pudo sincronizar pedido nuevo", syncError);
     }

@@ -1,4 +1,5 @@
 "use client";
+import {freight,shippingTowns} from "@/lib/shipping-zones";
 import {kitCover,kitFor,componentsFor} from "@/lib/combos";
 import {KitLines} from "./KitLines";
 
@@ -152,6 +153,9 @@ export function CartProvider({
 function CartDrawer() {
   const {count:rollCount}=useRollCart();
   const { items, addItem, removeItem, updateQty, setOpen, recommendations } = useCart();
+  const [destination,setDestination]=useState("");
+  useEffect(()=>{try{setDestination(sessionStorage.getItem("wt_freight_city")||"")}catch{}},[]);
+  const deliveryRate=freight({pickup:false,office:false,city:destination},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
   const [showProductSearch, setShowProductSearch] = useState(false);
   const savings = orderSavings(items);
   const subtotal = items.reduce((sum, item) => sum + getPublicPrice(item.price,item.sku) * item.qty, 0);
@@ -208,6 +212,16 @@ function CartDrawer() {
             <summary className="cursor-pointer text-sm font-bold">Por cotizar ({rollCount}) · Fuera del pago</summary>
             <RollLines close={()=>setOpen(false)}/>
           </details>}
+          {items.length>0&&<section className="my-3 rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm">
+            <label htmlFor="cart-city" className="font-bold">Calcula tu envío urbano</label>
+            <input id="cart-city" placeholder="Escribe tu municipio" autoComplete="shipping address-level2" list="cart-towns" className="my-2 min-h-11 w-full rounded-lg border bg-white px-3 text-base" value={destination} onChange={e=>{
+              setDestination(e.target.value);
+              try{sessionStorage.setItem("wt_freight_city",e.target.value)}catch{}
+            }}/>
+            <datalist id="cart-towns">{shippingTowns.map(city=><option key={city} value={city}/>)}</datalist>
+            <div aria-live="polite" className="flex flex-wrap justify-between gap-2"><span>{deliveryRate.label}</span><strong>{deliveryRate.estimate?formatCOP(deliveryRate.estimate):deliveryRate.quoted?"Sin costo":""}</strong></div>
+            {deliveryRate.estimate>0&&<p className="mt-1 text-xs">Estimado para área urbana. No incluye recargo de contraentrega.</p>}
+          </section>}
           {items.length > 0 && drawerRecommendations.length > 0 && <section className="py-4 space-y-2"><h3 className="text-sm font-bold">{subtotal<MIN_PRODUCTS?"Completa tu pedido":"También te puede servir"}</h3>{drawerRecommendations.map(({p,alternative}) => <RecommendationCard compact key={p.id} product={p} alternative={alternative}/>)}</section>}
           <div className="border-b border-hair py-3">
             <button type="button" aria-expanded={showProductSearch} onClick={() => setShowProductSearch(value => !value)}
@@ -223,7 +237,7 @@ function CartDrawer() {
             {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
             <div className="flex justify-between text-base mb-1"><span>{rollCount?"Subtotal para pago":"Subtotal"}</span><strong>{formatCOP(subtotal)}</strong></div>
 
-            <p className="text-sm text-muted mb-3">IVA incluido. Envío por confirmar según destino.</p>
+            <p className="text-sm text-muted mb-3">IVA incluido. {deliveryRate.estimate>0?"Con envío estimado "+formatCOP(subtotal+deliveryRate.estimate):"Envío según destino."}</p>
             {subtotal<MIN_PRODUCTS ? <div className="rounded-xl bg-cyan-50 p-3" role="status"><p className="text-sm font-semibold text-graphite">{missingMinimum(subtotal)}</p><progress aria-label="Avance al mínimo del pedido" className="mt-2 w-full accent-copper" max={MIN_PRODUCTS} value={subtotal}/><Link href="/productos" onClick={()=>setOpen(false)} className="mt-2 flex min-h-11 items-center justify-center rounded-lg bg-graphite font-bold text-neon">Completar mi pedido →</Link></div> : <Link href="/checkout" onClick={() => setOpen(false)}
               className="w-full min-h-14 rounded-xl bg-copper text-white flex items-center justify-center text-base font-bold text-center px-4">
               Continuar al pago →

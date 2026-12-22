@@ -270,8 +270,9 @@ export default function PedidosAdmin() {
                       type="number"
                       min="0"
                       step="1"
+                      key={cur.id+"-"+cur.shipping}
                       defaultValue={shippingPending(cur) ? "" : Number(cur.shipping)}
-                      placeholder="Ej. 18000"
+                      placeholder={cur.workflow?.shippingEstimate?"Estimado "+formatCOP(cur.workflow.shippingEstimate):"Ej. 18000"}
                       id={`shipping-${cur.id}`}
                       className="min-w-0 flex-1 border border-hair rounded-lg px-3 py-2 text-sm"
                     />
@@ -279,7 +280,8 @@ export default function PedidosAdmin() {
                       type="button"
                       onClick={() => {
                         const input = document.getElementById(`shipping-${cur.id}`) as HTMLInputElement | null;
-                        requestUpdate(cur.id, { shipping: Number(input?.value || 0) }).catch((err) => setActionError(err.message));
+                        if(!input?.value)return setActionError("Indica el flete confirmado.");
+                        requestUpdate(cur.id, { shipping: Number(input.value) }).catch((err) => setActionError(err.message));
                       }}
                       className="border border-hair rounded-lg px-3 text-xs font-semibold"
                     >Guardar</button>

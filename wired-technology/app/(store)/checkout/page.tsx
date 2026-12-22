@@ -6,6 +6,7 @@ import {RollLines,useRollCart} from "@/components/store/RollCart";
 import {rolls} from "@/lib/rolls";
 import {useRouter,useSearchParams} from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import {freight,shippingTowns} from "@/lib/shipping-zones";
 import { checkoutTerms } from "@/lib/checkout-terms";
 import { UserRound, Building2, Banknote, Landmark, CreditCard, ReceiptText } from "lucide-react";
 import Link from "next/link";
@@ -22,7 +23,7 @@ import { trackMetaEvent } from "@/lib/meta-events";
 const INPUT = "min-h-12 w-full min-w-0 scroll-mt-32 rounded-xl border border-hair aria-invalid:border-red-600 bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/20";
 
 type FormState = {
-  office:boolean; other:boolean; recipient:string; mobile:string; method:"PAY_LATER"|"WHATSAPP"|"IION";
+  rural:boolean; office:boolean; other:boolean; recipient:string; mobile:string; method:"PAY_LATER"|"WHATSAPP"|"IION";
   name: string; phone: string; city: string; barrio: string;
 
   address: string; reference: string; notes: string; fulfillment: "DELIVERY" | "PICKUP";
@@ -36,7 +37,7 @@ type ResultState = {
   orderedItems: { name: string; qty: number }[];
 };
 const EMPTY_FORM: FormState = {
-  office:false, other:false, recipient:"", mobile:"", method:"IION",
+  rural:false, office:false, other:false, recipient:"", mobile:"", method:"IION",
   name: "", phone: "", city: "", barrio: "", address: "",
   reference: "", notes: "", fulfillment: "DELIVERY", needsInvoice: false,
   invoiceName: "", invoiceDocument: "", invoiceEmail: "",
@@ -93,6 +94,8 @@ function OrderCheckout() {
         if(!["IION","WHATSAPP","PAY_LATER"].includes(restored.method))restored.method="IION";
         setForm(restored);
       }
+      const selectedCity=sessionStorage.getItem("wt_freight_city");
+      if(selectedCity)setForm(f=>({...f,city:selectedCity}));
       const savedResult = JSON.parse(localStorage.getItem("wt_checkout_result") || "null");
       const cart = JSON.parse(localStorage.getItem("wt_cart") || "[]");
       const changed = savedResult && cart.length && (savedResult.cartKey
@@ -154,10 +157,13 @@ function OrderCheckout() {
   const delivery = form.fulfillment === "DELIVERY";
   const office = delivery && form.office;
   const method = office ? "PAY_LATER" : form.method;
-  const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER", !delivery);
+  const deliveryQuote=(f:FormState)=>freight({pickup:f.fulfillment==="PICKUP",office:f.office,city:f.city,address:f.address,barrio:f.barrio,rural:f.rural},items.map(p=>({...p,total:getPublicPrice(p.price,p.sku)*p.qty})));
+  const freightCost=deliveryQuote(form);
+  const {fee, deposit, total, balance} = checkoutTerms(subtotal, office, method === "PAY_LATER", !delivery,freightCost.amount);
+  const previewTotal=total+freightCost.estimate-freightCost.amount;
   const needsStock=items.some(item=>!isInventoryTracked(item.sku));
-  const instant=!needsStock && (office||!delivery);
-  const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. El pago se habilita aquí al confirmar "+(needsStock&&delivery?"inventario y flete.":delivery?"el flete.":"inventario.");
+  const instant=!needsStock && (office||freightCost.quoted);
+  const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. El pago se habilita aquí al confirmar "+(needsStock&&!freightCost.quoted?"inventario y flete.":!freightCost.quoted?"el flete.":"inventario.");
   const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
   const errors = validate(form);
   const issues: typeof errors = attempted ? errors : {};
@@ -214,13 +220,15 @@ function OrderCheckout() {
       document.getElementById(first)?.focus();
       return;
     }
+    const latest=deliveryQuote(form);
+    if(latest.estimate!==freightCost.estimate||latest.quoted!==freightCost.quoted)return setError("Revisa el envío actualizado y confirma de nuevo.");
     if (!requestId) return setError("Espera un momento y vuelve a intentarlo.");
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, expectedTotal:total, quickCheckout: true,
+          requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
           customer: {
             name: form.name.trim(), phone: form.phone, notes: form.notes, needsInvoice: form.needsInvoice,
             ...(form.other && {other:true, recipient:form.recipient,mobile:form.mobile}),
@@ -259,6 +267,7 @@ function OrderCheckout() {
 
   const update = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setError("");
+    if(field==="city")try{sessionStorage.setItem("wt_freight_city",String(value))}catch{}
     setForm(current => ({ ...current, [field]: value }));
   };
   if (checking) return <div role="status" className="p-10 text-center">Consultando tu pedido…</div>;
@@ -312,9 +321,14 @@ function OrderCheckout() {
             </>}
             <div className={office?"sm:col-span-2":""}>
             <Field label="Ciudad de envío" error={issues.city}><input name="city" id="city" list="towns" placeholder="Escribe tu municipio" aria-invalid={!!issues.city} required autoComplete="shipping address-level2" className={INPUT} value={form.city} onChange={event => update("city", event.target.value)} /></Field>
-              <datalist id="towns">{towns.map(t=><option key={t} value={t}/>)}</datalist>
+              <datalist id="towns">{Array.from(new Set([...shippingTowns,...towns])).sort((a,b)=>a.localeCompare(b,"es")).map(t=><option key={t} value={t}/>)}</datalist>
             </div>
-            {office && <p className="rounded-xl bg-cyan-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina y el flete por WhatsApp antes del despacho.</p>}
+            {!office&&<label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.rural} onChange={e=>update("rural",e.target.checked)} className="size-5 accent-copper"/>Mi dirección está en una vereda o zona rural</label>}
+            <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm sm:col-span-2" aria-live="polite">
+              <div className="flex flex-wrap justify-between gap-2"><b>{freightCost.label}</b><b>{freightCost.estimate?(freightCost.quoted?"Envío ":"Envío estimado ")+formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</b></div>
+              {!!freightCost.estimate&&!freightCost.quoted&&<p className="mt-1 text-xs">Wired confirma el valor según peso y volumen antes del pago final.</p>}
+            </div>
+            {office && <p className="rounded-xl bg-cyan-50 p-3 text-sm leading-relaxed sm:col-span-2">Reclama en una oficina de Interrapidísimo. Abonas <strong>$25.000</strong> en línea y pagas el saldo al recoger. Confirmaremos la oficina antes del despacho.</p>}
           </div> : <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Sin costo de envío ni recargo. Coordinamos por WhatsApp el lugar y la hora de recogida.</p>}
           <label className="mt-3 flex min-h-11 items-center gap-2 text-sm font-semibold"><input className="h-5 w-5 accent-copper" type="checkbox" checked={form.other} onChange={e=>update("other",e.target.checked)}/>Lo recibe otra persona</label>
           {form.other && <div className="grid gap-3 sm:grid-cols-2">
@@ -360,10 +374,10 @@ function OrderCheckout() {
           <div aria-live="polite" className="space-y-2 text-sm">
             {savings>0 && <div className="mb-2 rounded-lg bg-cyan-50 p-2 text-sm"><div className="flex justify-between text-slate-dark"><span>Antes</span><del>{formatCOP(subtotal+savings)}</del></div><div className="flex justify-between font-bold text-green"><span>Te ahorras</span><span>{formatCOP(savings)}</span></div></div>}
             <div className="flex justify-between"><span>Subtotal · IVA incluido</span><strong>{formatCOP(subtotal)}</strong></div>
-            <div className="flex justify-between"><span>Envío</span><span>{delivery?"Por cotizar":"Sin costo"}</span></div>
+            <div className="flex justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Envío estimado":"Envío"}</span><span>{freightCost.estimate?formatCOP(freightCost.estimate):freightCost.quoted?"Sin costo":"Por cotizar"}</span></div>
             {fee>0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(fee)}</span></div>}
-            <div className="flex items-center justify-between border-t border-hair pt-3 font-bold"><span>{delivery?"Total sin envío":"Total"}</span><strong className="text-xl">{formatCOP(total)}</strong></div>
-            {office && balance>=0 && <div className="rounded-xl bg-cyan-50 p-3"><div className="flex justify-between font-bold"><span>Anticipo</span>{formatCOP(deposit)}</div><div className="mt-1 flex flex-wrap justify-between"><span>Al reclamar</span>{formatCOP(balance)} + envío</div></div>}
+            <div className="flex items-center justify-between border-t border-hair pt-3 font-bold"><span>{freightCost.quoted?"Total":freightCost.estimate?"Total estimado":"Total sin envío"}</span><strong className="text-xl">{formatCOP(previewTotal)}</strong></div>
+            {office && balance>=0 && <div className="rounded-xl bg-cyan-50 p-3"><div className="flex justify-between font-bold"><span>Anticipo</span>{formatCOP(deposit)}</div><div className="mt-1 flex flex-wrap justify-between"><span>{!freightCost.quoted&&freightCost.estimate?"Saldo estimado":"Al reclamar"}</span>{formatCOP(previewTotal-deposit)}{!freightCost.quoted&&!freightCost.estimate?" + envío":""}</div></div>}
           </div>
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
           {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{subtotal<MIN_PRODUCTS?missingMinimum(subtotal):office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
