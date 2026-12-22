@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   let meta: { deliveryPending?:boolean; deliveryCity?:string; rewardDiscount?:number; rewardRate?:number; rewardTarget?:string; giftName?:string; catalogSavings?:number; requestId?: string; paymentChoice?: string; deposit?: number; fee?: number; shippingQuoted?: boolean; stockValidated?: boolean } = {};
   try { meta = JSON.parse(metaText || "{}"); } catch {}
   if (!order || !metaText || meta.requestId !== requestId) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
-  return NextResponse.json({ paymentStatus: order.paymentStatus, deliveryPending:!!meta.deliveryPending, deliveryCity:meta.deliveryCity,
+  return NextResponse.json({ paymentStatus: order.paymentStatus, cancelled:order.shipStatus==="CANCELLED", deliveryPending:!!meta.deliveryPending, deliveryCity:meta.deliveryCity,
     priceInfo:meta.catalogSavings===undefined?undefined:{catalog:meta.catalogSavings,discount:meta.rewardDiscount,rate:meta.rewardRate,target:meta.rewardTarget,gift:meta.giftName},
     depositPaid:order.paymentProvider === depositPaid, review: order.paymentProvider === depositReview,
     fee:meta.fee, deposit:meta.deposit, shippingQuoted:meta.shippingQuoted,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   META_CONSENT_ACCEPTED_EVENT,
@@ -9,22 +9,29 @@ import {
   trackMetaEvent,
 } from "@/lib/meta-events";
 
+import {Heat,HEAT_KEY} from "./Heat";
 type Choice = "accepted" | "rejected" | null;
 
 export function MetaPixelConsent() {
+  const [heat,setHeat]=useState(false);
+  const [ads,setAds]=useState(false);
+  const [maps,setMaps]=useState(false);
+  const seen=useRef("");
   const pathname = usePathname();
   const [choice, setChoice] = useState<Choice | undefined>(undefined);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(META_CONSENT_KEY);
-      setChoice(saved === "accepted" || saved === "rejected" ? saved : null);
+      const h=localStorage.getItem(HEAT_KEY);
+      setAds(saved==="accepted");setMaps(h==="accepted");setHeat(h==="accepted");
+      setChoice(h&&(saved==="accepted"||saved==="rejected")?saved:null);
     } catch {
       setChoice(null);
     }
 
     const openPreferences = () => {
-      try { localStorage.removeItem(META_CONSENT_KEY); } catch {}
+
       setChoice(null);
     };
     window.addEventListener("wt-meta-preferences", openPreferences);
@@ -33,15 +40,21 @@ export function MetaPixelConsent() {
 
   useEffect(() => {
     // Las navegaciones del App Router no recargan el documento: hay que contar cada ruta.
-    if (choice === "accepted") trackMetaEvent("PageView");
+    if(choice==="accepted"&&seen.current!==pathname&&trackMetaEvent("PageView"))seen.current=pathname;
+    if(choice==="rejected")seen.current="";
   }, [pathname, choice]);
 
-  const choose = (value: Exclude<Choice, null>) => {
+  const choose = (value: Exclude<Choice, null>, allowHeat:boolean) => {
+    setAds(value==="accepted");setMaps(allowHeat);
     try {
+      const revoke=localStorage.getItem(META_CONSENT_KEY)==="accepted"&&value==="rejected";
       localStorage.setItem(META_CONSENT_KEY, value);
+      localStorage.setItem(HEAT_KEY,allowHeat?"accepted":"rejected");
+      setHeat(allowHeat);
+      if(revoke)window.fbq?.("consent","revoke");
       setChoice(value);
       if (value === "accepted") {
-        initializeMetaPixel();
+        initializeMetaPixel();window.fbq?.("consent","grant");
         window.dispatchEvent(new Event(META_CONSENT_ACCEPTED_EVENT));
       }
     } catch {
@@ -50,7 +63,7 @@ export function MetaPixelConsent() {
     }
   };
 
-  if (choice !== null) return null;
+  if (choice !== null) return <Heat active={heat}/>;
 
   return (
     <section
@@ -61,22 +74,24 @@ export function MetaPixelConsent() {
     >
       <div className="max-w-[900px] mx-auto flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1">
-          <p className="font-semibold text-sm text-ink">Cookies de publicidad</p>
+          <p className="font-semibold text-sm text-ink">Preferencias de privacidad</p>
           <p id="wt-cookie-description" className="text-sm text-slate-dark mt-1">
-            Con tu permiso usamos el píxel de Meta para medir visitas y solicitudes de productos,
-            y mejorar nuestros anuncios. Rechazar no afecta tus compras.
+            Tú eliges qué podemos medir. Rechazar no afecta tus compras.
             {" "}<a href="/privacidad" className="underline text-copper">Política de privacidad</a>.
           </p>
+          <label className="mt-2 block text-sm"><input type="checkbox" checked={ads} onChange={e=>setAds(e.target.checked)}/> Meta Pixel · Visitas, carrito, pedidos y pagos para publicidad.</label>
+          <label className="mt-1 block text-sm"><input type="checkbox" checked={maps} onChange={e=>setMaps(e.target.checked)}/> Mapas de calor de Wired · Clics y desplazamiento agrupados en el catálogo, sin grabaciones.</label>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-          <button type="button" onClick={() => choose("rejected")}
-            className="min-h-12 rounded-lg border border-hair px-4 text-sm font-semibold text-ink">
+        <div className="grid grid-cols-3 gap-2 sm:max-w-[340px]">
+          <button type="button" onClick={() => choose("rejected",false)}
+            className="min-h-12 rounded-lg border border-hair px-1 text-sm font-semibold text-ink">
             Rechazar
           </button>
-          <button type="button" onClick={() => choose("accepted")}
-            className="min-h-12 rounded-lg bg-copper px-4 text-sm font-semibold text-white">
-            Aceptar
+          <button type="button" onClick={() => choose("accepted",true)}
+            className="min-h-12 rounded-lg bg-copper px-1 text-sm font-semibold text-white">
+            Aceptar todo
           </button>
+          <button type="button" className="min-h-12 rounded-lg border border-hair px-2 text-sm font-semibold" onClick={()=>choose(ads?"accepted":"rejected",maps)}>Guardar selección</button>
         </div>
       </div>
     </section>

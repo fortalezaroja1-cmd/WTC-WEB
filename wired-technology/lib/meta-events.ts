@@ -2,7 +2,7 @@
 
 // El ID es público; ningún token ni credencial de Meta se almacena aquí.
 export const META_PIXEL_ID = "1935627170946474";
-export const META_CONSENT_KEY = "wt_meta_pixel_consent_v1";
+export const META_CONSENT_KEY = "wt_meta_pixel_consent_v2";
 export const META_CONSENT_ACCEPTED_EVENT = "wt-meta-consent-accepted";
 
 type MetaParams = Record<string, string | number | string[] | undefined>;
@@ -52,16 +52,29 @@ export function initializeMetaPixel(): boolean {
   script.src = "https://connect.facebook.net/en_US/fbevents.js";
   document.head.appendChild(script);
 
+  fbq("set","autoConfig",false,META_PIXEL_ID);
   fbq("init", META_PIXEL_ID);
   return true;
 }
 
 // Solo transmite eventos después de la aceptación de cookies de publicidad.
-export function trackMetaEvent(event: string, params: MetaParams = {}): boolean {
+export function trackMetaEvent(event: string, params: MetaParams = {}, eventID?:string): boolean {
+  try {
   if (!initializeMetaPixel()) return false;
   const clean = Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== undefined),
   );
-  window.fbq?.("track", event, clean);
+  if(eventID)window.fbq?.("track",event,clean,{eventID});
+  else window.fbq?.("track", event, clean);
   return true;
+  } catch {return false}
+}
+
+export function reportPaidOrder(orderId:string,body:{paymentStatus:string;depositPaid?:boolean;review?:boolean;total:number;cancelled?:boolean}){
+ if(!orderId||body.paymentStatus!=="APPROVED"||body.depositPaid||body.review||body.cancelled||!(Number(body.total)>0))return;
+ const key="wt_paid_pixel_"+orderId;
+ try{
+  if(localStorage.getItem(key))return;
+  if(trackMetaEvent("Purchase",{currency:"COP",value:Number(body.total)},"wired-"+orderId))localStorage.setItem(key,"1");
+ }catch{}
 }

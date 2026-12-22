@@ -1,4 +1,5 @@
 "use client";
+import {trackMetaEvent} from "@/lib/meta-events";
 import {PriceLines} from "./PriceLines";
 import {activeRewards,rewardFor} from "@/lib/rewards";
 import {OrderProgress} from "./OrderProgress";
@@ -145,6 +146,7 @@ export function CartProvider({
         i === index ? { ...existing, qty: existing.qty + item.qty } : existing
       );
     });
+    trackMetaEvent("AddToCart",{content_ids:[item.sku],content_type:"product",num_items:item.qty,value:getPublicPrice(item.price,item.sku)*item.qty,currency:"COP"});
     setOpen(showDrawer);
   };
   const removeItem = (idx: number) => setItems(previous => previous.filter((_, i) => i !== idx));

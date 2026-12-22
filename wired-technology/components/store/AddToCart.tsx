@@ -12,7 +12,6 @@ import { useRouter } from "next/navigation";
 import { ShoppingCart, Plus, Minus, ArrowRight, CreditCard, PackagePlus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "./CartProvider";
 import { MIN_PRODUCTS, minimumMessage, formatCOP, getDiscountPricing, getPublicPrice, hasMarketplaceOffer, isInventoryTracked, isImported, quoteOnly, rangePrice } from "@/lib/utils";
-import { trackMetaEvent } from "@/lib/meta-events";
 
 interface Variant {
   id: string; name: string; sku: string; price: number; stock: number; image: string | null;
@@ -108,14 +107,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       image: curImage,
       slug: productSlug,
     });
-    trackMetaEvent("AddToCart", {
-      content_ids: [curSku],
-      content_type: "product",
-      content_name: displayName,
-      value: offer.current * qty,
-      currency: "COP",
-      num_items: qty,
-    });
+
     setQty(1);
   };
 
@@ -154,14 +146,7 @@ export function AddToCart({ productId, productName, productSku, productSlug, pro
       image: item.image,
       slug: item.slug,
     }));
-    trackMetaEvent("AddToCart", {
-      content_ids: [curSku, ...selectedBundleProducts.map((item) => item.sku)],
-      content_type: "product_group",
-      content_name: `Combinación: ${displayName}`,
-      value: bundleCurrent,
-      currency: "COP",
-      num_items: qty + selectedBundleProducts.length,
-    });
+
     setQty(1);
     setOpen(true);
   };

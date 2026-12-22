@@ -20,7 +20,7 @@ import {
 import { useCart } from "@/components/store/CartProvider";
 
 import { MIN_PRODUCTS, minimumMessage, missingMinimum, getDiscountPricing, orderSavings, formatCOP, getPublicPrice, waLink } from "@/lib/utils";
-import { trackMetaEvent } from "@/lib/meta-events";
+import { trackMetaEvent, reportPaidOrder, META_CONSENT_ACCEPTED_EVENT } from "@/lib/meta-events";
 
 const INPUT = "min-h-12 w-full min-w-0 scroll-mt-32 rounded-xl border border-hair aria-invalid:border-red-600 bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/20";
 
@@ -124,6 +124,7 @@ function OrderCheckout() {
               setResult(null);
               return;
             }
+            reportPaidOrder(savedResult.orderId,body);
             setResult({ ...savedResult, deliveryPending:body.deliveryPending,deliveryCity:body.deliveryCity,priceInfo:body.priceInfo||savedResult.priceInfo,depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
               paymentReady: body.paymentReady === true, shipping: Number(body.shipping ?? savedResult.shipping),
               total: Number(body.total ?? savedResult.total) });
@@ -151,10 +152,13 @@ function OrderCheckout() {
 
   useEffect(() => {
     if (checking || result || !items.length || checkoutTracked.current) return;
-    if (trackMetaEvent("InitiateCheckout", {
+    const send=()=>{if (!checkoutTracked.current&&trackMetaEvent("InitiateCheckout", {
       content_ids: items.map(item => item.sku), content_type: "product",
       num_items: itemCount, value: subtotal, currency: "COP",
-    })) checkoutTracked.current = true;
+    })) checkoutTracked.current = true;};
+    send();
+    window.addEventListener(META_CONSENT_ACCEPTED_EVENT,send);
+    return ()=>window.removeEventListener(META_CONSENT_ACCEPTED_EVENT,send);
   }, [items, itemCount, subtotal, checking, result]);
 
   const delivery = form.fulfillment === "DELIVERY";
@@ -193,6 +197,7 @@ function OrderCheckout() {
         if(!res.ok||!active)return;
         const info=await res.json();
         if(!active||!((info.paymentReady&&!result.paymentReady)||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
+        reportPaidOrder(result.orderId,info);
         setResult({...result,deliveryPending:info.deliveryPending,deliveryCity:info.deliveryCity,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
         setError("");
       }catch{}

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import AdminGlobalSearch from "@/components/AdminGlobalSearch";
 import {
-  Boxes,
+  Boxes, ChartColumn,
   ClipboardList,
   Package,
   Store,
@@ -26,6 +26,9 @@ const NAV = [
     label: "Inventario",
     icon: Package,
     permission: "inventory.view",
+  },
+  {
+    href: "/admin/analitica",label:"Mapas de calor",icon:ChartColumn,permission:"dashboard.view",
   },
   {
     href: "/admin/pedidos",

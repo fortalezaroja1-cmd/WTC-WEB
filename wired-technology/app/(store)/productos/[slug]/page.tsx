@@ -61,15 +61,16 @@ export default async function ProductoPage({ params }: { params: Promise<{ slug:
 
   if (!product || product.status !== "PUBLISHED"){
     const roll=rolls.find(r=>r.mode==="aluminio"&&r.slug===slug);
-    if(roll)return <RollDetails roll={roll}/>;
+    if(roll)return <><ProductViewTracker sku={roll.sku} name={roll.name} value={0}/><RollDetails roll={roll}/></>;
     notFound();
   }
 
   if(product.sku===rolls[0].sku){
     const prices=Object.fromEntries(product.variants.map(v=>[v.name,getDiscountPricing(Number(v.price),product.sku).current]));
-    return <RollDetails roll={{...rolls[0],name:product.name,description:product.description||"",prices,
+    const value=product.variants.length?Math.min(...Object.values(prices)):getDiscountPricing(Number(product.price),product.sku).current;
+    return <><ProductViewTracker sku={product.sku} name={product.name} value={value}/><RollDetails roll={{...rolls[0],name:product.name,description:product.description||"",prices,
       info:product.specs.map(({key,value})=>({key,value})),photos:product.images.map(i=>i.url),
-      amount:product.variants.length?Math.min(...Object.values(prices)):getDiscountPricing(Number(product.price),product.sku).current}}/>;
+      amount:value}}/></>;
   }
   const [settings, relatedProducts, bundleProducts] = await Promise.all([
     prisma.siteSetting.findMany(),
