@@ -28,7 +28,7 @@ const NAV = [
     permission: "inventory.view",
   },
   {
-    href: "/admin/analitica",label:"Mapas de calor",icon:ChartColumn,permission:"dashboard.view",
+    href: "/admin/mapas",label:"Mapas de calor",icon:ChartColumn,permission:"dashboard.view",
   },
   {
     href: "/admin/pedidos",

@@ -15,7 +15,7 @@ const CATALOG_PAGES = new Set([
   "/admin/productos",
   "/admin/pedidos",
   "/admin/inventario",
-  "/admin/analitica",
+  "/admin/mapas",
 ]);
 const CATALOG_APIS = new Set([
   "/api/admin/products",
@@ -135,7 +135,7 @@ function requiredPermission(
 ): Permission | null {
   if (pathname === "/admin/productos" || pathname === "/api/admin/products")
     return method === "GET" ? "products.view" : "products.manage";
-  if(pathname==="/admin/analitica"||pathname==="/api/admin/heat")return "dashboard.view";
+  if(pathname==="/admin/mapas"||pathname==="/api/admin/heat")return "dashboard.view";
   if (pathname === "/admin/inventario") return "inventory.view";
   if (pathname === "/admin/pedidos" || pathname === "/api/admin/orders")
     return method === "GET" ? "orders.view" : "orders.manage";

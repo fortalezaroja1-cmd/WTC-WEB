@@ -73,6 +73,12 @@ function OrderCheckout() {
   const [checking, setChecking] = useState(true);
   const [attempted, setAttempted] = useState(false);
   const checkoutTracked = useRef(false);
+  const verifiedPayment=useRef<(() => void)|null>(null);
+  useEffect(()=>{
+    const retry=()=>verifiedPayment.current?.();
+    window.addEventListener(META_CONSENT_ACCEPTED_EVENT,retry);
+    return ()=>window.removeEventListener(META_CONSENT_ACCEPTED_EVENT,retry);
+  },[]);
   const savings = orderSavings(items)+benefit.discount;
   const subtotal = benefit.net;
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
@@ -124,7 +130,8 @@ function OrderCheckout() {
               setResult(null);
               return;
             }
-            reportPaidOrder(savedResult.orderId,body);
+            verifiedPayment.current=()=>reportPaidOrder(savedResult.orderId,body);
+            verifiedPayment.current();
             setResult({ ...savedResult, deliveryPending:body.deliveryPending,deliveryCity:body.deliveryCity,priceInfo:body.priceInfo||savedResult.priceInfo,depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
               paymentReady: body.paymentReady === true, shipping: Number(body.shipping ?? savedResult.shipping),
               total: Number(body.total ?? savedResult.total) });
@@ -197,7 +204,8 @@ function OrderCheckout() {
         if(!res.ok||!active)return;
         const info=await res.json();
         if(!active||!((info.paymentReady&&!result.paymentReady)||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
-        reportPaidOrder(result.orderId,info);
+        verifiedPayment.current=()=>reportPaidOrder(result.orderId,info);
+        verifiedPayment.current();
         setResult({...result,deliveryPending:info.deliveryPending,deliveryCity:info.deliveryCity,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
         setError("");
       }catch{}
@@ -285,7 +293,7 @@ function OrderCheckout() {
   if (!items.length && !result) return rollCount?<div className="mx-auto max-w-lg p-5"><Link href="/categorias/cables-y-alambres">← Seguir comprando</Link><h1 className="mt-4 text-xl font-bold">Tu carrito</h1><RollLines nine/><RollLines/></div>:<EmptyCart />;
   if (result) return <CheckoutResult result={result} whatsapp={whatsapp} busy={busy} error={error}
     onPay={async () => { setBusy(true); setError(""); try { await openPayment(result.orderId, result.requestId,result.total); } catch (payError) { setError(payError instanceof Error ? payError.message : "No pudimos abrir el pago."); } finally { setBusy(false); } }}
-    onNewOrder={() => { localStorage.removeItem("wt_checkout_result"); localStorage.removeItem("wt_checkout_request_id"); const fresh = crypto.randomUUID(); localStorage.setItem("wt_checkout_request_id", fresh); setRequestId(fresh); setAttempted(false); setError(""); if (!result.cartKey || result.cartKey === cartSignature(items)) clearCart(); setResult(null); }} />;
+    onNewOrder={() => { verifiedPayment.current=null;checkoutTracked.current=false;localStorage.removeItem("wt_checkout_result"); localStorage.removeItem("wt_checkout_request_id"); const fresh = crypto.randomUUID(); localStorage.setItem("wt_checkout_request_id", fresh); setRequestId(fresh); setAttempted(false); setError(""); if (!result.cartKey || result.cartKey === cartSignature(items)) clearCart(); setResult(null); }} />;
 
   return (
     <div className="mx-auto max-w-[1040px] px-4 pb-24 pt-4 sm:px-6">
