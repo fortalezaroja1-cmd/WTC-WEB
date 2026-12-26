@@ -1,3 +1,4 @@
+import {enabled as mercadoPago} from "@/lib/mp-checkout";
 import {verify as verifyArcade} from "@/lib/arcade-server";
 import {campaign,activeRewards,rewardFor} from "@/lib/rewards";
 import {freight} from "@/lib/shipping-zones";
@@ -307,7 +308,7 @@ export async function POST(req: NextRequest) {
       };
 
       const paymentMethod = paymentChoice === "IION"
-        ? "iion pay — pendiente de enlace de pago"
+        ? (mercadoPago?"Mercado Pago · pendiente de enlace":"iion pay — pendiente de enlace de pago")
         : paymentChoice === "PAY_LATER"
           ? "Pago al recibir — sujeto a confirmación"
           : quick ? "Transferencia · comprobante por WhatsApp" : "Por confirmar con asesor";

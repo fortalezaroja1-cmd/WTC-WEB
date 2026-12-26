@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   try {
     await prisma.$transaction(async (tx) => {
       await tx.paymentWebhookEvent.create({ data: { id: eventId, event, orderId: order?.id, payload: body } });
-      if (!order) return;
+      if (!order||order.paymentProvider?.startsWith("MP_")) return;
       if (order.paymentProvider?.startsWith("IION_DEPOSIT") || reference.startsWith("ANT-")) {
         if (order.paymentProvider !== depositOpen && order.paymentProvider !== depositPaid) return;
         const success = event === "payment.completed";

@@ -1,4 +1,5 @@
 "use client";
+import {useGateway} from "@/components/store/Gateway";
 
 import {DeliveryAfterPayment} from "@/components/store/DeliveryAfterPayment";
 import {PriceLines} from "@/components/store/PriceLines";
@@ -33,7 +34,7 @@ type FormState = {
 };
 type ResultState = {
   deposit?:number; fee?:number; depositPaid?:boolean; review?:boolean; shippingQuoted?:boolean;
-  paid?: boolean; cartKey?: string;
+  gateway?:string;waiting?:boolean;paid?: boolean; cartKey?: string;
   orderNumber: string; orderId: string; requestId: string; subtotal: number;
   shipping: number; total: number; paymentReady: boolean; customer: FormState;
   rewardLabel?:string; deliveryPending?:boolean; deliveryCity?:string; priceInfo?:{catalog?:number;discount?:number;rate?:number;target?:string;gift?:string};
@@ -60,6 +61,7 @@ function CheckoutMode(){
 }
 
 function OrderCheckout() {
+  const gateway=useGateway();
   const {count:rollCount,nineCount}=useRollCart();
   const { gameProof,benefit,panel,giftChoices,items, updateQty, removeItem, clearCart, whatsapp, recommendations } = useCart();
   const [remember,setRemember]=useState(false);
@@ -132,7 +134,7 @@ function OrderCheckout() {
             }
             verifiedPayment.current=()=>reportPaidOrder(savedResult.orderId,body);
             verifiedPayment.current();
-            setResult({ ...savedResult, deliveryPending:body.deliveryPending,deliveryCity:body.deliveryCity,priceInfo:body.priceInfo||savedResult.priceInfo,depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
+            setResult({ ...savedResult,gateway:body.gateway,waiting:body.waiting, deliveryPending:body.deliveryPending,deliveryCity:body.deliveryCity,priceInfo:body.priceInfo||savedResult.priceInfo,depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
               paymentReady: body.paymentReady === true, shipping: Number(body.shipping ?? savedResult.shipping),
               total: Number(body.total ?? savedResult.total) });
           })
@@ -177,7 +179,7 @@ function OrderCheckout() {
   const previewTotal=total+freightCost.estimate-freightCost.amount;
   const instant=office||freightCost.quoted;
   const fast=delivery&&!office&&method==="IION"&&!form.rural&&freightCost.quoted;
-  const onlineDetail=instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. Elige el municipio para calcular el envío.";
+  const onlineDetail=gateway==="Mercado Pago"?(instant?"Elige tu medio en Mercado Pago. Sin recargo.":"Elige tu municipio para calcular el envío."):instant?"Paga ahora por PSE, Nequi o Bancolombia. Sin recargo.":"PSE, Nequi o Bancolombia. Elige el municipio para calcular el envío.";
   const belowMinimum = subtotal < MIN_PRODUCTS || (office ? balance < 0 : !delivery && method === "IION" && subtotal < 5000);
   const waitForCity=delivery&&!office&&method==="IION"&&!form.rural&&form.city.trim().length<2;
   const errors = validate(form,fast||waitForCity);
@@ -203,10 +205,10 @@ function OrderCheckout() {
         const res=await fetch("/api/checkout-payment?"+params,{cache:"no-store",signal:AbortSignal.timeout(10000)});
         if(!res.ok||!active)return;
         const info=await res.json();
-        if(!active||!((info.paymentReady&&!result.paymentReady)||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
+        if(!active||!(info.waiting!==result.waiting||(info.paymentReady&&!result.paymentReady)||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
         verifiedPayment.current=()=>reportPaidOrder(result.orderId,info);
         verifiedPayment.current();
-        setResult({...result,deliveryPending:info.deliveryPending,deliveryCity:info.deliveryCity,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
+        setResult({...result,gateway:info.gateway,waiting:info.waiting,deliveryPending:info.deliveryPending,deliveryCity:info.deliveryCity,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
         setError("");
       }catch{}
     };
@@ -344,7 +346,7 @@ function OrderCheckout() {
               <datalist id="towns">{Array.from(new Set([...shippingTowns,...towns])).sort((a,b)=>a.localeCompare(b,"es")).map(t=><option key={t} value={t}/>)}</datalist>
             </div>
             {!office&&<label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.rural} onChange={e=>update("rural",e.target.checked)} className="size-5 accent-copper"/>Mi dirección está en una vereda o zona rural</label>}
-            {fast&&<p className="text-sm font-semibold text-copper sm:col-span-2">Al volver de Iion Pay, completa tu dirección de entrega en {form.city}.</p>}
+            {fast&&<p className="text-sm font-semibold text-copper sm:col-span-2">Al volver de {gateway}, completa tu dirección de entrega en {form.city}.</p>}
             <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-sm sm:col-span-2" aria-live="polite">
               <div className="flex flex-wrap justify-between gap-2"><b>{freightCost.label}</b><b>{freightCost.estimate?(freightCost.quoted?"Envío ":"Envío estimado ")+formatCOP(freightCost.estimate):freightCost.quoted?"Gratis":"Por cotizar"}</b></div>
               {!!freightCost.estimate&&!freightCost.quoted&&<p className="mt-1 text-xs">Wired confirma el valor según peso y volumen antes del pago final.</p>}
@@ -366,7 +368,7 @@ function OrderCheckout() {
           <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><Wallet size={20} className="text-copper"/>Método de pago</h2>
           <div className="space-y-2">
           {([
-            ["IION",CreditCard,"Pagar en línea con Iion Pay",onlineDetail],
+            ["IION",CreditCard,"Pagar en línea con "+gateway,onlineDetail],
             ["PAY_LATER",Banknote,delivery?"Contraentrega":"Pagar en Wired",!delivery?"Sin envío ni recargo de recaudo.":office?"Abona $25.000 y paga el saldo al recoger. Incluye recargo del 4% sobre productos.":"Paga al recibir. Recargo del 4% sobre los productos."],
             ["WHATSAPP",Landmark,"Consignación o transferencia","Sin recargo. Solicita los datos de Wired y envía el comprobante por WhatsApp."],
           ] as const).map(([code,Icon,title,detail])=>office && code!=="PAY_LATER" ? null :
@@ -419,9 +421,9 @@ function OrderCheckout() {
           {error && <p className="mt-3 flex gap-2 text-sm text-alert" role="alert"><AlertCircle size={18} className="shrink-0" />{error}</p>}
           {belowMinimum && <p role="alert" className="mt-3 text-sm text-alert">{subtotal<MIN_PRODUCTS?missingMinimum(subtotal):office?"El pedido debe cubrir el anticipo de $25.000.":"El pago mínimo es $5.000."} <Link href="/productos" className="underline">Agregar productos</Link></p>}
           <button type="submit" disabled={busy || !items.length || belowMinimum} className="mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-neon px-5 font-bold text-graphite shadow-md transition hover:bg-cyan-200 disabled:opacity-60">
-            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? "Abonar $25.000 →" : method==="IION" ? (instant?`Pagar ${formatCOP(total)} con Iion Pay →`:"Solicitar total para pagar →") : method==="WHATSAPP"?"Continuar con transferencia →":delivery?"Confirmar contraentrega →":"Confirmar recogida →"}
+            {busy ? <><Loader2 className="animate-spin" size={19} /> Procesando…</> : office ? "Abonar $25.000 →" : method==="IION" ? (instant?`Pagar ${formatCOP(total)} con ${gateway} →`:"Solicitar total para pagar →") : method==="WHATSAPP"?"Continuar con transferencia →":delivery?"Confirmar contraentrega →":"Confirmar recogida →"}
           </button>
-          <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><LockKeyhole size={14}/>{office||method==="IION"?(instant?"Pago seguro con Iion Pay":"El pago se habilitará aquí al confirmar el pedido."):"Sin cobro en este paso"}</p>
+          <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><LockKeyhole size={14}/>{office||method==="IION"?(instant?"Pago seguro con "+gateway:"El pago se habilitará aquí al confirmar el pedido."):"Sin cobro en este paso"}</p>
           <p className="mt-3 text-center text-xs text-muted">Al confirmar aceptas las <Link className="underline" href="/politicas-comerciales" target="_blank">políticas comerciales</Link> de Wired.</p>
         </fieldset>
       </form>
@@ -463,6 +465,8 @@ function Field({ label, children, error }: { label: string; children: React.Reac
   return <label className="block min-w-0 text-sm font-semibold text-slate-dark">{label}<span className="mt-1 block">{children}</span>{error && <span role="alert" className="mt-1 block text-xs text-red-700">{error}</span>}</label>;
 }
 function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { result: ResultState; whatsapp: string; onPay: () => void; busy: boolean; error: string; onNewOrder: () => void }) {
+  const currentGateway=useGateway();
+  const gateway=result.gateway||currentGateway;
   const [saved,setSaved]=useState(false);
   const priced = result.shippingQuoted || result.customer.fulfillment==="PICKUP";
   const transfer = result.customer.method==="WHATSAPP";
@@ -470,8 +474,8 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
   const message = [`Hola Wired, registré el pedido ${result.orderNumber}.`, transfer?"Quiero confirmar el total y los datos para la transferencia. Enviaré el comprobante por aquí.":result.deposit?"Quiero confirmar la oficina, el abono y el saldo.":cod?"Quiero confirmar mi pedido contraentrega.":"Quiero confirmar el total y el pago en línea."].join(" ");
   return <div className="mx-auto max-w-[680px] px-4 py-10 sm:py-16"><section className="rounded-3xl border border-hair bg-white p-5 text-center shadow-lg sm:p-9">
     {result.paid ? <CheckCircle2 className="mx-auto text-green" size={54} /> : <PackageCheck className="mx-auto text-copper" size={54} />}
-    <h1 className="mt-4 font-display text-3xl font-bold">{result.paid ? "Pago aprobado" : result.depositPaid ? "Anticipo recibido" : result.review ? "Anticipo en revisión" : result.paymentReady ? "Pedido listo para pagar" : transfer || (cod&&!result.deposit) ? "Pedido registrado" : "Pendiente de confirmación"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
-    <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit && !result.paymentReady ? "Al confirmar el pedido podrás abonar en esta página." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con Iion Pay." : "Estamos confirmando el envío. Aquí aparecerán el total final y el botón de pago. Puedes volver a esta página desde este dispositivo."}</p>
+    <h1 className="mt-4 font-display text-3xl font-bold">{result.paid ? "Pago aprobado" : result.depositPaid ? "Anticipo recibido" : result.review ? "Pago en revisión" : result.waiting ? "Pago en proceso" : result.paymentReady ? "Pedido listo para pagar" : transfer || (cod&&!result.deposit) ? "Pedido registrado" : "Pendiente de confirmación"}</h1><p className="mt-2 font-mono text-sm font-bold text-muted">{result.orderNumber}</p>
+    <p className="mt-3 text-sm text-muted">{result.paid ? "Recibimos el pago completo." : result.waiting ? "Mercado Pago está procesando tu pago. Evita pagar de nuevo." : result.review || error ? "Consulta el estado con Wired antes de volver a pagar." : result.depositPaid ? "Descontamos tu anticipo. Paga el saldo al reclamar en oficina." : result.deposit && !result.paymentReady ? "Al confirmar el pedido podrás abonar en esta página." : result.deposit ? "Completa el anticipo de $25.000 una sola vez. Si ya pagaste, actualiza para verificar." : transfer ? "Confirma el total y los datos bancarios por WhatsApp. Envía el comprobante en ese chat para verificarlo." : result.customer.fulfillment==="PICKUP" && cod ? "Paga al recoger en Wired. Coordinaremos la hora por WhatsApp." : cod ? "Paga al recibir. Te contactaremos para confirmar la entrega." : result.paymentReady ? "Completa el pago con "+gateway+"." : "Estamos confirmando el envío. Aquí aparecerán el total final y el botón de pago. Puedes volver a esta página desde este dispositivo."}</p>
     {result.paid&&result.deliveryPending&&!saved&&<><DeliveryAfterPayment city={result.deliveryCity||""} requestId={result.requestId} orderId={result.orderId} onSaved={()=>{setSaved(true);try{const old=JSON.parse(localStorage.getItem("wt_checkout_result")||"{}");if(old.orderId===result.orderId)localStorage.setItem("wt_checkout_result",JSON.stringify({...old,deliveryPending:false}))}catch{}}}/><a href={waLink(whatsapp,"Necesito ayuda con la dirección del pedido "+result.orderNumber)} target="_blank" rel="noopener noreferrer" className="text-sm underline">Ayuda con la entrega</a></>}
     {result.paid&&result.deliveryCity&&(saved||!result.deliveryPending)&&<p role="status" className="mt-4 font-bold text-green">Dirección de entrega registrada</p>}
     <div className="mt-5 space-y-2 rounded-xl bg-paper p-4 text-left text-sm">
@@ -484,7 +488,7 @@ function CheckoutResult({ result, whatsapp, onPay, busy, error, onNewOrder }: { 
       {!!result.deposit && !result.paid && <><div className="flex justify-between">{result.depositPaid?"Anticipo recibido":"Anticipo requerido"}<strong>{formatCOP(result.deposit)}</strong></div><div className="flex flex-wrap justify-between">Saldo tras el abono<strong>{formatCOP(result.total-result.deposit)}{!priced && " + envío"}</strong></div></>}
     </div>
     {!result.paid && !result.depositPaid && !result.review && (!!result.deposit || result.customer.method==="IION") && <button className="mt-4 text-sm font-bold underline" onClick={()=>window.location.reload()}>Actualizar estado del pedido</button>}
-    {!result.paid && result.paymentReady && <button type="button" onClick={onPay} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-4 font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="animate-spin" size={19} /> : <Wallet size={19} />} {result.deposit?"Abonar $25.000":`Pagar ${formatCOP(result.total)} con Iion Pay`}</button>}
+    {!result.paid && result.paymentReady && <button type="button" onClick={onPay} disabled={busy} className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-copper px-4 font-bold text-white disabled:opacity-60">{busy ? <Loader2 className="animate-spin" size={19} /> : <Wallet size={19} />} {result.deposit?"Abonar $25.000":`Pagar ${formatCOP(result.total)} con ${gateway}`}</button>}
     {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-alert">{error}</p>}
     {transfer && !result.paid && <a href={waLink(whatsapp, message)} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-green px-4 font-bold text-green"><MessageCircle size={18} /> {transfer?"Coordinar transferencia por WhatsApp":"Hablar con un asesor"}</a>}
     {(!result.paid||!result.deliveryPending||saved)&&<button type="button" onClick={onNewOrder} className="mt-3 min-h-12 w-full text-sm font-semibold text-muted underline underline-offset-4">Hacer otro pedido</button>}

@@ -201,7 +201,8 @@ export async function PUT(req: NextRequest) {
 
         const parsed = parseNotes(current.notes);
         const meta = parsed.meta;
-        if (meta.deposit && (current.paymentProvider !== depositPaid || !meta.shippingQuoted)) throw new Error("DEPOSIT_PENDING");
+        if (current.paymentProvider?.startsWith("MP_")&&!["MP_PAID","MP_DEPOSIT_PAID"].includes(current.paymentProvider))throw new Error("DEPOSIT_PENDING");
+        if (meta.deposit && (![depositPaid,"MP_DEPOSIT_PAID"].includes(current.paymentProvider||"") || !meta.shippingQuoted)) throw new Error("DEPOSIT_PENDING");
         const availability = getAvailability(current);
         const shortages = availability.filter((x: any) => !x.ok);
 
@@ -323,6 +324,7 @@ export async function PUT(req: NextRequest) {
       meta.deliveryPending=false;
       historyEntries.push("Dirección de entrega verificada por el equipo");
     }
+    if(current.paymentProvider?.startsWith("MP_")&&!["MP_PAID","MP_DEPOSIT_PAID"].includes(current.paymentProvider)&&(guide||paymentStatus||["APPROVED","READY","PREPARING","SHIPPED","DELIVERED"].includes(shipStatus)))return NextResponse.json({error:"Primero verifica el cobro en Mercado Pago."},{status:409});
     if(meta.deliveryPending&&(guide||["READY","PREPARING","SHIPPED","DELIVERED"].includes(shipStatus)))return NextResponse.json({error:"Falta que el cliente complete su dirección después del pago."},{status:409});
     if (shipStatus === "APPROVED" && !meta.inventoryApplied) {
       return NextResponse.json(
@@ -340,7 +342,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    if (meta.deposit && (paymentStatus === "APPROVED" || ["READY","PREPARING","SHIPPED","DELIVERED"].includes(shipStatus)) && (current.paymentProvider !== depositPaid || !meta.shippingQuoted)) return NextResponse.json({error:"Verifica anticipo y flete primero."},{status:409});
+    if (meta.deposit && (paymentStatus === "APPROVED" || ["READY","PREPARING","SHIPPED","DELIVERED"].includes(shipStatus)) && (![depositPaid,"MP_DEPOSIT_PAID"].includes(current.paymentProvider||"") || !meta.shippingQuoted)) return NextResponse.json({error:"Verifica anticipo y flete primero."},{status:409});
     if (paymentStatus) {
       data.paymentStatus = paymentStatus;
       historyEntries.push(`Pago: ${paymentStatus}`);
@@ -369,6 +371,7 @@ export async function PUT(req: NextRequest) {
       if (!Number.isFinite(quotedShipping) || quotedShipping < 0 || quotedShipping > 100000000) {
         return NextResponse.json({ error: "Valor de envío inválido" }, { status: 400 });
       }
+      if(current.paymentProvider?.startsWith("MP_")&&Number(current.shipping)!==quotedShipping)return NextResponse.json({error:"No puedes cambiar el envío de un cobro de Mercado Pago ya generado."},{status:409});
       data.shipping = quotedShipping;
       data.total = Number(current.subtotal) + Number(meta.fee || 0) + quotedShipping;
       meta.shippingQuoted = true;

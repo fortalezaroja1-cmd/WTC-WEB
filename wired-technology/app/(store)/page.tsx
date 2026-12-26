@@ -1,3 +1,4 @@
+import {enabled as mercadoPago} from "@/lib/mp-checkout";
 import {kitCover} from "@/lib/combos";
 import { WiredClock } from "@/components/store/WiredClock";
 import { galleryUrl } from "@/lib/gallery-url";
@@ -217,7 +218,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      <section className="bg-[#f5f6f8] py-14"><div className="mx-auto max-w-[1180px] px-5"><IionPaymentMethods /></div></section>
+      <section className="bg-[#f5f6f8] py-14"><div className="mx-auto max-w-[1180px] px-5">{mercadoPago?<div className="rounded-2xl bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Paga con Mercado Pago</h2><p>Elige tu medio de pago al finalizar la compra y vuelve a Wired para consultar el estado de tu pedido.</p></div>:<IionPaymentMethods />}</div></section>
 
       <section className="bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-[1320px] px-5">

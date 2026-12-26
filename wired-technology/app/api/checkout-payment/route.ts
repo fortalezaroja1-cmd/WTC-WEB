@@ -1,3 +1,4 @@
+import {enabled,isMP,prepare} from "@/lib/mp-checkout";
 import { depositPaid, depositOpen, depositReview, OFFICE_DEPOSIT, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -14,11 +15,12 @@ export async function GET(req: NextRequest) {
   let meta: { deliveryPending?:boolean; deliveryCity?:string; rewardDiscount?:number; rewardRate?:number; rewardTarget?:string; giftName?:string; catalogSavings?:number; requestId?: string; paymentChoice?: string; deposit?: number; fee?: number; shippingQuoted?: boolean; stockValidated?: boolean } = {};
   try { meta = JSON.parse(metaText || "{}"); } catch {}
   if (!order || !metaText || meta.requestId !== requestId) return NextResponse.json({ error: "Pedido no encontrado" }, { status: 404 });
-  return NextResponse.json({ paymentStatus: order.paymentStatus, cancelled:order.shipStatus==="CANCELLED", deliveryPending:!!meta.deliveryPending, deliveryCity:meta.deliveryCity,
+  const waiting=order.paymentProvider==="MP_WAIT",review=[depositReview,"MP_REVIEW"].includes(order.paymentProvider||""),received=[depositPaid,"MP_DEPOSIT_PAID"].includes(order.paymentProvider||"");
+  return NextResponse.json({ waiting,gateway:isMP(order.paymentProvider)||(!order.paymentProvider&&enabled)?"Mercado Pago":"Iion Pay",paymentStatus: order.paymentStatus, cancelled:order.shipStatus==="CANCELLED", deliveryPending:!!meta.deliveryPending, deliveryCity:meta.deliveryCity,
     priceInfo:meta.catalogSavings===undefined?undefined:{catalog:meta.catalogSavings,discount:meta.rewardDiscount,rate:meta.rewardRate,target:meta.rewardTarget,gift:meta.giftName},
-    depositPaid:order.paymentProvider === depositPaid, review: order.paymentProvider === depositReview,
+    depositPaid:received,review,
     fee:meta.fee, deposit:meta.deposit, shippingQuoted:meta.shippingQuoted,
-    paymentReady: onlineAllowed(meta) && order.shipStatus !== "CANCELLED" && order.paymentStatus === "PENDING" && order.paymentProvider !== depositPaid && order.paymentProvider !== depositReview,
+    paymentReady: onlineAllowed(meta) && order.shipStatus !== "CANCELLED" && order.paymentStatus === "PENDING" && !waiting&&!received&&!review,
     shipping: meta.shippingQuoted ? Number(order.shipping) : null,
     total: Number(order.total) });
 }
@@ -45,6 +47,10 @@ export async function POST(req: NextRequest) {
     if (office && order.iionPaymentId) return NextResponse.json({error:"Hay un anticipo anterior. Contacta a Wired para revisarlo antes de volver a pagar."},{status:409});
     const amount = office ? OFFICE_DEPOSIT : Math.round(Number(order.total));
     if (!Number.isFinite(amount) || amount < 5000) return NextResponse.json({ error: "El total debe ser de al menos $5.000" }, { status: 400 });
+    if(isMP(order.paymentProvider)||(enabled&&!order.iionPaymentId)){
+      if(!office&&bodyTotal!==amount)return NextResponse.json({error:"Actualiza el total del pedido."},{status:409});
+      return await prepare(order,office);
+    }
     const payment = await createIionCollect({
       reference: office ? `ANT-${order.number}` : order.number,
       idempotencyKey: office ? `deposit-${order.id}` : `catalog-${order.id}-${order.updatedAt.getTime()}`,

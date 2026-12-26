@@ -20,6 +20,7 @@ const CATALOG_PAGES = new Set([
 const CATALOG_APIS = new Set([
   "/api/admin/products",
   "/api/admin/orders",
+  "/api/admin/payment-link",
   "/api/admin/sales-users",
   "/api/admin/session",
   "/api/admin/heat",
@@ -139,6 +140,7 @@ function requiredPermission(
   if (pathname === "/admin/inventario") return "inventory.view";
   if (pathname === "/admin/pedidos" || pathname === "/api/admin/orders")
     return method === "GET" ? "orders.view" : "orders.manage";
+  if (pathname === "/api/admin/payment-link")return "orders.manage";
   if (pathname === "/api/admin/sales-users") return "orders.view";
   if (pathname === "/api/upload") return "products.manage";
   return null;

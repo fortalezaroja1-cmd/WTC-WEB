@@ -64,7 +64,7 @@ export default function PedidosAdmin() {
     setBusy("payment");
     setActionError("");
     try {
-      const response = await fetch("/api/admin/iion", {
+      const response = await fetch("/api/admin/payment-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId: cur.id }),
@@ -262,7 +262,7 @@ export default function PedidosAdmin() {
                   {cur.workflow?.catalogSavings!=null?<PriceLines net={Number(cur.subtotal)} catalog={cur.workflow.catalogSavings} discount={cur.workflow.rewardDiscount} rate={cur.workflow.rewardRate} target={cur.workflow.rewardTarget} gift={cur.workflow.giftName}/>:<p>Subtotal {formatCOP(Number(cur.subtotal))} {cur.workflow?.rewardLabel}</p>}
                   <p className="font-semibold">{cur.paymentMethod}</p>
                   {cur.workflow?.fee > 0 && <div className="flex justify-between"><span>Contraentrega (4%)</span><span>{formatCOP(cur.workflow.fee)}</span></div>}
-                  {cur.workflow?.office && <p className="rounded-lg bg-orange-50 p-3 font-bold">Oficina Interrapidísimo · {cur.paymentProvider === depositPaid ? <>Abono de $25.000 recibido. {cur.paymentStatus === "APPROVED" ? "Pagado" : <>Saldo {formatCOP(Number(cur.total)-cur.workflow.deposit)} {shippingPending(cur) && "+ flete"}</>}</> : cur.paymentProvider === depositReview ? "Revisar anticipo antes de despachar" : "Anticipo pendiente de $25.000"}</p>}
+                  {cur.workflow?.office && <p className="rounded-lg bg-orange-50 p-3 font-bold">Oficina Interrapidísimo · {[depositPaid,"MP_DEPOSIT_PAID"].includes(cur.paymentProvider) ? <>Abono de $25.000 recibido. {cur.paymentStatus === "APPROVED" ? "Pagado" : <>Saldo {formatCOP(Number(cur.total)-cur.workflow.deposit)} {shippingPending(cur) && "+ flete"}</>}</> : cur.paymentProvider === depositReview ? "Revisar anticipo antes de despachar" : "Anticipo pendiente de $25.000"}</p>}
                   <div className="flex justify-between"><span className="text-muted">Envío</span><span className={shippingPending(cur) ? "font-semibold text-copper" : ""}>{shippingPending(cur) ? "Por cotizar" : formatCOP(Number(cur.shipping))}</span></div>
                   <div className="flex justify-between font-bold pt-2 border-t border-hair"><span>{shippingPending(cur) ? "Total final" : "Total"}</span><span className="font-display text-copper">{shippingPending(cur) ? "Por confirmar" : formatCOP(Number(cur.total))}</span></div>
                 </div>
@@ -361,7 +361,7 @@ export default function PedidosAdmin() {
 
               {(!cur.workflow?.paymentChoice || cur.workflow.paymentChoice === "IION") && <>
               <section className="rounded-xl border border-hair p-4">
-                <div className="font-mono text-[11px] tracking-[.16em] uppercase text-copper font-semibold mb-2">Cobro con iion pay</div>
+                <div className="font-mono text-[11px] tracking-[.16em] uppercase text-copper font-semibold mb-2">Cobro en línea</div>
                 <p className="text-xs text-muted mb-3">Genera el enlace únicamente después de confirmar stock y valor del envío.</p>
                 <button
                   type="button"
