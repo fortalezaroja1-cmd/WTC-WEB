@@ -7,6 +7,7 @@ import { checkoutTerms, onlineAllowed } from "@/lib/checkout-terms";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { syncLeadStageByPhone } from "@/lib/sales-agent";
+import { enqueueCreatedOrder } from "@/lib/wired-web-crm-bridge/checkout";
 import { getDiscountPricing, MIN_PRODUCTS, missingMinimum, getPublicPrice, isInventoryTracked, usesSharedProductInventory, IVA_RATE, isImported, quoteOnly, rangePrice } from "@/lib/utils";
 
 type OrderMeta = {
@@ -339,6 +340,9 @@ export async function POST(req: NextRequest) {
           } },
         },
       });
+
+      // Pilot disabled by default; when isolated and enabled, the event commits atomically with the order.
+      await enqueueCreatedOrder(tx, order, { phone: customerPhone });
 
       await tx.notification.create({
         data: {
