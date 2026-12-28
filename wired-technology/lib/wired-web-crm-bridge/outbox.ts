@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { canonicalJSON, payloadHash, type BridgeEvent } from './events';
+import { canonicalJSON, payloadHash, type BridgeEvent, type DeliveryEvent, withdrawalEvent } from './events';
 
 export type SqlValue = string | number | boolean | Date | null;
 export interface SqlClient {
@@ -13,7 +13,30 @@ export function fromPrisma(tx: { $queryRawUnsafe<T>(sql: string, ...values: SqlV
 }
 
 const TABLE = 'public.wired_web_crm_outbox';
-export async function enqueue(tx: SqlClient, event: BridgeEvent): Promise<'inserted' | 'duplicate'> {
+export function enqueue(tx: SqlClient, event: BridgeEvent) {
+  if (event.type !== 'order.upsert' && event.type !== 'lead.upsert') throw new Error('Unexpected commerce event');
+  return enqueueDelivery(tx, event);
+}
+
+/** No browser endpoint. The caller must verify the withdrawal against its owner.
+ * A typed order ID alone is not authorization. Only ACKed synthetic orders qualify. */
+export async function enqueueVerifiedWithdrawal(
+  tx: SqlClient, record: { orderId:string; originalEventId:string; withdrawnAt:string },
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<'inserted'|'duplicate'|'disabled'> {
+  if (env.WIRED_ATTRIBUTION_QA !== 'isolated-local' || env.WIRED_WEB_CRM_BRIDGE_SCOPE !== 'isolated-local' ||
+      env.WIRED_WEB_CRM_BRIDGE_ENQUEUE !== 'true' || env.NODE_ENV === 'production' || env.VERCEL ||
+      env.VERCEL_ENV || env.VERCEL_TARGET_ENV) return 'disabled';
+  const event = withdrawalEvent(record.orderId,record.withdrawnAt);
+  const prior = await tx.query<{event_id: string}>(`
+    SELECT event_id FROM ${TABLE} WHERE event_id=$1 AND aggregate_id=$2 AND event_type='order.upsert'
+       AND revision=1 AND state='sent' AND (payload->>'occurredAt')::timestamptz <= $3::timestamptz
+       AND $3::timestamptz <= clock_timestamp() FOR UPDATE`, [record.originalEventId,event.aggregateId,event.occurredAt]);
+  if (prior.rows.length !== 1) throw new Error('Withdrawal needs an exact delivered order');
+  return enqueueDelivery(tx,event);
+}
+
+async function enqueueDelivery(tx: SqlClient, event: DeliveryEvent): Promise<'inserted' | 'duplicate'> {
   const hash = payloadHash(event);
   const result = await tx.query<{event_id: string}>(`
     INSERT INTO ${TABLE} (event_id,event_type,aggregate_id,revision,payload,payload_hash)
@@ -26,8 +49,8 @@ export async function enqueue(tx: SqlClient, event: BridgeEvent): Promise<'inser
   return 'duplicate';
 }
 
-export type Claimed = { event: BridgeEvent; token: string; attempts: number; maxAttempts: number };
-type ClaimedRow = { payload: BridgeEvent; lease_token: string; attempts: number; max_attempts: number; payload_hash: string };
+export type Claimed = { event: DeliveryEvent; token: string; attempts: number; maxAttempts: number };
+type ClaimedRow = { payload: DeliveryEvent; lease_token: string; attempts: number; max_attempts: number; payload_hash: string };
 export async function claimOne(db: SqlClient, leaseMs = 60_000): Promise<Claimed | null> {
   if (!Number.isInteger(leaseMs) || leaseMs < 100 || leaseMs > 900_000) throw new Error('Invalid lease duration');
   const token = randomUUID();
@@ -54,9 +77,11 @@ export async function claimOne(db: SqlClient, leaseMs = 60_000): Promise<Claimed
   }
   return {event:row.payload,token:row.lease_token,attempts:row.attempts,maxAttempts:row.max_attempts};
 }
+// After a matching durable ACK keep the event identity and original hash only.
+// A repeated enqueue compares the unchanged hash and never recreates the body.
 export async function acknowledge(db: SqlClient, claim: Claimed): Promise<boolean> {
   const result = await db.query<{event_id: string}>(`
-    UPDATE ${TABLE} SET state='sent',delivered_at=clock_timestamp(),lease_token=NULL,lease_until=NULL,last_error_code=NULL
+    UPDATE ${TABLE} SET state='sent',payload=payload - 'payload',delivered_at=clock_timestamp(),lease_token=NULL,lease_until=NULL,last_error_code=NULL
       WHERE event_id=$1 AND state='processing' AND lease_token=$2::uuid AND lease_until>clock_timestamp()
       RETURNING event_id`, [claim.event.eventId,claim.token]);
   return result.rows.length === 1;

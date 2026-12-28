@@ -1,10 +1,10 @@
 import { acknowledge, claimOne, fail, type ErrorCode, type SqlClient } from './outbox';
-import { type BridgeEvent } from './events';
+import { type DeliveryEvent } from './events';
 
 /** Endpoint must acknowledge only after CRM commits its own inbox/idempotency record and actual CRM mutation. */
 export type DeliveryResult = { kind: 'accepted'|'duplicate'; eventId: string }
   | { kind: 'retry'|'permanent'; code: ErrorCode; retryAfterMs?: number };
-export type Deliver = (event: BridgeEvent, signal: AbortSignal) => Promise<DeliveryResult>;
+export type Deliver = (event: DeliveryEvent, signal: AbortSignal) => Promise<DeliveryResult>;
 export type WorkerResult = 'idle'|'sent'|'retry'|'dead'|'lease-lost';
 
 export function retryDelay(eventId: string, attempts: number, retryAfterMs?: number): number {
@@ -14,7 +14,7 @@ export function retryDelay(eventId: string, attempts: number, retryAfterMs?: num
   return Math.max(requested,Math.min(3_600_000,exponential+jitter));
 }
 
-async function withTimeout(deliver: Deliver, event: BridgeEvent, timeoutMs: number): Promise<DeliveryResult> {
+async function withTimeout(deliver: Deliver, event: DeliveryEvent, timeoutMs: number): Promise<DeliveryResult> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

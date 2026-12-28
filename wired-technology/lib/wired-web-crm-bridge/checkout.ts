@@ -1,3 +1,4 @@
+import { readQaAttribution, type AttributionRequest } from "./attribution";
 import { orderEvent } from "./events";
 import { enqueue, fromPrisma } from "./outbox";
 
@@ -9,7 +10,7 @@ export function bridgeEnqueueEnabled(env: NodeJS.ProcessEnv = process.env): bool
 }
 
 type OrderAtCreation = { id: string; createdAt: Date; total: { toString(): string }; paymentStatus: string };
-type ConfirmedCheckoutContact = { phone: string };
+type ConfirmedCheckoutContact = { phone: string; qaAttribution?: AttributionRequest };
 /** Call only for newly inserted order, within its Prisma transaction. Off by default. */
 export async function enqueueCreatedOrder(
   tx: Parameters<typeof fromPrisma>[0],
@@ -21,12 +22,14 @@ export async function enqueueCreatedOrder(
   // This event is an order creation, never evidence of paid purchase or CAPI conversion.
   if (order.paymentStatus !== "PENDING") throw new Error("Unexpected payment state at order creation");
   const totalCOP = Number(order.total.toString());
-  // Do not silently round, add marketing data, or infer attribution from request body.
+  // Ignore optional marketing fields unless the local consent and journey checks pass.
+  const attribution = readQaAttribution(customer.qaAttribution, order.createdAt.getTime(), env);
   return enqueue(fromPrisma(tx), orderEvent({
     id: order.id,
     revision: 1,
     occurredAt: order.createdAt.toISOString(),
     phone: customer.phone,
+    ...(attribution ? { attribution } : {}),
     totalCOP,
     status: "pending",
   }));

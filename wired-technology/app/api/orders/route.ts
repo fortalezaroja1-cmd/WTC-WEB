@@ -342,7 +342,10 @@ export async function POST(req: NextRequest) {
       });
 
       // Pilot disabled by default; when isolated and enabled, the event commits atomically with the order.
-      await enqueueCreatedOrder(tx, order, { phone: customerPhone });
+      await enqueueCreatedOrder(tx, order, {
+        phone: customerPhone,
+        qaAttribution: { url: req.url, cookies: req.cookies, input: body.wiredAttribution },
+      });
 
       await tx.notification.create({
         data: {

@@ -4,6 +4,8 @@ export const SOURCE = 'wired-web' as const;
 export type EventType = 'lead.upsert' | 'order.upsert';
 export type Attribution = {
   consent: boolean;
+  // Optional only for legacy v1 messages. The pair is required for retention.
+  capturedAt?: number; consentVersion?: 'v2';
   utmSource?: string; utmMedium?: string; utmCampaign?: string;
   utmContent?: string; utmTerm?: string; fbclid?: string; fbc?: string; fbp?: string;
 };
@@ -25,6 +27,12 @@ export type BridgeEvent = {
   revision: number; occurredAt: string; payload: Payload;
 };
 
+export type OrderWithdrawal = {
+  version: 1; source: typeof SOURCE; eventId: string; type: 'order.attribution.withdrawn';
+  aggregateId: string; revision: number; occurredAt: string;
+  payload: { attribution: { consent: false; consentVersion: 'v2' } };
+};
+export type DeliveryEvent = BridgeEvent | OrderWithdrawal;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export const canonicalJSON = (value: unknown): string => {
   if (value === null || typeof value === 'boolean' || typeof value === 'string') return JSON.stringify(value);
@@ -36,7 +44,7 @@ export const canonicalJSON = (value: unknown): string => {
   }
   throw new Error('Unsupported event value');
 };
-export const payloadHash = (event: BridgeEvent) => sha(canonicalJSON(event));
+export const payloadHash = (event: DeliveryEvent) => sha(canonicalJSON(event));
 
 /** Accept Colombian mobile 3xx and fixed-line 60x numbers; reject ambiguous/foreign inputs. */
 export function normalizeColombiaPhone(input: string): string {
@@ -75,9 +83,20 @@ function contact(input: Contact): Contact {
   }
   return result;
 }
-function attribution(input?: Attribution): Payload['attribution'] {
+function attribution(input: Attribution | undefined, type: EventType, occurredAt: string): Payload['attribution'] {
   if (input?.consent !== true) return undefined;
   const out: NonNullable<Payload['attribution']> = { consent: true };
+  if (input.capturedAt !== undefined || input.consentVersion !== undefined) {
+    const t = input.capturedAt;
+    const orderTime = Date.parse(occurredAt);
+    // Use the immutable checkout timestamp. Rebuilding an old signed message
+    // must not change its identity, even after its marketing window expires.
+    if (type !== 'order.upsert' || input.consentVersion !== 'v2' ||
+        typeof t !== 'number' || !Number.isSafeInteger(t) || t <= 0 ||
+        t > orderTime || orderTime - t >= 30 * 60 * 1000) return undefined;
+    out.capturedAt = t;
+    out.consentVersion = 'v2';
+  }
   for (const k of ['utmSource', 'utmMedium', 'utmCampaign', 'utmContent', 'utmTerm', 'fbclid', 'fbc', 'fbp'] as const) {
     if (input[k] !== undefined) out[k] = bounded(input[k], 512);
   }
@@ -90,7 +109,7 @@ function base(type: EventType, input: LeadSnapshot | OrderSnapshot): BridgeEvent
   const occurredAt = new Date(input.occurredAt).toISOString();
   const eventId = sha(canonicalJSON([1,SOURCE,type,aggregateId,input.revision]));
   const payload: Payload = { contact: contact(input) };
-  const ad = attribution(input.attribution);
+  const ad = attribution(input.attribution, type, occurredAt);
   if (ad) payload.attribution = ad;
   return { version:1, source:SOURCE, eventId, type, aggregateId, revision:input.revision, occurredAt, payload };
 }
@@ -104,4 +123,18 @@ export function orderEvent(input: OrderSnapshot): BridgeEvent {
   event.payload.order = { status: input.status, totalCOP: input.totalCOP, currency: 'COP' };
   if (input.leadId !== undefined) event.payload.order.leadId = identity(input.leadId);
   return event;
+}
+
+/** Internal only. An authenticated operator must first verify the withdrawal and its order.
+ * This payload deliberately omits every contact, campaign and payment field. */
+export function withdrawalEvent(orderId: string, occurredAt: string): OrderWithdrawal {
+  const aggregateId = identity(orderId);
+  if (aggregateId !== orderId || new Date(occurredAt).toISOString() !== occurredAt) throw new Error('Invalid withdrawal identity or time');
+  const type = 'order.attribution.withdrawn' as const;
+  const revision = 1; // Withdrawal is terminal. This order cannot be re-attributed.
+  return {
+    version: 1, source: SOURCE, type, aggregateId, revision, occurredAt,
+    eventId: sha(canonicalJSON([1, SOURCE, type, aggregateId, revision])),
+    payload: {attribution: {consent: false, consentVersion: 'v2'}},
+  };
 }

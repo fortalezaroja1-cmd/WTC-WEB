@@ -1,7 +1,7 @@
 -- Apply only after review in the WTC-WEB PostgreSQL database; never in CRM as a separate CRM.
 CREATE TABLE IF NOT EXISTS public.wired_web_crm_outbox (
   event_id text PRIMARY KEY CHECK (event_id ~ '^[a-f0-9]{64}$'),
-  event_type text NOT NULL CHECK (event_type IN ('lead.upsert', 'order.upsert')),
+  event_type text NOT NULL CHECK (event_type IN ('lead.upsert', 'order.upsert', 'order.attribution.withdrawn')),
   aggregate_id text NOT NULL,
   revision integer NOT NULL CHECK (revision > 0),
   payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
