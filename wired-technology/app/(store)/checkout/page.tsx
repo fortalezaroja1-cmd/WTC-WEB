@@ -21,7 +21,8 @@ import {
 import { useCart } from "@/components/store/CartProvider";
 
 import { MIN_PRODUCTS, minimumMessage, missingMinimum, getDiscountPricing, orderSavings, formatCOP, getPublicPrice, waLink } from "@/lib/utils";
-import { trackMetaEvent, reportPaidOrder, META_CONSENT_ACCEPTED_EVENT } from "@/lib/meta-events";
+import { trackMetaEvent, reportPaidOrder, recheckPaidOrder, META_CONSENT_ACCEPTED_EVENT } from "@/lib/meta-events";
+import { wiredOrderAttributionFields, wiredAttributionQaEnabled, consumeWiredAttribution } from "@/lib/wired-attribution";
 
 const INPUT = "min-h-12 w-full min-w-0 scroll-mt-32 rounded-xl border border-hair aria-invalid:border-red-600 bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-copper focus:ring-2 focus:ring-copper/20";
 
@@ -75,11 +76,18 @@ function OrderCheckout() {
   const [checking, setChecking] = useState(true);
   const [attempted, setAttempted] = useState(false);
   const checkoutTracked = useRef(false);
-  const verifiedPayment=useRef<(() => void)|null>(null);
+  const verifiedPayment=useRef<Pick<ResultState, "orderId" | "requestId"> | null>(null);
   useEffect(()=>{
-    const retry=()=>verifiedPayment.current?.();
+    let active=true;
+    let generation=0;
+    const retry=()=>{
+      const receipt=verifiedPayment.current;
+      const started=++generation;
+      if (receipt) void recheckPaidOrder(receipt, () =>
+        active && started===generation && verifiedPayment.current===receipt);
+    };
     window.addEventListener(META_CONSENT_ACCEPTED_EVENT,retry);
-    return ()=>window.removeEventListener(META_CONSENT_ACCEPTED_EVENT,retry);
+    return ()=>{active=false;window.removeEventListener(META_CONSENT_ACCEPTED_EVENT,retry)};
   },[]);
   const savings = orderSavings(items)+benefit.discount;
   const subtotal = benefit.net;
@@ -132,8 +140,8 @@ function OrderCheckout() {
               setResult(null);
               return;
             }
-            verifiedPayment.current=()=>reportPaidOrder(savedResult.orderId,body);
-            verifiedPayment.current();
+            verifiedPayment.current={orderId:savedResult.orderId,requestId:savedResult.requestId};
+            reportPaidOrder(savedResult.orderId,body);
             setResult({ ...savedResult,gateway:body.gateway,waiting:body.waiting, deliveryPending:body.deliveryPending,deliveryCity:body.deliveryCity,priceInfo:body.priceInfo||savedResult.priceInfo,depositPaid:body.depositPaid, review:body.review, shippingQuoted:body.shippingQuoted, fee:body.fee, deposit:body.deposit, paid: body.paymentStatus === "APPROVED",
               paymentReady: body.paymentReady === true, shipping: Number(body.shipping ?? savedResult.shipping),
               total: Number(body.total ?? savedResult.total) });
@@ -149,7 +157,7 @@ function OrderCheckout() {
       const next = existing || crypto.randomUUID();
       localStorage.setItem("wt_checkout_request_id", next);
       setRequestId(next);
-      setOrigin(localStorage.getItem("wt_order_origin") || "Web");
+      setOrigin(wiredAttributionQaEnabled() ? "Web" : localStorage.getItem("wt_order_origin") || "Web");
     } catch { setChecking(false); setRequestId(`${Date.now()}-${Math.random().toString(36).slice(2)}`); }
     return () => { active = false; };
   }, []);
@@ -206,8 +214,8 @@ function OrderCheckout() {
         if(!res.ok||!active)return;
         const info=await res.json();
         if(!active||!(info.waiting!==result.waiting||(info.paymentReady&&!result.paymentReady)||info.paymentStatus==="APPROVED"||info.depositPaid||info.review))return;
-        verifiedPayment.current=()=>reportPaidOrder(result.orderId,info);
-        verifiedPayment.current();
+        verifiedPayment.current={orderId:result.orderId,requestId:result.requestId};
+        reportPaidOrder(result.orderId,info);
         setResult({...result,gateway:info.gateway,waiting:info.waiting,deliveryPending:info.deliveryPending,deliveryCity:info.deliveryCity,paid:info.paymentStatus==="APPROVED",depositPaid:info.depositPaid,review:info.review,paymentReady:info.paymentReady===true,shippingQuoted:info.shippingQuoted,shipping:Number(info.shipping??result.shipping),total:Number(info.total??result.total)});
         setError("");
       }catch{}
@@ -248,7 +256,7 @@ function OrderCheckout() {
       const response = await fetch("/api/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          deferAddress:fast,gameProof:benefit.discount?gameProof:undefined,reward:benefit.id, requestId, origin, fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
+          deferAddress:fast,gameProof:benefit.discount?gameProof:undefined,reward:benefit.id, requestId, ...wiredOrderAttributionFields(origin), fulfillment: form.fulfillment, paymentChoice: method, office, rural:delivery&&!office&&form.rural, expectedShipping:freightCost.quoted?freightCost.amount:null, expectedTotal:total, quickCheckout: true,
           customer: {
             name: form.name.trim(), phone: form.phone, notes: fast?"":form.notes, needsInvoice: form.needsInvoice,
             ...(!fast&&form.other && {other:true, recipient:form.recipient,mobile:form.mobile}),
@@ -261,6 +269,7 @@ function OrderCheckout() {
       });
       const order = await response.json();
       if (!response.ok) throw new Error(order.error || "No pudimos registrar el pedido.");
+      consumeWiredAttribution();
       const nextResult: ResultState = {
         orderNumber: order.orderNumber, orderId: order.orderId, requestId,
         deliveryPending:order.deliveryPending,deliveryCity:fast?form.city:undefined,priceInfo:{catalog:savings-benefit.discount,discount:benefit.discount,rate:benefit.rate,target:benefit.target,gift:benefit.gift?.name},rewardLabel:benefit.label, cartKey: cartSignature(items),

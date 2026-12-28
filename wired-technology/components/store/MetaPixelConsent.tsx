@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import {
   META_CONSENT_ACCEPTED_EVENT,
   META_CONSENT_KEY,
+  livePixelOrigin,
   initializeMetaPixel,
   trackMetaEvent,
 } from "@/lib/meta-events";
+import { revokeWiredAttribution, acceptWiredAttribution } from "@/lib/wired-attribution";
 
 import {Heat,HEAT_KEY} from "./Heat";
 type Choice = "accepted" | "rejected" | null;
@@ -46,19 +48,22 @@ export function MetaPixelConsent() {
 
   const choose = (value: Exclude<Choice, null>, allowHeat:boolean) => {
     setAds(value==="accepted");setMaps(allowHeat);
+    if (value === "rejected") revokeWiredAttribution();
     try {
       const revoke=localStorage.getItem(META_CONSENT_KEY)==="accepted"&&value==="rejected";
       localStorage.setItem(META_CONSENT_KEY, value);
       localStorage.setItem(HEAT_KEY,allowHeat?"accepted":"rejected");
       setHeat(allowHeat);
-      if(revoke)window.fbq?.("consent","revoke");
+      if (revoke && livePixelOrigin()) window.fbq?.("consent","revoke");
       setChoice(value);
       if (value === "accepted") {
-        initializeMetaPixel();window.fbq?.("consent","grant");
+        if (initializeMetaPixel()) window.fbq?.("consent","grant");
+        acceptWiredAttribution();
         window.dispatchEvent(new Event(META_CONSENT_ACCEPTED_EVENT));
       }
     } catch {
       // Si el navegador bloquea el almacenamiento, no cargamos el pixel.
+      revokeWiredAttribution();
       setChoice("rejected");
     }
   };

@@ -1,5 +1,6 @@
 "use client";
-import {trackMetaEvent} from "@/lib/meta-events";
+import {trackMetaEvent, META_CONSENT_ACCEPTED_EVENT} from "@/lib/meta-events";
+import { wiredAttributionQaEnabled, captureWiredAttribution, acceptWiredAttribution, handleWiredConsentStorage, purgeWiredAttribution } from "@/lib/wired-attribution";
 import {PriceLines} from "./PriceLines";
 import {activeRewards,rewardFor} from "@/lib/rewards";
 import {OrderProgress} from "./OrderProgress";
@@ -10,8 +11,8 @@ import {KitLines} from "./KitLines";
 
 import {AndesColors,RollProvider,useRollCart,RollLines} from "./RollCart";
 import { galleryUrl } from "@/lib/gallery-url";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { createContext, Suspense, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { isInventoryTracked, MIN_PRODUCTS, missingMinimum, orderSavings, formatCOP, getDiscountPricing, getPublicPrice, isImported, quoteOnly, rangePrice } from "@/lib/utils";
@@ -74,6 +75,30 @@ export function OutsideCheckout({ children, fallback = null }: { children: React
   return <>{usePathname() === "/checkout" ? fallback : children}</>;
 }
 
+// Query-only App Router navigation also refreshes this isolated local adapter.
+// The Suspense boundary isolates the useSearchParams hook from the existing layout.
+function WiredAttributionCapture() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  useEffect(() => {
+    if (wiredAttributionQaEnabled()) captureWiredAttribution();
+  }, [pathname, params]);
+  useEffect(() => {
+    if (!wiredAttributionQaEnabled()) return;
+    window.addEventListener(META_CONSENT_ACCEPTED_EVENT, acceptWiredAttribution);
+    window.addEventListener("storage", handleWiredConsentStorage);
+    window.addEventListener("focus", purgeWiredAttribution);
+    const timer = window.setInterval(purgeWiredAttribution, 30000);
+    return () => {
+      window.removeEventListener(META_CONSENT_ACCEPTED_EVENT, acceptWiredAttribution);
+      window.removeEventListener("storage", handleWiredConsentStorage);
+      window.removeEventListener("focus", purgeWiredAttribution);
+      window.clearInterval(timer);
+    };
+  }, []);
+  return null;
+}
+
 export function CartProvider({
   children,
   recommendations,
@@ -118,10 +143,12 @@ export function CartProvider({
           return {...item,sku:v?.sku??fresh.sku,price:v?.price??fresh.price,name:v?fresh.name+" · "+v.name:fresh.name};
         }));
       }
-      const params = new URLSearchParams(window.location.search);
-      const source = params.get("origen") || params.get("utm_source");
-      if (source) localStorage.setItem("wt_order_origin", source.slice(0, 80));
-      else if (!localStorage.getItem("wt_order_origin")) localStorage.setItem("wt_order_origin", "Web");
+      if (!wiredAttributionQaEnabled()) {
+        const params = new URLSearchParams(window.location.search);
+        const source = params.get("origen") || params.get("utm_source");
+        if (source) localStorage.setItem("wt_order_origin", source.slice(0, 80));
+        else if (!localStorage.getItem("wt_order_origin")) localStorage.setItem("wt_order_origin", "Web");
+      }
     } catch {
       // Si el almacenamiento está bloqueado, el carrito sigue funcionando en esta sesión.
     }
@@ -188,6 +215,7 @@ export function CartProvider({
 
   return (
     <RollProvider quotes={quotes} show={()=>setOpen(true)} phone={whatsapp}><Ctx.Provider value={{ gameProof,benefit,panel,giftChoices,hydrated, items, addItem, removeItem, changeVariant, updateQty, clearCart, open, setOpen, recommendations, whatsapp }}>
+      {process.env.NEXT_PUBLIC_WIRED_ATTRIBUTION_QA === "isolated-local" && <Suspense fallback={null}><WiredAttributionCapture /></Suspense>}
       {children}
 
       {!checkout && open && <CartDrawer />}
